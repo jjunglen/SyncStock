@@ -1,17 +1,19 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LuInfo, LuX, LuArrowRight } from "react-icons/lu";
 import { useLayout } from "../ui/AnimatedToggleLayout.jsx";
-import { itemConditionLabel } from "../../lib/alertOptions.js";
 import TrackButton from "../store/TrackButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
-import { DealChip } from "./DealChip.jsx";
-
+import CardFace from "./CardFace.jsx";
 
 // Clicks on the card open the product; these stay inside the card
 const keepInCard = (e) => e.stopPropagation();
 
-// "Details" button — only when the product has a Shopify description
-function DetailsButton({ open, onToggle, large }) {
+const iconButton =
+  "inline-flex size-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-text/5 hover:text-text";
+
+// "Details" (an info icon in the price row) — only when the product has a
+// Shopify description; opens the panel below
+function DetailsButton({ open, onToggle }) {
   return (
     <button
       type="button"
@@ -20,14 +22,11 @@ function DetailsButton({ open, onToggle, large }) {
         onToggle();
       }}
       aria-expanded={open}
-      className={`inline-flex items-center gap-1 rounded-lg font-medium transition-colors ${
-        large
-          ? "text-base px-3 py-1.5 bg-neutral-100 text-neutral-600 hover:text-neutral-900"
-          : "text-xs px-2.5 py-1 bg-text/5 text-text-muted hover:text-text"
-      }`}
+      aria-label="Details"
+      title="Details"
+      className={iconButton}
     >
-      <LuInfo size={large ? 16 : 13} aria-hidden="true" />
-      Details
+      <LuInfo size={16} aria-hidden="true" />
     </button>
   );
 }
@@ -85,95 +84,55 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
 
 // onOpen: opens the product (the dashboard's product view); the details
 // panel's "See condition" uses it
-// signedIn: adds the one-tap Track bell over the photo
+// signedIn: adds the Track bell to the price row
+// The card's face (photo, deal, size, name, tags, price) is CardFace.jsx,
+// shared with the public tiles.
+const SIZE_FOR = { list: "lg", "2col": "md", "4col": "sm" };
+
 export default function ProductCard({ item, onOpen, signedIn }) {
   const layout = useLayout();
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const hasDetails = !!item.description;
-  const toggleDetails = () => setDetailsOpen((open) => !open);
+  const cardRef = useRef(null);
 
-  if (layout === "list") {
-    return (
-      <div className="relative">
-        <div className="relative w-full aspect-square bg-white overflow-hidden">
-          <CardPhotos item={item} imgClassName="p-2" emptyClassName="bg-neutral-200" large />
-          {itemConditionLabel(item) && (
-            <span
-              className={`absolute top-3 left-3 text-base font-medium px-2.5 py-1 rounded-full ${["brand_new", "sealed", "graded"].includes(item.condition) ? "bg-accent text-accent-text" : "bg-black/70 text-white"}`}
-            >
-              {itemConditionLabel(item)}
-            </span>
-          )}
-          {item.size && (
-            <span className="absolute top-3 right-3 text-base px-2.5 py-1 rounded-full font-medium bg-black/70 text-white">
-            {item.size}
-          </span>
-          )}
-          {signedIn && item.shopify_product_id && (
-            <TrackButton item={item} signedIn className="absolute bottom-3 right-3" />
-          )}
-        </div>
-        <div className="relative flex items-end justify-between gap-4 bg-white px-4 py-3">
-          <div className="min-w-0">
-            <DealChip item={item} large light />
-            <p className="text-lg text-neutral-500 truncate">
-              {item.product_name}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            {hasDetails && <DetailsButton open={detailsOpen} onToggle={toggleDetails} large />}
-            <span className="text-lg font-medium text-neutral-900">
-              ${parseFloat(item.price).toFixed(0)}
-            </span>
-          </div>
-        </div>
-        {hasDetails && <DetailsPanel item={item} open={detailsOpen} onClose={() => setDetailsOpen(false)} onOpen={onOpen} />}
-      </div>
-    );
-  }
+  // Details covers the whole card: if the card's top has scrolled up under
+  // the header, glide it back into view (just below the 64px header) so
+  // the panel reads from the start
+  const toggleDetails = () => {
+    const opening = !detailsOpen;
+    setDetailsOpen(opening);
+    const top = cardRef.current?.getBoundingClientRect().top;
+    if (opening && top != null && top < 76) {
+      window.scrollBy({ top: top - 80, behavior: "smooth" });
+    }
+  };
+  const hasDetails = !!item.description;
+  const size = SIZE_FOR[layout] || "md";
+
+  const actions = (
+    <>
+      {signedIn && item.shopify_product_id && <TrackButton item={item} signedIn variant="row" />}
+      {hasDetails ? (
+        <DetailsButton open={detailsOpen} onToggle={toggleDetails} />
+      ) : (
+        // The card itself opens the product; the arrow just says so
+        <span className={iconButton} aria-hidden="true">
+          <LuArrowRight size={16} />
+        </span>
+      )}
+    </>
+  );
 
   return (
-    <div className="relative">
-      <div className="relative w-full aspect-square bg-white rounded-t-xl overflow-hidden">
-        <CardPhotos item={item} imgClassName="p-1" />
-        {/* One row that wraps, so the condition and size never overlap on
-            a narrow (two-across) phone card */}
-        <div className="absolute top-2 inset-x-2 flex flex-wrap items-start justify-between gap-1 pointer-events-none">
-          {itemConditionLabel(item) && (
-            <span
-              className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${["brand_new", "sealed", "graded"].includes(item.condition) ? "bg-accent text-accent-text" : "bg-black/60 text-white"}`}
-            >
-              {itemConditionLabel(item)}
-            </span>
-          )}
-          {item.size && (
-            <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap bg-black/60 text-white">
-              {item.size}
-            </span>
-          )}
-        </div>
-        {signedIn && item.shopify_product_id && (
-          <TrackButton item={item} signedIn className="absolute bottom-2 right-2" />
-        )}
-      </div>
-      <div className="relative p-3">
-        <DealChip item={item} compact={layout === "4col"} />
-        <p className="text-xs md:text-sm font-medium text-text leading-tight line-clamp-2 mb-2 min-h-[2.5em]">
-          {item.product_name}
-        </p>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lg font-semibold text-text">
-            ${parseFloat(item.price).toFixed(0)}
-          </span>
-          {hasDetails ? (
-            <DetailsButton open={detailsOpen} onToggle={toggleDetails} />
-          ) : (
-            <span className="text-xs font-medium bg-text/5 text-text-muted px-2.5 py-1 rounded-lg whitespace-nowrap">
-              View →
-            </span>
-          )}
-        </div>
-      </div>
+    // Fills the card's full height (a grid row is as tall as its tallest
+    // card): the hidden details panel sits just below this box, so a
+    // shorter box would let it peek out at the bottom
+    <div ref={cardRef} className="relative h-full">
+      <CardFace
+        item={item}
+        size={size}
+        photo={<CardPhotos item={item} imgClassName="p-2" large={size === "lg"} />}
+        actions={actions}
+      />
       {hasDetails && <DetailsPanel item={item} open={detailsOpen} onClose={() => setDetailsOpen(false)} onOpen={onOpen} />}
     </div>
   );

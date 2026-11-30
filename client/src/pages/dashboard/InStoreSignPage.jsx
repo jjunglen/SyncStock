@@ -59,7 +59,6 @@ export default function InStoreSignPage() {
               name={data.store?.name}
               subdomain={data.store?.subdomain}
               logoUrl={data.settings.logo_url}
-              brandColor={data.settings.brand_color}
             />
           </div>
         )}

@@ -54,7 +54,7 @@ export default function CustomersPage() {
         <p className="text-text-muted text-sm mb-6">Everyone with an account on your store.</p>
 
         <div className="relative mb-4">
-          <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+          <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
           <input
             type="text"
             value={query}

@@ -12,7 +12,7 @@ import { applyStoreApp } from "./lib/appManifest.js";
 import StoreAuthLayout from "./components/store/StoreAuthLayout.jsx";
 import { getSubdomain } from "./lib/getSubdomain.js";
 import Seo from "./components/Seo.jsx";
-import { getStoreInfo, applyBranding, readCachedStoreInfo } from "./lib/storeInfo.js";
+import { getStoreInfo, readCachedStoreInfo } from "./lib/storeInfo.js";
 import { useAppUpdate } from "./lib/appUpdate.js";
 
 // Pages load when opened, so the landing pages download fast
@@ -103,26 +103,18 @@ function App() {
     return () => clearInterval(timer);
   }, [pathname, hash, navType]);
 
-  // The store's brand color on the shopper site — a store subdomain, or
-  // locally the /store pages. Merchant pages keep Syncstock's colors.
-  const branded =
+  // On the shopper site (a store subdomain, or locally the /store pages),
+  // Add to Home Screen installs the store's app (its name and logo).
+  // Every store uses Syncstock's colors (no per-store brand color).
+  const storePages =
     !!subdomain || (import.meta.env.DEV && !!import.meta.env.VITE_DEV_STORE && pathname.startsWith("/store"));
 
   useEffect(() => {
-    if (!branded) {
-      applyBranding(null);
-      return;
-    }
-    // Last visit's colors first (no flash of Syncstock's), then the current ones
-    const apply = (info) => {
-      applyBranding(info);
-      // Add to Home Screen installs the store's app (its name and logo)
-      applyStoreApp(info);
-    };
+    if (!storePages) return;
     const cached = readCachedStoreInfo();
-    if (cached) apply(cached);
-    getStoreInfo().then(apply).catch(() => {});
-  }, [branded]);
+    if (cached) applyStoreApp(cached);
+    getStoreInfo().then(applyStoreApp).catch(() => {});
+  }, [storePages]);
 
   // On a store's site, fetch the pages shoppers open next while the
   // browser is idle, so tapping Browse, a product or the dashboard doesn't

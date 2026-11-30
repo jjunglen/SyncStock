@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import api from "./api.js";
-import { brandShades } from "./brandColors.js";
 
-// The current store's public info (GET /store): name, logo, brand color,
-// categories shown. Fetched once per page load and shared, since the
-// header, navbar and branding all need it. The last answer is kept in the
-// browser, so a return visit draws the store's name, logo and color right
-// away instead of flashing "Store" while the request runs.
+// The current store's public info (GET /store): name, logo, categories
+// shown. Fetched once per page load and shared, since the header and
+// navbar both need it. The last answer is kept in the browser, so a return
+// visit draws the store's name and logo right away instead of flashing
+// "Store" while the request runs.
 let request = null;
 
 const CACHE_KEY = "syncstock_store_info";
@@ -65,29 +64,3 @@ export function useStoreInfo() {
   }, []);
   return info;
 }
-
-// The merchant's brand color becomes the shopper site's main color
-// (buttons) and accent (highlights like the "Brand New" badge). Each theme
-// gets its own shade so it's always visible (lib/brandColors.js); App.css
-// picks the shade for the current theme from these variables.
-const BRAND_VARS = [
-  "--brand-dark",
-  "--brand-dark-text",
-  "--brand-light",
-  "--brand-light-text",
-];
-
-export const applyBranding = (info) => {
-  const root = document.documentElement;
-  const shades = brandShades(info?.brand_color);
-  if (shades) {
-    root.style.setProperty("--brand-dark", shades.dark.color);
-    root.style.setProperty("--brand-dark-text", shades.dark.text);
-    root.style.setProperty("--brand-light", shades.light.color);
-    root.style.setProperty("--brand-light-text", shades.light.text);
-    root.dataset.brand = "";
-  } else {
-    for (const name of BRAND_VARS) root.style.removeProperty(name);
-    delete root.dataset.brand;
-  }
-};

@@ -50,7 +50,7 @@ const sortOptions = (searching) =>
     : [{ value: "", label: "Sort: Newest" }, ...PRICE_SORTS];
 
 const selectClass =
-  "w-full appearance-none text-sm border border-border bg-surface text-text-muted pl-4 pr-9 py-2.5 rounded-lg focus:outline-none cursor-pointer";
+  "w-full appearance-none text-sm border border-border bg-surface text-text-muted pl-4 pr-9 py-2.5 rounded-xl focus:outline-none cursor-pointer";
 
 function FilterSelect({ label, value, onChange, options }) {
   return (
@@ -67,7 +67,7 @@ function FilterSelect({ label, value, onChange, options }) {
           </option>
         ))}
       </select>
-      <LuChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" size={14} />
+      <LuChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" size={14} />
     </div>
   );
 }
@@ -209,15 +209,17 @@ export default function StoreBrowse() {
           )}
         </div>
 
-        {/* Categories: real links, so each one can be shared and crawled */}
+        {/* Categories: real links, so each one can be shared and crawled.
+            6px around and between the tabs; a tab's corner is the bar's
+            (1.4rem) minus its 1px border and that 6px, so the curves match */}
         {categories?.length > 1 && (
-          <nav aria-label="Categories" className="flex gap-1 p-1 mb-5 border border-text/15 rounded-lg bg-surface-muted w-fit max-w-full overflow-x-auto">
+          <nav aria-label="Categories" className="flex gap-1.5 p-1.5 mb-5 border border-text/15 rounded-xl bg-surface-muted w-fit max-w-full overflow-x-auto">
             {categories.map((c) => (
               <Link
                 key={c.key}
                 to={categoryLink(c.key)}
                 aria-current={category === c.key ? "page" : undefined}
-                className={`flex items-center gap-1.5 whitespace-nowrap text-sm px-3 py-2 rounded-md transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap text-sm px-3.5 py-2 rounded-[0.9625rem] transition-colors ${
                   category === c.key ? "bg-primary text-primary-text font-semibold shadow-sm" : "text-text hover:bg-text/10"
                 }`}
               >
@@ -227,7 +229,7 @@ export default function StoreBrowse() {
               </Link>
             ))}
             {store?.coming_soon && (
-              <Link to="/coming-soon" className="whitespace-nowrap text-sm px-3 py-2 rounded-md text-text hover:bg-text/10 transition-colors">
+              <Link to="/coming-soon" className="whitespace-nowrap text-sm px-3.5 py-2 rounded-[0.9625rem] text-text hover:bg-text/10 transition-colors">
                 Coming soon
               </Link>
             )}

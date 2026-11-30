@@ -42,7 +42,9 @@ export default function HeroSection() {
 
         <div className="relative w-full pt-8 sm:pt-12">
           <div className="animate-appear opacity-0 [animation-delay:700ms] relative z-10 flex overflow-hidden rounded-2xl bg-border/50 p-2">
-            <div className="relative z-10 flex w-full overflow-hidden rounded-xl border border-border shadow-2xl">
+            {/* The frame is rounded-2xl (1.6rem) with 8px padding, so the preview's
+                corner is 1.6rem − 8px = 1.1rem and the curves run parallel */}
+            <div className="relative z-10 flex w-full overflow-hidden rounded-[1.1rem] border border-border shadow-2xl">
               <DashboardPreview />
             </div>
           </div>

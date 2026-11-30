@@ -130,15 +130,17 @@ function NavOption({ item, isSelected, onClick, open }) {
     <button
       onClick={onClick}
       disabled={item.disabled}
-      className={`relative flex h-11 w-full items-center rounded-md transition-colors ${
+      // The page you're on: a mint tint with a mint icon (like the shopper
+      // side's selected tabs); rounded like the rest of the app
+      className={`relative flex h-11 w-full items-center rounded-xl transition-colors ${
         item.disabled
           ? "text-text-muted/50 cursor-not-allowed"
           : isSelected
-            ? "bg-white/5 text-text border-l-2 border-primary"
-            : "text-text-muted hover:bg-white/5 hover:text-text"
+            ? "bg-primary/10 font-medium text-text"
+            : "text-text-muted hover:bg-text/5 hover:text-text"
       }`}
     >
-      <div className="grid h-full w-12 place-content-center">
+      <div className={`grid h-full w-12 place-content-center ${isSelected && !item.disabled ? "text-live" : ""}`}>
         <Icon size={16} />
       </div>
       {open && (
@@ -317,7 +319,8 @@ export default function MerchantSidebar({ preview = null }) {
         </div>
       </div>
 
-      <div className="space-y-1">
+      {/* 6px between rows, so one row's highlight never touches the next */}
+      <div className="space-y-1.5">
         {NAV_ITEMS.filter((item) => !item.flagshipOnly || store?.plan === "internal").map((item) => (
           <NavOption
             key={item.key}

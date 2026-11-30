@@ -35,7 +35,7 @@ function StoryPreview({ image, label, rotate }) {
       className="flex h-56 w-32 shrink-0 flex-col items-center justify-center gap-3 rounded-xl bg-white px-3 shadow-lg"
       style={{ transform: `rotate(${rotate}deg)` }}
     >
-      <img src={image} alt="" className="w-full object-contain" />
+      <img src={image} alt="Example Instagram story post with a new arrival" className="w-full object-contain" />
       <span className="rounded-md bg-neutral-950 px-2 py-1 text-[10px] font-bold text-white">{label}</span>
       <span className="text-[8px] font-medium uppercase tracking-wider text-neutral-500">Link in sticker</span>
     </div>
@@ -58,7 +58,7 @@ export default function MoreWaysSection() {
           <Card
             icon={LuQrCode}
             title="In-store QR sign"
-            text="A printable 4×6 counter card in your branding. Walk-in shoppers scan it, save their sizes, and get alerts — and you see in-store sign-ups on your dashboard."
+            text="A printable 4×6 counter card with your logo. Walk-in shoppers scan it, save their sizes, and get alerts — and you see in-store sign-ups on your dashboard."
           >
             <div className="h-48 w-32 overflow-hidden rounded-lg shadow-lg">
               <div style={{ transform: "scale(0.333)", transformOrigin: "top left" }}>

@@ -203,7 +203,7 @@ function RequestCard({ request, onChange }) {
                         value={o.price}
                         onChange={(e) => setOffers((prev) => ({ ...prev, [item.id]: { ...prev[item.id], price: e.target.value.replace(/[^0-9.]/g, "") } }))}
                         aria-label={`Offer for ${item.product_name} ${sellItemShort(item)}`}
-                        className="w-24 rounded-lg border border-border bg-surface-muted py-1.5 pl-6 pr-2 text-right text-sm text-text focus:outline-none focus:ring-2 focus:ring-text/10"
+                        className="w-24 rounded-lg border border-border bg-surface-muted py-1.5 pl-6 pr-2.5 text-right text-sm text-text focus:outline-none focus:ring-2 focus:ring-text/10"
                       />
                     </span>
                     {o.on && s?.typical_payout ? <span>{Math.round((1 - (Number(o.price) || 0) / s.typical_payout) * 100)}% margin</span> : null}

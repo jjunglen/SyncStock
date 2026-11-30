@@ -42,7 +42,7 @@ const LayoutButton = ({ isSelected, onClick, isMiddle, label, mode }) => (
       variant="ghost"
       size="sm"
       className={`relative rounded-sm text-xs px-3 py-1.5 h-auto
-        ${isMiddle ? "border-x border-border" : ""}
+        ${isMiddle ? "border-x border-text/25" : ""}
         ${isSelected ? "text-text" : "text-text-muted hover:text-text"}
       `}
     >
@@ -52,9 +52,33 @@ const LayoutButton = ({ isSelected, onClick, isMiddle, label, mode }) => (
 );
 
 // Phones and tablets (narrow screens, or a touch screen such as an iPad
-// in landscape) start in List view; computers start in 2 columns
-const startIndex = () =>
-  typeof window !== "undefined" && window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches ? 0 : 1;
+// in landscape) start in List view, where each photo is big; computers
+// start in 2 columns. A shopper's own pick is remembered on their device
+// and wins next time (4 columns, a wide-screen option, falls back to 2 on
+// a phone).
+const LAYOUT_KEY = "syncstock_card_layout";
+const isPhoneOrTablet = () =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches;
+const startIndex = () => {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(LAYOUT_KEY);
+  } catch {
+    // storage blocked: use the default
+  }
+  const narrow = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+  if (saved === "4col" && narrow) saved = "2col";
+  const i = LAYOUT_CONFIGS.findIndex((c) => c.mode === saved);
+  if (i !== -1) return i;
+  return isPhoneOrTablet() ? 0 : 1;
+};
+const rememberLayout = (mode) => {
+  try {
+    localStorage.setItem(LAYOUT_KEY, mode);
+  } catch {
+    // storage blocked: the pick lasts for this visit
+  }
+};
 
 export const ContainerToggle = React.forwardRef(
   ({ children, className = "", ...props }, ref) => {
@@ -64,12 +88,15 @@ export const ContainerToggle = React.forwardRef(
     return (
       <LayoutContext.Provider value={currentConfig.mode}>
         <div ref={ref} className={className} {...props}>
-          <div className="mb-4 flex w-fit rounded-sm border border-border bg-surface overflow-hidden">
+          <div className="mb-4 flex w-fit rounded-sm border border-text/25 bg-surface overflow-hidden">
             {LAYOUT_CONFIGS.map((config, idx) => (
               <LayoutButton
                 key={config.mode}
                 isSelected={modeIndex === idx}
-                onClick={() => setModeIndex(idx)}
+                onClick={() => {
+                  setModeIndex(idx);
+                  rememberLayout(config.mode);
+                }}
                 isMiddle={idx > 0 && idx < LAYOUT_CONFIGS.length - 1}
                 label={config.label}
                 mode={config.mode}

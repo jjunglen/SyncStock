@@ -109,7 +109,8 @@ export function DrawerSection({ title, children }) {
   return (
     <div className="mb-4 last:mb-0">
       {title && <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-text-muted">{title}</p>}
-      <nav aria-label={title} className="flex flex-col">
+      {/* 6px between rows, so one row's highlight never touches the next */}
+      <nav aria-label={title} className="flex flex-col gap-1.5">
         {children}
       </nav>
     </div>

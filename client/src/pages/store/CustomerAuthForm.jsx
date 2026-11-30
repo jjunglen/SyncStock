@@ -300,7 +300,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
   };
 
   const inputClass = (field) =>
-    `w-full pl-10 pr-4 py-3 bg-surface-muted border rounded-xl placeholder:text-text-muted text-text focus:outline-none focus:ring-2 focus:ring-white/10 transition-all ${
+    `w-full pl-11 pr-4 py-3 bg-surface-muted border rounded-xl placeholder:text-text-muted text-text focus:outline-none focus:ring-2 focus:ring-white/10 transition-all ${
       errors[field] ? "border-danger" : "border-border"
     }`;
 
@@ -327,7 +327,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="relative">
             <LuMail
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
               size={18}
             />
             <input
@@ -386,18 +386,20 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
         </p>
       </div>
 
-      <div className="flex bg-surface-muted rounded-xl p-1 mb-6">
+      {/* Login / Sign up: 6px around and between the tabs; the tab corner is
+          the box corner (1.4rem) minus that 6px, so the curves run parallel */}
+      <div className="flex gap-1.5 bg-surface-muted rounded-xl p-1.5 mb-6">
         <button
           type="button"
           onClick={() => switchMode("login")}
-          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${authMode === "login" ? "bg-surface text-text" : "text-text-muted hover:text-text"}`}
+          className={`flex-1 py-2 rounded-[1.025rem] text-sm font-medium transition-all ${authMode === "login" ? "bg-surface text-text" : "text-text-muted hover:text-text"}`}
         >
           Login
         </button>
         <button
           type="button"
           onClick={() => switchMode("signup")}
-          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${authMode === "signup" ? "bg-surface text-text" : "text-text-muted hover:text-text"}`}
+          className={`flex-1 py-2 rounded-[1.025rem] text-sm font-medium transition-all ${authMode === "signup" ? "bg-surface text-text" : "text-text-muted hover:text-text"}`}
         >
           Sign up
         </button>
@@ -425,9 +427,10 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {authMode === "signup" && (
+          <div>
           <div className="relative">
             <LuUser
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
               size={18}
             />
             <input
@@ -438,15 +441,17 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
               onBlur={() => handleBlur("fullName")}
               className={inputClass("fullName")}
             />
+          </div>
             {errors.fullName && (
               <p className="text-danger text-xs mt-1">{errors.fullName}</p>
             )}
           </div>
         )}
 
+        <div>
         <div className="relative">
           <LuMail
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
             size={18}
           />
           <input
@@ -457,6 +462,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
             onBlur={() => handleBlur("email")}
             className={inputClass("email")}
           />
+        </div>
           {errors.email && (
             <p className="text-danger text-xs mt-1">{errors.email}</p>
           )}
@@ -465,7 +471,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
         <div>
           <div className="relative">
             <LuLock
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
               size={18}
             />
             <input
@@ -497,7 +503,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
           <div>
             <div className="relative">
               <LuLock
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
                 size={18}
               />
               <input

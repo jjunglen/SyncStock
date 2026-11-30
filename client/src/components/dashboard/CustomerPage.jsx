@@ -58,7 +58,7 @@ export default function CustomersPage() {
 
         <div className="relative mb-4">
           <LuSearch
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
             size={16}
           />
           <input

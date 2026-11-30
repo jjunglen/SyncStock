@@ -62,7 +62,6 @@ export default function StoresPage({ initialStores = null }) {
                   >
                     <span
                       className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white"
-                      style={!s.logo_url && s.brand_color ? { background: s.brand_color } : undefined}
                     >
                       {s.logo_url ? (
                         <img src={s.logo_url} alt="" className="h-full w-full object-contain" loading="lazy" />

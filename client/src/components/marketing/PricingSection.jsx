@@ -18,10 +18,10 @@ export default function PricingSection() {
         </div>
 
         <div className="relative flex w-full max-w-md flex-col gap-6 overflow-hidden rounded-2xl border border-border bg-linear-to-b from-surface to-bg p-8 shadow-xl">
-          <hr className="absolute top-0 left-[10%] h-px w-[80%] border-0 bg-linear-to-r from-transparent via-text/60 to-transparent" />
+          <hr className="absolute top-0 left-[10%] h-px w-[80%] border-0 bg-linear-to-r from-transparent via-primary/80 to-transparent" />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-32 left-1/2 h-32 w-full -translate-x-1/2 rounded-[50%] bg-text/20 blur-[72px]"
+            className="pointer-events-none absolute -top-32 left-1/2 h-32 w-full -translate-x-1/2 rounded-[50%] bg-primary/25 blur-[72px]"
           />
           <header className="relative flex flex-col gap-2">
             <h3 className="font-bold">{PLAN.name}</h3>
@@ -42,7 +42,7 @@ export default function PricingSection() {
           <ul className="relative flex flex-col gap-2">
             {PLAN.features.map((feature) => (
               <li key={feature} className="flex items-center gap-2 text-sm">
-                <LuCircleCheck size={16} className="shrink-0 text-text-muted" aria-hidden="true" />
+                <LuCircleCheck size={16} className="shrink-0 text-live" aria-hidden="true" />
                 {feature}
               </li>
             ))}

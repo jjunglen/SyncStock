@@ -6,18 +6,20 @@ import AlertCard from "../dashboard/AlertCard.jsx";
 // "What your shoppers see": the real shopper components (the In stock
 // grid, an alert, the restock email) drawn with sample data, so it always
 // matches the product. Can't be clicked (inert) and fetches nothing.
+// The photos are The Laboratory's (Shopify CDN): if a sample goes blank,
+// that product's photo was deleted in Shopify — swap in a current one.
 
 const IMG = {
   bapeWhite: "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/1c0031e3-575e-4f89-b01b-cf612f1dec6d.png?v=1793138362",
   j4: "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/cc4be9aa-763a-4fc1-a0b9-4c6bb56504ca.png?v=1792791332",
-  yeezyBlackRed: "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/4af84fca-40d9-46f9-838d-e91df7d7a59e.png?v=1793400929",
-  etb: "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/bd77c45c-d20e-4d96-98e1-21ca450d985b.webp?v=1793462899",
+  yeezySlate: "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/006d1a7f-89c8-4ed1-a36e-8ed7b8fe3081.png?v=1794958712",
+  supremeHoodie: "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/a4723408-ba2b-47c6-bca9-88156ed047ed.webp?v=1791923345",
 };
 
 const ITEMS = [
-  { id: 1, product_name: "A Bathing Ape Bape Sta Low Crazy White", price: "325.00", size: "10M/11.5W", condition: "brand_new", image_url: IMG.bapeWhite },
-  { id: 2, product_name: "adidas Yeezy Boost 350 V2 Black Red", price: "185.00", size: "10M/11.5W", condition: "pre_owned", image_url: IMG.yeezyBlackRed },
-  { id: 3, product_name: "Pokémon 30th Celebration Elite Trainer Box", price: "140.00", condition: "sealed", image_url: IMG.etb },
+  { id: 1, product_name: "A Bathing Ape Bape Sta Low Crazy White", brand: "BAPE", price: "325.00", size: "10M/11.5W", condition: "brand_new", image_url: IMG.bapeWhite },
+  { id: 2, product_name: "adidas Yeezy Boost 350 V2 Slate", brand: "Yeezy", price: "100.00", size: "10M/11.5W", condition: "pre_owned", image_url: IMG.yeezySlate, deal: { source: "sales", market: 120, sales: 6 } },
+  { id: 3, product_name: "Supreme Capital Hooded Sweatshirt Dark Aqua", brand: "Supreme", price: "200.00", size: "L", condition: "brand_new", image_url: IMG.supremeHoodie },
 ];
 
 const ALERT = {
@@ -44,8 +46,8 @@ const POINTS = [
   },
   {
     icon: LuLayers,
-    title: "Your store, your brand",
-    text: "Every store gets its own shopper site at yourstore.syncstock.io, in your logo and colors, with checkout on your Shopify store.",
+    title: "Your store, your logo",
+    text: "Every store gets its own shopper site at yourstore.syncstock.io, with your logo, and checkout on your Shopify store.",
   },
 ];
 
@@ -69,7 +71,7 @@ export default function ShopperPreviewSection() {
         >
           {/* The shopper's In stock tab */}
           <div className="rounded-2xl bg-border/50 p-2">
-            <div className="overflow-hidden rounded-xl border border-border bg-bg">
+            <div className="overflow-hidden rounded-[1.1rem] border border-border bg-bg">
               <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-2.5">
                 {["bg-danger/70", "bg-warn/70", "bg-live/70"].map((c) => (
                   <span key={c} className={`h-2.5 w-2.5 rounded-full ${c}`} />

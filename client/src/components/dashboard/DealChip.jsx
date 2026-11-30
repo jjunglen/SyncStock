@@ -47,7 +47,11 @@ function Fire({ className = "" }) {
   );
 }
 
-export function DealChip({ item, compact = false, large = false, light = false }) {
+// down: the dropdown opens downward (a chip at the top of the card)
+// iconOnlyOnPhones: just the fire on phone-width screens (narrow two-across
+// cards, where the words and arrow would run into the size); a tap still
+// opens the comparison
+export function DealChip({ item, compact = false, large = false, light = false, down = false, iconOnlyOnPhones = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const deal = item.deal;
@@ -77,11 +81,15 @@ export function DealChip({ item, compact = false, large = false, light = false }
         className={`deal-chip ${light ? "deal-chip-light" : ""} inline-flex items-center gap-1 rounded-full font-medium ${large ? "px-2.5 py-1 text-sm" : "px-2 py-0.5 text-[11px]"}`}
       >
         <Fire />
-        {compact ? "Deal" : "Good deal"}
-        <LuChevronDown size={large ? 14 : 11} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className={iconOnlyOnPhones ? "max-sm:sr-only" : ""}>{compact ? "Deal" : "Good deal"}</span>
+        <LuChevronDown size={large ? 14 : 11} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""} ${iconOnlyOnPhones ? "max-sm:hidden" : ""}`} />
       </button>
       {open && (
-        <div className="animate-appear absolute inset-x-2 bottom-full z-20 mb-1 max-w-xs rounded-lg border border-border bg-surface p-3 text-xs text-text shadow-lg">
+        <div
+          className={`animate-appear absolute z-20 max-w-xs rounded-lg border border-border bg-surface p-3 text-xs text-text shadow-lg ${
+            down ? "inset-x-0 top-full mt-1.5" : "inset-x-2 bottom-full mb-1"
+          }`}
+        >
           <div className="flex justify-between gap-3 py-0.5">
             <span>This store</span>
             <span className="font-semibold">${Math.round(price)}</span>

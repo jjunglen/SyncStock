@@ -2,7 +2,7 @@ const { User, Account } = require("../models/index.js");
 const { sendStoreEmail } = require("./email.service.js");
 const { renderEmail, itemRow, button, escapeHtml } = require("./emailLayout.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
-const { logoUrl, textOnColor } = require("../utils/storeSettings.js");
+const { logoUrl } = require("../utils/storeSettings.js");
 const { payoutFor } = require("./sellRequest.service.js");
 
 // Emails for "Sell your items" (beta). Never throw: a failed email is
@@ -10,10 +10,8 @@ const { payoutFor } = require("./sellRequest.service.js");
 
 const money = (n) => `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const CONDITION = { new: "brand new", used: "pre-owned" };
-const brand = (store) => ({
-  color: store.brand_color || null,
-  text: store.brand_color ? textOnColor(store.brand_color) : null,
-});
+// Buttons are Syncstock mint for every store (services/emailLayout.js)
+const brand = () => null;
 const shopperLink = (store) => `${storeBaseUrl(store)}/store/sell?tab=requests`;
 const merchantLink = () => `${process.env.FRONTEND_URL || "http://localhost:5173"}/buy-requests`;
 const pairs = (n) => `${n} item${n === 1 ? "" : "s"}`;

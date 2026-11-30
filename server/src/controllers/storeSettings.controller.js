@@ -60,7 +60,6 @@ const settingsFor = (store) => ({
   // The merchant's name for "other" (null = "Other")
   other_category_name: otherCategoryName(store),
   other_name_max: OTHER_NAME_MAX,
-  brand_color: store.brand_color || null,
   logo_url: logoUrl(store),
   weekly_report: store.weekly_report,
   search_indexing: store.search_indexing,
@@ -99,13 +98,13 @@ const getSettings = (req, res) =>
 
 // PUT /api/store/settings (store admin)
 // { enabled_categories?, other_category_name? (text, "" = "Other"),
-//   brand_color? (hex or null), weekly_report?, search_indexing?,
+//   weekly_report?, search_indexing?,
 //   instagram_stories?, story_frequency? ("daily" | "batch"),
 //   story_background?, story_box_color?, story_text_color? (hex),
 //   story_font? (a STORY_FONTS key), story_show_name? }
 const updateSettings = async (req, res) => {
   try {
-    const { enabled_categories, brand_color, weekly_report, instagram_stories, story_frequency } = req.body;
+    const { enabled_categories, weekly_report, instagram_stories, story_frequency } = req.body;
     const changes = {};
 
     if (enabled_categories !== undefined) {
@@ -118,13 +117,6 @@ const updateSettings = async (req, res) => {
           .json({ success: false, message: "Keep at least one category on" });
       }
       changes.enabled_categories = chosen;
-    }
-
-    if (brand_color !== undefined) {
-      if (brand_color !== null && !/^#[0-9a-f]{6}$/i.test(brand_color)) {
-        return res.status(400).json({ success: false, message: "Pick a valid color" });
-      }
-      changes.brand_color = brand_color ? brand_color.toLowerCase() : null;
     }
 
     if (req.body.other_category_name !== undefined) {

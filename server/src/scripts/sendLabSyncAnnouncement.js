@@ -7,7 +7,7 @@ const { Resend } = require("resend");
 const { sequelize, Store, Account, User, Alert } = require("../models/index.js");
 const { renderEmail, button, escapeHtml } = require("../services/emailLayout.js");
 const { unsubscribeUrl } = require("../utils/unsubscribe.js");
-const { logoUrl, textOnColor } = require("../utils/storeSettings.js");
+const { logoUrl } = require("../utils/storeSettings.js");
 
 // One-time "LabSync has moved" email to LabSync's shoppers, after
 // importLabSync.js. Sent as The Laboratory DTX. Each person gets their
@@ -35,9 +35,7 @@ const arg = (name) => {
 };
 
 const buildEmail = (store, { name, alertCount, unsubscribeHref }) => {
-  const brand = store.brand_color
-    ? { color: store.brand_color, text: textOnColor(store.brand_color) }
-    : null;
+  const brand = null; // Syncstock mint buttons (services/emailLayout.js)
   const hi = `Hi${name ? ` ${escapeHtml(name)}` : ""}`;
   const alertsLine =
     alertCount > 0

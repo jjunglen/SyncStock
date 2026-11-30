@@ -94,7 +94,7 @@ export default function SourcingPage() {
               <label className="relative flex-1">
                 <LuSearch
                   size={16}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
                   aria-hidden="true"
                 />
                 <input
@@ -103,7 +103,7 @@ export default function SourcingPage() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by name or size"
                   aria-label="Search tracked items"
-                  className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-3 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-4 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
                 />
               </label>
               <button

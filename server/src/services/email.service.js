@@ -3,14 +3,12 @@ const { Resend } = require("resend");
 const { renderEmail, productCard, itemRow, button, escapeHtml } = require("./emailLayout.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { unsubscribeUrl } = require("../utils/unsubscribe.js");
-const { logoUrl, textOnColor } = require("../utils/storeSettings.js");
+const { logoUrl } = require("../utils/storeSettings.js");
 const { signedLinker } = require("../utils/emailLink.js");
 
-// A store's branding for its emails (store settings): button colors and
-// logo. Without a brand color, emails keep Syncstock's blue.
+// A store's branding for its emails: its logo. Buttons are Syncstock
+// mint for every store (services/emailLayout.js).
 const brandFor = (store) => ({
-  color: store?.brand_color || null,
-  text: store?.brand_color ? textOnColor(store.brand_color) : null,
   logoUrl: logoUrl(store),
 });
 

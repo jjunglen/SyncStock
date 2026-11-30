@@ -22,22 +22,16 @@ import NotificationBell from "./NotificationBell.jsx";
 import CartDrawer from "../dashboard/CartDrawer.jsx";
 import Button from "../ui/Button.jsx";
 import ShinyButton from "../ui/ShinyButton.jsx";
-import { brandShades } from "../../lib/brandColors.js";
 import api from "../../lib/api.js";
 import { useTheme } from "../../lib/theme.js";
 import { useCart } from "../../lib/cart.js";
 import { storeHomePath } from "../../lib/storeLinks.js";
 import { useStoreInfo } from "../../lib/storeInfo.js";
 
-// The sweep on the Sell button: the store's brand color in its dark-mode
-// shade (the button is dark in both themes, so a navy brand color is
-// lightened enough to show), and a lighter tint for the hover glow.
-// SyncStock orange without a brand color.
-const lighten = (hex, amount = 0.4) => {
-  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `#${rgb.map((c) => Math.round(c + (255 - c) * amount).toString(16).padStart(2, "0")).join("")}`;
-};
-const sweepColor = (brand) => brandShades(brand)?.dark.color || "#ff5f00";
+// The sweep on the Sell button: Syncstock mint, and a lighter tint for
+// the hover glow
+const SWEEP = "#51f0a8";
+const SWEEP_SOFT = "#a8f7d3";
 
 export default function DashboardNavbar() {
   const navigate = useNavigate();
@@ -105,8 +99,8 @@ export default function DashboardNavbar() {
                 label="Sell your items"
                 badge="Beta"
                 onClick={() => navigate("/store/sell")}
-                accentColor={sweepColor(store.brand_color)}
-                accentSoftColor={lighten(sweepColor(store.brand_color))}
+                accentColor={SWEEP}
+                accentSoftColor={SWEEP_SOFT}
                 fillColor="var(--color-shiny-fill)"
                 insetColor="var(--color-shiny-edge)"
                 labelColor="var(--color-shiny-label)"
@@ -127,7 +121,9 @@ export default function DashboardNavbar() {
             <NotificationBell />
             <button
               onClick={() => setCartOpen(true)}
-              className="relative p-2 rounded-lg text-text-muted hover:text-text hover:bg-text/5 transition-colors"
+              className={`relative p-2 rounded-lg transition-colors ${
+                cartItems.length > 0 ? "cart-glow" : "text-text-muted hover:text-text hover:bg-text/5"
+              }`}
               aria-label={`Cart, ${cartItems.length} item${cartItems.length === 1 ? "" : "s"}`}
             >
               <LuShoppingBag size={18} />

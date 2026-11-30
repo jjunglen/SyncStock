@@ -77,7 +77,7 @@ export default function StoreHeader({ storeName: nameFromPage }) {
             {cartItems.length > 0 && signedIn !== null && (
               <Button
                 to={checkoutPath(signedIn, { review: true })}
-                aria-label={`Cart, ${cartItems.length} item${cartItems.length === 1 ? "" : "s"}`} variant="ghost" size="sm">
+                aria-label={`Cart, ${cartItems.length} item${cartItems.length === 1 ? "" : "s"}`} variant="ghost" size="sm" className="cart-glow">
                   <span className="flex items-center justify-center gap-2">
                     <LuShoppingBag size={16} /> {cartItems.length}
                   </span>

@@ -84,7 +84,7 @@ export default function SearchSuggest({ value, onChange, onPickBrand, category, 
 
   return (
     <div className="relative flex-1 min-w-[200px]">
-      <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} aria-hidden="true" />
+      <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={16} aria-hidden="true" />
       <input
         type="search"
         role="combobox"
@@ -104,7 +104,7 @@ export default function SearchSuggest({ value, onChange, onPickBrand, category, 
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         aria-label="Search"
-        className="w-full bg-surface border border-border rounded-lg pl-9 pr-4 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-text/10"
+        className="w-full bg-surface border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-text/10"
       />
       {showing && (
         <ul
@@ -112,7 +112,7 @@ export default function SearchSuggest({ value, onChange, onPickBrand, category, 
           role="listbox"
           aria-label="Suggestions"
           // At least as wide as the box, wider when it's narrow, so names fit
-          className="absolute left-0 top-full mt-1 z-30 min-w-full w-[26rem] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-lg shadow-lg py-1 max-h-[26rem] overflow-y-auto"
+          className="absolute left-0 top-full mt-1 z-30 min-w-full w-[26rem] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-xl shadow-lg py-1 max-h-[26rem] overflow-y-auto"
         >
           {options.map((option, i) => (
             <li

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { cardImage } from "../../lib/cardImage.js";
 
@@ -13,19 +13,37 @@ import { cardImage } from "../../lib/cardImage.js";
 // only once the shopper starts swiping toward it (a long list of cards
 // with every photo loaded ran iPhone Safari out of memory). Photos come
 // resized for cards (lib/cardImage.js).
+//
+// The product page uses it too: fullSize keeps the original photos, and
+// index / onIndexChange let its thumbnails pick the photo and follow swipes.
+//
+// With a mouse: drag the photo sideways to swipe (it snaps to the nearest
+// photo, or the next one after a short drag); a drag never counts as a
+// click, so it doesn't open the product. Arrows show on hover on any
+// screen with a mouse or trackpad.
 
 const MAX_PHOTOS = 8;
 
-export default function CardPhotos({ item, imgClassName = "", emptyClassName = "bg-surface-muted", large = false }) {
+export default function CardPhotos({ item, imgClassName = "", emptyClassName = "bg-surface-muted", large = false, fullSize = false, index: shown, onIndexChange }) {
   const photos = useMemo(() => {
     const list = item.image_urls?.length ? item.image_urls : [item.image_url];
-    return [...new Set(list.filter(Boolean))].slice(0, MAX_PHOTOS).map((url) => cardImage(url));
-  }, [item.image_urls, item.image_url]);
+    const unique = [...new Set(list.filter(Boolean))];
+    return fullSize ? unique : unique.slice(0, MAX_PHOTOS).map((url) => cardImage(url));
+  }, [item.image_urls, item.image_url, fullSize]);
   const scroller = useRef(null);
   const [index, setIndex] = useState(0);
   // Photos up to this one have their image loaded
   const [reach, setReach] = useState(0);
   const loadUpTo = (i) => setReach((r) => Math.max(r, Math.min(i, photos.length - 1)));
+
+  // A photo picked from outside (the product page's thumbnails): load it
+  // and glide there
+  useEffect(() => {
+    const el = scroller.current;
+    if (shown == null || !el || Math.round(el.scrollLeft / el.clientWidth) === shown) return;
+    setReach((r) => Math.max(r, shown));
+    el.scrollTo({ left: shown * el.clientWidth, behavior: "smooth" });
+  }, [shown]);
 
   if (!photos.length) return <div className={`h-full w-full ${emptyClassName}`} />;
 
@@ -37,8 +55,66 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
     const el = scroller.current;
     if (!el) return;
     const at = Math.round(el.scrollLeft / el.clientWidth);
+    if (at !== index) onIndexChange?.(at);
     setIndex(at);
     loadUpTo(at + 1);
+  };
+
+  // Mouse drag-to-swipe (fingers and trackpads scroll natively)
+  const startDrag = (e) => {
+    loadUpTo(index + 1);
+    const el = scroller.current;
+    if (!el || e.pointerType !== "mouse" || e.button !== 0) return;
+    const startX = e.clientX;
+    const startLeft = el.scrollLeft;
+    const width = el.clientWidth;
+    let moved = false;
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      if (!moved && Math.abs(dx) < 5) return;
+      if (!moved) {
+        moved = true;
+        el.style.scrollSnapType = "none";
+        el.style.cursor = "grabbing";
+      }
+      el.scrollLeft = startLeft - dx;
+      loadUpTo(Math.ceil(el.scrollLeft / width) + 1);
+    };
+    const onUp = (ev) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (!moved) return;
+      const dx = ev.clientX - startX;
+      const from = Math.round(startLeft / width);
+      // A short drag (a sixth of the photo) is enough to move one photo
+      const to = Math.abs(dx) > width / 6 ? from + (dx < 0 ? 1 : -1) : from;
+      const target = Math.max(0, Math.min(photos.length - 1, to));
+      el.style.cursor = "";
+      el.scrollTo({ left: target * width, behavior: "smooth" });
+      // Put snapping back once the glide has arrived (snapping mid-glide
+      // could pull it back to where it started)
+      const started = performance.now();
+      const settle = () => {
+        if (Math.abs(el.scrollLeft - target * width) < 2 || performance.now() - started > 1000) {
+          el.scrollLeft = target * width;
+          el.style.scrollSnapType = "";
+          return;
+        }
+        requestAnimationFrame(settle);
+      };
+      requestAnimationFrame(settle);
+      // The click that ends a drag doesn't open the product
+      el.addEventListener(
+        "click",
+        (c) => {
+          c.preventDefault();
+          c.stopPropagation();
+        },
+        { capture: true, once: true },
+      );
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
   };
 
   const go = (e, step) => {
@@ -51,7 +127,7 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
     el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
   };
 
-  const arrow = `absolute top-1/2 -translate-y-1/2 z-[1] hidden items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow-sm ring-1 ring-black/10 transition-opacity hover:bg-white md:flex md:opacity-0 md:group-hover/photos:opacity-100 focus-visible:opacity-100 ${
+  const arrow = `absolute top-1/2 -translate-y-1/2 z-[1] hidden items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow-sm ring-1 ring-black/10 transition-opacity hover:bg-white [@media(hover:hover)]:flex opacity-0 group-hover/photos:opacity-100 focus-visible:opacity-100 ${
     large ? "h-10 w-10" : "h-8 w-8"
   }`;
 
@@ -60,10 +136,11 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
       <div
         ref={scroller}
         onScroll={onScroll}
-        // A finger (or mouse) on the photo: the next photo starts loading
-        onPointerDown={() => loadUpTo(index + 1)}
+        // A finger (or mouse) on the photo: the next photo starts loading;
+        // a mouse can drag to swipe
+        onPointerDown={startDrag}
         onMouseEnter={() => loadUpTo(1)}
-        className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(hover:hover)]:cursor-grab"
         aria-label={`${photos.length} photos of ${item.product_name}`}
       >
         {photos.map((src, i) =>
@@ -71,7 +148,7 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
             <img
               key={src}
               src={src}
-              alt={i === 0 ? item.product_name : ""}
+              alt={i === 0 ? item.product_name : `${item.product_name}, photo ${i + 1}`}
               loading="lazy"
               decoding="async"
               draggable={false}

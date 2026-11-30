@@ -9,7 +9,6 @@ import api from "../../lib/api.js";
 import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import { getMyStore } from "../../lib/myStore.js";
 import { categoryLabel, BETA_CATEGORIES } from "../../lib/categories.js";
-import { brandShades } from "../../lib/brandColors.js";
 import InStoreSign from "../../components/store/InStoreSign.jsx";
 import BuyingSettings from "../../components/dashboard/BuyingSettings.jsx";
 import ComingSoonDrops from "../../components/dashboard/ComingSoonDrops.jsx";
@@ -46,14 +45,13 @@ function Section({ icon: Icon, title, description, children }) {
 }
 
 // /settings — what shoppers see, branding, and the weekly email.
-// Switches save straight away; the brand color saves with its button.
+// Switches save straight away.
 export default function StoreSettings() {
   // What's on the live Shopify theme now (lib/themeSetup.js)
   const theme = useThemeSetup();
   const themeStatus = theme?.status;
   const [store, setStore] = useState(null);
   const [settings, setSettings] = useState(null);
-  const [color, setColor] = useState("#378add");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -129,7 +127,6 @@ export default function StoreSettings() {
       .then(([settingsRes, storeRes]) => {
         const data = settingsRes.data.data;
         setSettings(data);
-        if (data.brand_color) setColor(data.brand_color);
         setStoryColors({
           background: data.story_background,
           box: data.story_box_color,
@@ -198,7 +195,6 @@ export default function StoreSettings() {
   const categories = settings
     ? [...settings.selectable_categories, ...settings.coming_soon_categories]
     : [];
-  const validColor = /^#[0-9a-f]{6}$/i.test(color);
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen w-full bg-bg text-text">
@@ -322,14 +318,13 @@ export default function StoreSettings() {
                         name={store.name}
                         subdomain={store.subdomain}
                         logoUrl={settings.logo_url}
-                        brandColor={settings.brand_color}
                       />
                     </div>
                   </div>
                 ) : null}
                 <div className="space-y-3">
                   <p className="text-xs text-text-muted">
-                    Uses your logo and brand color from Branding below. Put it by the register, on
+                    Uses your logo from Branding below. Put it by the register, on
                     the shoe wall, or in the window.
                   </p>
                   <Button to="/settings/sign" target="_blank" rel="noopener" variant="primary" size="sm">
@@ -390,10 +385,10 @@ export default function StoreSettings() {
             <Section
               icon={LuPalette}
               title="Branding"
-              description="Your logo and color on your store site and in alert emails."
+              description="Your logo on your store site, in alert emails and on your printed sign."
             >
               <p className="text-xs text-text-muted mb-2">Logo</p>
-              <div className="flex items-center gap-3 mb-6 flex-wrap">
+              <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex h-14 min-w-28 items-center justify-center rounded-lg border border-border bg-white px-3">
                   {settings.logo_url ? (
                     <img src={settings.logo_url} alt="Store logo" className="h-9 w-auto max-w-40 object-contain" />
@@ -431,107 +426,6 @@ export default function StoreSettings() {
                 <p className="w-full text-xs text-text-muted">PNG, JPG or WebP, under 300 KB. A wide logo on a transparent background works best.</p>
               </div>
 
-              <p className="text-xs text-text-muted mb-2">Brand color</p>
-              <div className="flex items-center gap-3 flex-wrap">
-                <input
-                  type="color"
-                  value={validColor ? color : "#378add"}
-                  onChange={(e) => setColor(e.target.value)}
-                  aria-label="Pick brand color"
-                  className="h-10 w-12 cursor-pointer rounded-lg border border-border bg-surface p-1"
-                />
-                <input
-                  type="text"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value.trim())}
-                  aria-label="Brand color hex code"
-                  className="w-28 bg-surface-muted border border-border rounded-lg px-3 py-2 text-sm font-mono text-text focus:outline-none"
-                />
-              </div>
-
-              {validColor && (() => {
-                const shades = brandShades(color);
-                const changed = [
-                  shades.dark.color !== color.toLowerCase() && "dark",
-                  shades.light.color !== color.toLowerCase() && "light",
-                ].filter(Boolean);
-                return changed.length > 0 ? (
-                  <p className="text-xs text-text-muted mt-3">
-                    This color is adjusted slightly in {changed.join(" and ")} mode so buttons stay easy to see.
-                  </p>
-                ) : null;
-              })()}
-              <p className="text-xs text-text-muted mt-5 mb-2">
-                How it looks on your store{(settings.brand_color || "#378add") === color.toLowerCase() ? "" : " (not saved yet)"}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[
-                  { name: "Light", bg: "#ffffff", surface: "#f4f4f5", text: "#0a0a0a", muted: "#52525b", border: "#e4e4e7" },
-                  { name: "Dark", bg: "#0a0a0a", surface: "#161616", text: "#fafafa", muted: "#a1a1a1", border: "#262626" },
-                ].map((theme) => {
-                  // The same per-theme shade shoppers see (lib/brandColors.js)
-                  const shades = brandShades(validColor ? color : "#378add");
-                  const shade = theme.name === "Dark" ? shades.dark : shades.light;
-                  const accent = shade.color;
-                  return (
-                    <div
-                      key={theme.name}
-                      aria-hidden="true"
-                      className="rounded-lg border p-3 select-none pointer-events-none"
-                      style={{ background: theme.bg, borderColor: theme.border, color: theme.text }}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        {settings.logo_url ? (
-                          <span className="flex h-7 items-center rounded bg-white px-1.5">
-                            <img src={settings.logo_url} alt="" className="h-4 w-auto max-w-20 object-contain" />
-                          </span>
-                        ) : (
-                          <span className="text-xs font-semibold">{store?.name || "Your store"}</span>
-                        )}
-                        <span className="text-[10px]" style={{ color: theme.muted }}>{theme.name}</span>
-                      </div>
-                      <div className="rounded-md p-2.5" style={{ background: theme.surface }}>
-                        <span
-                          className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full mb-2"
-                          style={{ background: accent, color: shade.text }}
-                        >
-                          Brand New
-                        </span>
-                        <p className="text-xs font-medium mb-2">Air Jordan 4 Retro</p>
-                        <span
-                          className="block text-center text-xs font-medium rounded-md py-1.5"
-                          style={{ background: accent, color: shade.text }}
-                        >
-                          Buy now
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-4 flex gap-2">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!validColor || busy === "color" || color.toLowerCase() === settings.brand_color}
-                  onClick={() => run("color", () => api.put("/store/settings", { brand_color: color }), "Color saved")}
-                >
-                  Save color
-                </Button>
-                {settings.brand_color && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy === "color"}
-                    onClick={() => {
-                      setColor("#378add");
-                      run("color", () => api.put("/store/settings", { brand_color: null }), "Color reset");
-                    }}
-                  >
-                    Use default
-                  </Button>
-                )}
-              </div>
             </Section>
 
             <Section
@@ -611,9 +505,6 @@ export default function StoreSettings() {
                     {[
                       { label: "Classic white", background: "#ffffff", box: "#0b0b0b", text: "#ffffff" },
                       { label: "Black", background: "#0b0b0b", box: "#ffffff", text: "#0b0b0b" },
-                      ...(settings.brand_color
-                        ? [{ label: "Brand color", background: settings.brand_color, box: "#ffffff", text: "#0b0b0b" }]
-                        : []),
                     ].map((preset) => (
                       <button
                         key={preset.label}

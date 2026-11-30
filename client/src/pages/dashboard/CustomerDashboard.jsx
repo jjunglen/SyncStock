@@ -27,6 +27,7 @@ import { CATEGORY_META, SIZES_BY_CATEGORY, SIZELESS_CATEGORIES, BETA_CATEGORIES,
 import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import SizeFilter from "../../components/dashboard/SizeFilter.jsx";
 import BackToTop from "../../components/ui/BackToTop.jsx";
+import FloatingFilters from "../../components/ui/FloatingFilters.jsx";
 import LoadMore from "../../components/ui/LoadMore.jsx";
 import useInfiniteList from "../../lib/useInfiniteList.js";
 import { ProductSkeletonGrid } from "../../components/store/ProductSkeleton.jsx";
@@ -116,6 +117,17 @@ export default function CustomerDashboard() {
   const [brandOptions, setBrandOptions] = useState([]);
   const [sort, setSort] = useState("");
   const filtersActive = !!(brandFilter || priceFilter || conditionFilter);
+
+  // A new filter (category, search, sizes, brand, condition, price, sort)
+  // starts the list from the top. An instant jump: gliding up a long list
+  // draws every photo on the way, which ran iPhone Safari out of memory.
+  const filterKey = [category, debouncedQuery, selectedSizes.join(","), brandFilter, conditionFilter, priceFilter, sort].join("|");
+  const lastFilterKey = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "auto" });
+  }, [filterKey]);
 
   const [alerts, setAlerts] = useState([]);
   const [loadingAlerts, setLoadingAlerts] = useState(true);
@@ -361,13 +373,15 @@ export default function CustomerDashboard() {
   const currentLabel = categoryLabel(category, categories.find((c) => c.key === category)?.name);
   const showSwitcher = categories.length > 1;
 
-  // One switch, laid out vertically in the left column on desktop and
-  // as a full-width row under the tabs on phones
+  // One switch, laid out vertically in the left column on desktop (it
+  // stays in view as the list scrolls) and as a full-width row under the
+  // tabs on phones. 6px around and between the choices; their corner is
+  // the box's (1.4rem) minus its 1px border and that 6px.
   const categorySwitch = (vertical) => (
     <div
       role="tablist"
       aria-label="Category"
-      className={`flex ${vertical ? "flex-col" : ""} gap-1 p-1 border border-text/15 rounded-lg bg-surface-muted`}
+      className={`flex ${vertical ? "flex-col" : ""} gap-1.5 p-1.5 border border-text/15 rounded-xl bg-surface-muted`}
     >
       {categories.map((c) => (
         <button
@@ -375,7 +389,7 @@ export default function CustomerDashboard() {
           role="tab"
           aria-selected={category === c.key}
           onClick={() => changeCategory(c.key)}
-          className={`flex items-center gap-2 text-sm px-3 py-2 rounded-md transition-colors ${vertical ? "justify-between text-left" : "flex-1 justify-center text-center leading-tight"} ${
+          className={`flex items-center gap-2 text-sm px-3.5 py-2 rounded-[0.9625rem] transition-colors ${vertical ? "justify-between text-left" : "flex-1 justify-center text-center leading-tight"} ${
             category === c.key
               ? "bg-primary text-primary-text font-semibold shadow-sm"
               : "text-text hover:bg-text/10"
@@ -394,7 +408,7 @@ export default function CustomerDashboard() {
   );
 
   const selectClass =
-    "w-full appearance-none text-sm border border-border bg-surface text-text-muted pl-4 pr-9 py-2.5 rounded-lg focus:outline-none cursor-pointer";
+    "w-full appearance-none text-sm border border-border bg-surface text-text-muted pl-4 pr-9 py-2.5 rounded-xl focus:outline-none cursor-pointer";
 
   // The chosen brand stays listed even if this tab has none of it
   const brandChoices =
@@ -421,7 +435,7 @@ export default function CustomerDashboard() {
         ))}
       </select>
       <LuChevronDown
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+        className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
         size={14}
       />
     </div>
@@ -530,6 +544,20 @@ export default function CustomerDashboard() {
     <div className="min-h-screen bg-bg text-text pb-20">
       <DashboardNavbar />
       <BackToTop />
+      {/* The filters, from a button in the bottom-left corner once the list
+          has scrolled a screen down (In stock and Browse inventory) */}
+      <FloatingFilters
+        enabled={tab === "instock" || tab === "browse"}
+        activeCount={
+          [brandFilter, priceFilter, conditionFilter, browseQuery].filter(Boolean).length +
+          (tab === "browse" && selectedSizes.length ? 1 : 0)
+        }
+      >
+        {showSwitcher && categorySwitch(false)}
+        {searchBox(tab === "instock" ? "Search your sizes" : "Search inventory")}
+        {tab === "browse" && sizeFilter}
+        {brandAndPriceFilters}
+      </FloatingFilters>
 
       {trackPick && <TrackSizesModal item={trackPick} onClose={() => setTrackPick(null)} />}
 
@@ -572,7 +600,7 @@ export default function CustomerDashboard() {
 
         <div className="px-4 md:px-10 py-6 max-w-6xl mx-auto lg:flex lg:gap-8">
           {showSwitcher && (
-            <aside className="hidden lg:flex flex-col gap-6 w-48 shrink-0">
+            <aside className="hidden lg:flex flex-col gap-6 w-48 shrink-0 lg:sticky lg:top-20 lg:self-start">
               {categorySwitch(true)}
               {tab === "browse" && sizeFilter && (
                 <div>
@@ -622,7 +650,7 @@ export default function CustomerDashboard() {
                 {category !== "trading_cards" && (
                 <Link
                   to={`/store/track?category=${category}`}
-                  className="flex items-center gap-2 bg-primary/10 text-text text-sm px-4 py-2.5 rounded-lg hover:bg-primary/15 transition-colors"
+                  className="mint-glow flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
                 >
                   <LuPlus size={16} /> Track a new item
                 </Link>
@@ -689,7 +717,7 @@ export default function CustomerDashboard() {
                 {category !== "trading_cards" && (
                 <Link
                   to={`/store/track?category=${category}`}
-                  className="flex items-center gap-2 bg-primary/10 text-text text-sm px-4 py-2.5 rounded-lg hover:bg-primary/15 transition-colors"
+                  className="mint-glow flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
                 >
                   <LuPlus size={16} /> Track a new item
                 </Link>
@@ -769,7 +797,7 @@ export default function CustomerDashboard() {
                 </div>
                 <Link
                   to={trackPath}
-                  className="flex items-center gap-2 bg-primary/10 text-text text-sm px-4 py-2.5 rounded-lg hover:bg-primary/15 transition-colors"
+                  className="mint-glow flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
                 >
                   <LuPlus size={16} /> Track a new item
                 </Link>

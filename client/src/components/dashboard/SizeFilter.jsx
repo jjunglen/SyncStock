@@ -55,14 +55,14 @@ export default function SizeFilter({ value, onChange, sizes, mySizes = [] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Size"
-        className={`w-full text-left text-sm border bg-surface pl-4 pr-9 py-2.5 rounded-lg focus:outline-none cursor-pointer truncate ${
+        className={`w-full text-left text-sm border bg-surface pl-4 pr-9 py-2.5 rounded-xl focus:outline-none cursor-pointer truncate ${
           value.length ? "text-text border-text/30" : "text-text-muted border-border"
         }`}
       >
         {label}
       </button>
       <LuChevronDown
-        className={`absolute right-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none transition-transform ${open ? "rotate-180" : ""}`}
+        className={`absolute right-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none transition-transform ${open ? "rotate-180" : ""}`}
         size={14}
         aria-hidden="true"
       />

@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { LuArrowUp } from "react-icons/lu";
 
 // A round "Back to top" button in the bottom-right corner, shown once the
-// shopper has scrolled past about two screens (long lists that load more
+// shopper has scrolled a screen down (long lists that load more
 // as they scroll). Smooth unless they've asked for reduced motion.
 export default function BackToTop() {
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const check = () => setShown(window.scrollY > window.innerHeight * 2);
+    const check = () => setShown(window.scrollY > window.innerHeight);
     check();
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);

@@ -11,20 +11,27 @@ import TrackSizesModal from "./TrackSizesModal.jsx";
 // Green once any size is tracked; tapping it again adds more sizes.
 // Signed out, it goes to sign-up and the dashboard opens the picker
 // afterwards (?track=).
-// Sits over the card's photo, so taps never open the product too.
+// Sits in the card's price row (variant "row": a quiet icon button) and
+// keeps its taps, so they never open the product too.
 
 const stop = (e) => {
   e.preventDefault();
   e.stopPropagation();
 };
 
-export default function TrackButton({ item, signedIn, className = "" }) {
+export default function TrackButton({ item, signedIn, className = "", variant = "photo" }) {
   const isTracked = useTracked(signedIn);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const tracked = isTracked(item);
 
-  const base = `inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-sm transition-colors ${className}`;
+  const row = variant === "row";
+  const base = row
+    ? `inline-flex size-8 items-center justify-center rounded-lg border border-transparent transition-colors ${className}`
+    : `inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-sm transition-colors ${className}`;
+  const idle = row
+    ? "text-text-muted hover:bg-text/5 hover:text-text"
+    : "border-black/10 bg-white/90 text-neutral-800 hover:bg-white";
   const label = tracked ? `Tracking ${item.product_name}` : `Track ${item.product_name}`;
 
   if (signedIn === false) {
@@ -35,7 +42,7 @@ export default function TrackButton({ item, signedIn, className = "" }) {
         rel="nofollow"
         aria-label={label}
         title="Track this"
-        className={`${base} border-black/10 bg-white/90 text-neutral-800 hover:bg-white`}
+        className={`${base} ${idle}`}
       >
         <LuBellPlus size={16} aria-hidden="true" />
       </Link>
@@ -73,7 +80,7 @@ export default function TrackButton({ item, signedIn, className = "" }) {
       aria-pressed={tracked}
       title={tracked ? "Tracking" : "Track this"}
       className={`${base} ${
-        tracked ? "track-on" : "border-black/10 bg-white/90 text-neutral-800 hover:bg-white"
+        tracked ? (row ? "text-live hover:bg-text/5" : "track-on") : idle
       }`}
     >
       {busy ? <Spinner size={14} /> : tracked ? <LuBellRing size={16} aria-hidden="true" /> : <LuBellPlus size={16} aria-hidden="true" />}

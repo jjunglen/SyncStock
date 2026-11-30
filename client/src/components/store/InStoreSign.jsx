@@ -1,16 +1,14 @@
-import { brandShades } from "../../lib/brandColors.js";
 import { inStoreLink, useQrCode } from "../../lib/qrCode.js";
 
 const DEFAULT_COLOR = "#0b0b0b";
 
 // The in-store counter card, 4 × 6 inches, in the store's own branding:
-// its logo (or name), its brand color on the QR frame and "Scan" label,
-// and a small "Powered by SyncStock" at the bottom. Printed from
+// its logo (or name), black on the QR frame and "Scan" label (it prints
+// cleanly on any printer), and a small "Powered by SyncStock" at the bottom. Printed from
 // /settings/sign; also shown as the preview in Store settings.
-export default function InStoreSign({ name, subdomain, logoUrl, brandColor }) {
+export default function InStoreSign({ name, subdomain, logoUrl }) {
   const qr = useQrCode(subdomain ? inStoreLink(subdomain) : null);
-  // On a white card: the light-theme shade, readable on white
-  const shade = brandShades(brandColor)?.light || { color: DEFAULT_COLOR, text: "#ffffff" };
+  const shade = { color: DEFAULT_COLOR, text: "#ffffff" };
 
   return (
     <div
@@ -21,7 +19,7 @@ export default function InStoreSign({ name, subdomain, logoUrl, brandColor }) {
         boxSizing: "border-box",
         background: "#ffffff",
         color: "#0b0b0b",
-        fontFamily: "Geist, system-ui, sans-serif",
+        fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",

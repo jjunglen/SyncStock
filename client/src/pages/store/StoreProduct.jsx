@@ -5,6 +5,7 @@ import StoreHeader from "../../components/store/StoreHeader.jsx";
 import StoreFooter from "../../components/store/StoreFooter.jsx";
 import { storeHomePath, useStoreCategories, categoryPath } from "../../lib/storeLinks.js";
 import ProductTile from "../../components/store/ProductTile.jsx";
+import CardPhotos from "../../components/dashboard/CardPhotos.jsx";
 import Button from "../../components/ui/Button.jsx";
 import api from "../../lib/api.js";
 import { useStoreInfo } from "../../lib/storeInfo.js";
@@ -136,7 +137,8 @@ function StoreProduct({ productId }) {
 
   const chosen = data.sizes.find((s) => s.id === (chosenId || item.id)) || data.sizes[0];
   const inStock = data.sizes.some((s) => s.in_stock);
-  const photos = item.image_urls?.length ? item.image_urls : [item.image_url].filter(Boolean);
+  // No repeats, so a thumbnail and its photo in the swiper line up
+  const photos = [...new Set((item.image_urls?.length ? item.image_urls : [item.image_url]).filter(Boolean))];
   const condition = itemConditionLabel(item);
   // "Get an alert": signed in, the size picker (with the size picked on
   // the page already chosen), or one tap for an item with no sizes;
@@ -223,8 +225,18 @@ function StoreProduct({ productId }) {
         <div className="grid gap-8 md:grid-cols-2">
           {/* Photos */}
           <div>
-            <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-white">
-              <img src={photos[photo] || item.image_url} alt={item.product_name} className="h-full w-full object-contain p-2" />
+            {/* Swipe between the photos (arrows on a computer); the
+                thumbnails below pick one and follow along */}
+            <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-white">
+              <CardPhotos
+                item={{ ...item, image_urls: photos }}
+                imgClassName="p-2"
+                emptyClassName="bg-white"
+                large
+                fullSize
+                index={photo}
+                onIndexChange={setPhoto}
+              />
             </div>
             {photos.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto">
@@ -237,7 +249,7 @@ function StoreProduct({ productId }) {
                     aria-pressed={photo === i}
                     className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white ${photo === i ? "border-text" : "border-border"}`}
                   >
-                    <img src={src} alt="" loading="lazy" className="h-full w-full object-contain p-0.5" />
+                    <img src={src} alt={`${item.product_name}, photo ${i + 1}`} loading="lazy" className="h-full w-full object-contain p-0.5" />
                   </button>
                 ))}
               </div>

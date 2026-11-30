@@ -337,7 +337,7 @@ export default function SizeSettings() {
               {sizes.map((size, i) => (
                 <li
                   key={sizeKey(size)}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-bg pl-3 pr-1 py-1 text-sm"
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-bg pl-3 pr-2 py-1 text-sm"
                 >
                   {size}
                   <button type="button" onClick={() => move(i, -1)} aria-label={`Move ${size} earlier`} className="p-1 text-text-muted hover:text-text">

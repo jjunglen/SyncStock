@@ -78,8 +78,8 @@ export const USE_CASES = [
         text: "Shoppers see what's in stock in their sizes, filter by brand and price, and track anything that's sold out.",
       },
       {
-        title: "Your store, your brand",
-        text: "Your shopper site uses your logo and colors, and checkout happens on your own Shopify store.",
+        title: "Your store, your logo",
+        text: "Your shopper site shows your logo, and checkout happens on your own Shopify store.",
       },
     ],
     steps: [

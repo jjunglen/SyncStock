@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 
 const PARTICLE_COUNT = 180;
 
+// Particles in Syncstock mint, with some white and pale mint among them
+const TINTS = ["81, 240, 168", "81, 240, 168", "168, 247, 211", "250, 250, 250"];
+
 export default function BlackHoleBackground({ className = "" }) {
   const canvasRef = useRef(null);
 
@@ -33,6 +36,7 @@ export default function BlackHoleBackground({ className = "" }) {
         speed: 0.002 + Math.random() * 0.003,
         size: 0.5 + Math.random() * 1.5,
         opacity: 0.2 + Math.random() * 0.5,
+        tint: TINTS[Math.floor(Math.random() * TINTS.length)],
       };
     };
 
@@ -47,7 +51,8 @@ export default function BlackHoleBackground({ className = "" }) {
       const cx = width / 2;
       const cy = height / 2;
 
-      ctx.fillStyle = "rgba(10, 10, 10, 0.15)";
+      // Trails fade into the page (charcoal)
+      ctx.fillStyle = "rgba(18, 19, 20, 0.15)";
       ctx.fillRect(0, 0, width, height);
 
       for (const p of particles) {
@@ -69,7 +74,7 @@ export default function BlackHoleBackground({ className = "" }) {
         );
         ctx.beginPath();
         ctx.arc(x, y, p.size * window.devicePixelRatio, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(250, 250, 250, ${p.opacity * fadeNearCenter})`;
+        ctx.fillStyle = `rgba(${p.tint}, ${p.opacity * fadeNearCenter})`;
         ctx.fill();
       }
 
@@ -81,8 +86,8 @@ export default function BlackHoleBackground({ className = "" }) {
         cy,
         minRadius() * 2.5,
       );
-      gradient.addColorStop(0, "rgba(255,255,255,0.08)");
-      gradient.addColorStop(1, "rgba(255,255,255,0)");
+      gradient.addColorStop(0, "rgba(81,240,168,0.14)");
+      gradient.addColorStop(1, "rgba(81,240,168,0)");
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.arc(cx, cy, minRadius() * 2.5, 0, Math.PI * 2);

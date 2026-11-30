@@ -36,7 +36,11 @@ export default function PricingPage() {
       <MarketingHeader />
 
       <main className="relative overflow-hidden">
-        <div className="absolute inset-0 opacity-40 pointer-events-none">
+        {/* The galaxy fills only the pricing area, so it stays centered
+            behind the card (on the whole page, the questions below pushed
+            its center down past the card) */}
+        <section className="relative">
+        <div className="absolute inset-0 opacity-50 pointer-events-none">
           <BlackHoleBackground />
         </div>
 
@@ -78,6 +82,7 @@ export default function PricingPage() {
               </Button>
           </div>
         </div>
+        </section>
         <div className="relative z-10">
           <FAQSection items={PRICING_FAQS} title="Pricing questions" />
         </div>

@@ -21,7 +21,6 @@ router.get("/", publicLimiter, async (req, res) => {
       subdomain: s.subdomain,
       url: `https://${s.subdomain}.syncstock.io/`,
       logo_url: logoUrl(s),
-      brand_color: s.brand_color || null,
       categories: enabledCategories(s),
       other_name: otherCategoryName(s),
     }));

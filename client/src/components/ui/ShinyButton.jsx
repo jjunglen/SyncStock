@@ -3,8 +3,8 @@ import { useId, useSyncExternalStore } from "react";
 // A dark, rounded button with a light sweeping around its border (used for
 // "Sell your items" in the store navbar). Each instance writes its own
 // scoped CSS; motion stops for people who ask for reduced motion.
-//   accentColor / accentSoftColor — the sweep and hover glow (the store's
-//   brand color on store sites)
+//   accentColor / accentSoftColor — the sweep and hover glow (mint on
+//   store sites)
 //   badge — small text after the label ("Beta"), in badgeColor
 //   fillColor / insetColor — can be CSS variables, so the button follows
 //   light and dark mode
