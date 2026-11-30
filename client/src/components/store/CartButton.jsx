@@ -4,8 +4,10 @@ import { showToast } from "../../lib/toast.js";
 
 // Add to cart from a card, without opening the product: the shopper's
 // cart (lib/cart.js), checked out together from the header's cart.
-//   variant "icon":   a solid mint "Add to cart" button for a card's price
-//                     row (Browse inventory, In stock), first in the row;
+//   variant "icon":   a solid "Add to cart" button for a card's price row
+//                     (Browse inventory, In stock), first in the row — white
+//                     on dark, black on light, so it stands apart from the
+//                     mint condition tags;
 //                     "In cart" with a check in a mint outline once it's in.
 //                     iconOnlyOnPhones: just the icon on phone-width
 //                     screens (2-across cards, where the words don't fit);
@@ -59,7 +61,7 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
       title={inCart ? "In your cart" : "Add to cart"}
       className={`mr-1 inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 font-semibold transition ${compact ? "text-xs" : "text-sm"} ${
         iconOnlyOnPhones ? "max-sm:w-7 max-sm:px-0" : ""
-      } ${inCart ? "text-live ring-1 ring-live/50 ring-inset" : "bg-primary text-primary-text shadow-sm hover:brightness-105"}`}
+      } ${inCart ? "text-live ring-1 ring-live/50 ring-inset" : "bg-text text-bg shadow-sm hover:opacity-90"}`}
     >
       {inCart ? <LuCheck size={16} aria-hidden="true" /> : <LuShoppingBag size={16} aria-hidden="true" />}
       <span className={iconOnlyOnPhones ? "max-sm:hidden" : ""}>{inCart ? "In cart" : "Add to cart"}</span>
