@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { productPath, formatPrice } from "../../lib/productPath.js";
 import TrackButton from "./TrackButton.jsx";
+import CardPhotos from "../dashboard/CardPhotos.jsx";
+import { cardImage } from "../../lib/cardImage.js";
 
 // A product on the store's public pages (home, Browse): photo, size,
 // name and price, linking to the product's own page (/p/…), so shoppers
@@ -8,21 +10,29 @@ import TrackButton from "./TrackButton.jsx";
 // Photos are square (stores shoot 500x500), shown whole on white.
 // Pass signedIn (from useSignedIn) to add the one-tap Track bell; the
 // moving strip on the home page leaves it out.
-export default function ProductTile({ item, className = "", signedIn }) {
+// Photos swipe right on the tile (components/dashboard/CardPhotos.jsx: the
+// next photo loads only when swiped, resized for cards); a tap still opens
+// the product. swipe={false} keeps one photo (the home page's moving strip).
+export default function ProductTile({ item, className = "", signedIn, swipe = true }) {
   return (
     <div
       className={`group relative overflow-hidden rounded-xl border border-border bg-linear-to-b from-card to-card-end hover:border-text/20 transition-colors ${className}`}
     >
       <Link to={productPath(item)} className="block">
         <div className="relative aspect-square bg-white">
-          <img
-            src={item.image_url}
-            alt={item.product_name}
-            loading="lazy"
-            className="h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-[1.03]"
-          />
+          {swipe ? (
+            <CardPhotos item={item} imgClassName="p-1" emptyClassName="bg-white" />
+          ) : (
+            <img
+              src={cardImage(item.image_url)}
+              alt={item.product_name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          )}
           {item.size && (
-            <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
+            <span className="absolute top-2 right-2 z-[2] rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
               {item.size}
             </span>
           )}

@@ -30,7 +30,7 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
   if (!photos.length) return <div className={`h-full w-full ${emptyClassName}`} />;
 
   if (photos.length === 1) {
-    return <img src={photos[0]} alt={item.product_name} decoding="async" className={`h-full w-full object-contain ${imgClassName}`} />;
+    return <img src={photos[0]} alt={item.product_name} loading="lazy" decoding="async" className={`h-full w-full object-contain ${imgClassName}`} />;
   }
 
   const onScroll = () => {
@@ -72,6 +72,7 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
               key={src}
               src={src}
               alt={i === 0 ? item.product_name : ""}
+              loading="lazy"
               decoding="async"
               draggable={false}
               className={`h-full w-full shrink-0 snap-center snap-always object-contain ${imgClassName}`}

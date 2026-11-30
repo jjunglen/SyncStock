@@ -283,6 +283,7 @@ function StorePitch({ signedIn }) {
                     key={`${item.id}-${i}`}
                     item={item}
                     className="w-40 sm:w-48 shrink-0"
+                    swipe={false}
                   />
                 ))}
               </div>
