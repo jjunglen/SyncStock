@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { LuInfo, LuX, LuArrowRight } from "react-icons/lu";
 import { useLayout } from "../ui/AnimatedToggleLayout.jsx";
 import TrackButton from "../store/TrackButton.jsx";
+import CartButton from "../store/CartButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
 import CardFace from "./CardFace.jsx";
 
@@ -84,7 +85,8 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
 
 // onOpen: opens the product (the dashboard's product view); the details
 // panel's "See condition" uses it
-// signedIn: adds the Track bell to the price row
+// signedIn: adds the Track bell to the price row; in-stock items also get
+// Add to cart there (CartButton)
 // The card's face (photo, deal, size, name, tags, price) is CardFace.jsx,
 // shared with the public tiles.
 const SIZE_FOR = { list: "lg", "2col": "md", "4col": "sm" };
@@ -110,6 +112,9 @@ export default function ProductCard({ item, onOpen, signedIn }) {
 
   const actions = (
     <>
+      {/* Add to cart right from the card (in stock only), first and in
+          solid mint so it stands out; then Track */}
+      {item.available > 0 && <CartButton item={item} iconOnlyOnPhones={size === "md"} compact={size === "sm"} />}
       {signedIn && item.shopify_product_id && <TrackButton item={item} signedIn variant="row" />}
       {hasDetails ? (
         <DetailsButton open={detailsOpen} onToggle={toggleDetails} />

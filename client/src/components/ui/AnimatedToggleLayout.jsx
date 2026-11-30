@@ -136,8 +136,11 @@ export const CellToggle = React.forwardRef(
         exit="hidden"
         // content-visibility: cards far off screen aren't drawn (long lists
         // of photos ran iPhone Safari out of memory); the browser keeps
-        // each card's last size so scrolling doesn't jump
-        className={`bg-linear-to-b from-card to-card-end border border-border rounded-xl overflow-hidden cursor-pointer hover:border-text/20 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_320px] ${className}`}
+        // each card's last size so scrolling doesn't jump. overflow: clip
+        // (where supported) also stops the card itself from being scrolled
+        // (scrolling something inside it into view used to shift the card
+        // and show the hidden Details panel)
+        className={`bg-linear-to-b from-card to-card-end border border-border rounded-xl overflow-hidden supports-[overflow:clip]:overflow-clip cursor-pointer hover:border-text/20 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_320px] ${className}`}
         onClick={onClick}
         ref={ref}
         {...props}

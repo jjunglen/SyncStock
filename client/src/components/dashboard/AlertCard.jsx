@@ -6,11 +6,14 @@ import Switch from "../ui/Switch.jsx";
 import api from "../../lib/api.js";
 import { CONDITION_OPTIONS, conditionLabel, cardPrefsLabel, cardPrefsOf } from "../../lib/alertOptions.js";
 import CardPrefsPicker from "./CardPrefsPicker.jsx";
+import CartButton from "../store/CartButton.jsx";
 import PriceRangeSlider from "../ui/PriceRangeSlider.jsx";
 import { rangeFromPrices, pricesFromRange, priceRangeLabel } from "../../lib/priceRange.js";
 
 // One alert on the "Your alerts" tab: switch notifications on/off, edit its
-// price range and new-or-pre-owned setting, or delete it.
+// price range and new-or-pre-owned setting, or delete it. When its item is
+// in stock right now (alert.in_stock, from the server), it says so and
+// offers Add to cart.
 export default function AlertCard({ alert, onDelete, onUpdated }) {
   const [editing, setEditing] = useState(false);
   const [priceRange, setPriceRange] = useState(() => rangeFromPrices(alert.min_price, alert.max_price));
@@ -126,6 +129,19 @@ export default function AlertCard({ alert, onDelete, onUpdated }) {
           {alert.active ? "Notifications on" : "Paused"}
         </span>
       </label>
+
+      {alert.in_stock && !editing && (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2.5 flex items-center justify-between gap-2 text-sm">
+            <span className="flex items-center gap-1.5 font-medium text-live">
+              <span className="h-2 w-2 rounded-full bg-live" aria-hidden="true" />
+              In stock now{alert.in_stock.size ? ` · ${alert.in_stock.size}` : ""}
+            </span>
+            <span className="font-bold text-text">${Math.round(Number(alert.in_stock.price))}</span>
+          </p>
+          <CartButton item={alert.in_stock} variant="button" />
+        </div>
+      )}
 
       {editing && (
         <div className="mt-4 space-y-4 border-t border-border pt-4">

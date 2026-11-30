@@ -31,7 +31,20 @@ const SIZE_PILL = {
   sm: "px-2 py-0.5 text-[10px]",
 };
 const NAME = { lg: "text-lg", md: "text-base", sm: "text-sm" };
-const PRICE = { lg: "text-2xl", md: "text-xl", sm: "text-lg" };
+// (2 across: a step smaller on phone-width cards, so the price and up to
+// three icons — Track, Add to cart, Details — fit the narrow row)
+const PRICE = { lg: "text-2xl", md: "text-lg sm:text-xl", sm: "text-lg" };
+// Four-digit prices ($1250) on phone-width 2-across cards: one step smaller
+// still, so they fit beside the cart, Track and Details buttons
+const PRICE_LONG_MD = "text-base sm:text-xl";
+// The icons on phone-width 2-across cards: 28px instead of 32px, pulled out
+// 6px so the last icon still sits 12px in from the card's edge
+// 4 across: the buttons get a line of their own under the price, edge to
+// edge — Add to cart stretches (the 8px pull-out keeps the last icon 12px
+// in from the card's edge, the same as the price on the left)
+const FULL_ROW_ACTIONS = "w-[calc(100%+0.5rem)] [&>button:first-child]:flex-1";
+const COMPACT_ACTIONS =
+  "max-sm:-mr-1.5 max-sm:[&>button]:size-7 max-sm:[&>a]:size-7 max-sm:[&>span]:size-7";
 // (2 across: 12px on phone-width cards, so nearly every pair fits as is)
 const TAG = { lg: "px-3 py-1 text-sm", md: "px-1.5 py-1 text-xs sm:px-2.5 sm:text-[13px]", sm: "px-2 py-0.5 text-xs" };
 const MIN_TAG_FONT = 9;
@@ -145,12 +158,15 @@ export default function CardFace({ item, size = "md", photo, actions, nameTo }) 
         </div>
       )}
 
-      <div className="mx-1 mb-1 mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className={`font-bold tracking-tight text-text ${PRICE[size]}`}>{money(price)}</span>
+      {/* Price on the left, the card's buttons on the right; on a card too
+          narrow for both (4 across), the buttons drop to a line of their
+          own, still on the right */}
+      <div className="mx-1 mb-1 mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-border pt-3">
+        <span className="flex min-w-min flex-1 basis-0 flex-wrap items-baseline gap-x-1.5">
+          <span className={`font-bold tracking-tight text-text ${size === "md" && money(price).length >= 5 ? PRICE_LONG_MD : PRICE[size]}`}>{money(price)}</span>
           {market > price && <span className="text-sm text-text-muted line-through">{money(market)}</span>}
         </span>
-        {actions && <span className="-mr-2 flex shrink-0 items-center">{actions}</span>}
+        {actions && <span className={`-mr-2 ml-auto flex shrink-0 items-center ${size === "md" ? COMPACT_ACTIONS : ""} ${size === "sm" ? FULL_ROW_ACTIONS : ""}`}>{actions}</span>}
       </div>
     </div>
   );

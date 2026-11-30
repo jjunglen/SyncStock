@@ -5,7 +5,9 @@ const {
   isValidPrice,
   requireFields,
 } = require("../utils/validate.js");
-const { getUserAlertStats } = require("../services/alert.service.js");
+const { getUserAlertStats, meetsPreferences } = require("../services/alert.service.js");
+const { shopperVisible } = require("../services/channel.service.js");
+const { enabledCategories } = require("../utils/storeSettings.js");
 const { sameSize } = require("../utils/otherSizes.js");
 const { otherSizeChart } = require("../services/otherSizeChart.service.js");
 const { cleanCardPrefs, alertCardPrefs } = require("../utils/cardDetails.js");
@@ -73,7 +75,7 @@ const getAlerts = async (req, res) => {
       }),
     );
     const stats = await getUserAlertStats(membership.id);
-    return res.status(200).json({ success: true, data: { alerts, stats } });
+    return res.status(200).json({ success: true, data: { alerts: await withInStock(req.store, alerts), stats } });
   } catch (error) {
     console.error("Get alerts error:", error.message);
     return res
@@ -146,6 +148,52 @@ const fillMissingImages = async (store, alerts) => {
     return {
       ...a.toJSON(),
       image_url: byName.get(a.product_name.toLowerCase()) || byKey.get(a.stockx_url_key) || null,
+    };
+  });
+};
+
+// Each alert's item when it's in stock right now (in_stock: the cheapest
+// listing that fits it — same name, its size or any size when it has
+// none, its price range and new-or-pre-owned — the same rules the restock
+// check uses), so Your alerts can offer Add to cart. Name ("keywords")
+// alerts are left out: they cover many products.
+const withInStock = async (store, list) => {
+  const alerts = list.map((a) => (typeof a?.toJSON === "function" ? a.toJSON() : a));
+  const exact = alerts.filter((a) => a.attributes?.match !== "keywords");
+  if (exact.length === 0) return alerts;
+  const names = [...new Set(exact.map((a) => a.product_name.toLowerCase()))];
+  const rows = await Inventory.findAll({
+    where: {
+      store_id: store.id,
+      ...shopperVisible(store),
+      available: { [Op.gt]: 0 },
+      image_url: { [Op.ne]: null },
+      category: { [Op.in]: enabledCategories(store) },
+      [Op.and]: sequelize.where(sequelize.fn("lower", sequelize.col("product_name")), { [Op.in]: names }),
+    },
+    order: [["price", "ASC"]],
+  });
+  return alerts.map((a) => {
+    if (a.attributes?.match === "keywords") return a;
+    const name = a.product_name.toLowerCase();
+    const hit = rows.find(
+      (r) =>
+        r.product_name.toLowerCase() === name &&
+        (a.size == null || sameSize(a.size, r.size)) &&
+        meetsPreferences(a, r),
+    );
+    if (!hit) return a;
+    return {
+      ...a,
+      in_stock: {
+        id: hit.id,
+        product_name: hit.product_name,
+        size: hit.size,
+        price: hit.price,
+        condition: hit.condition,
+        image_url: hit.image_url,
+        image_urls: hit.image_urls,
+      },
     };
   });
 };

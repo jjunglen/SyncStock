@@ -47,7 +47,7 @@ export default function ProductTile({ item, className = "", signedIn, swipe = tr
         if (e.defaultPrevented || e.target.closest("a")) return;
         navigate(to);
       }}
-      className={`group relative cursor-pointer overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-text/20 ${className}`}
+      className={`group relative cursor-pointer overflow-hidden supports-[overflow:clip]:overflow-clip rounded-xl border border-border bg-card transition-colors hover:border-text/20 ${className}`}
     >
       <CardFace item={item} size={swipe ? "md" : "sm"} photo={photo} actions={actions} nameTo={to} />
     </div>
