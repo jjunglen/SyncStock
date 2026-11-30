@@ -278,6 +278,35 @@ html {
   box-shadow: inset 0 0 0 1px #2fd88d;
 }
 
+/* Add to cart on a product card (components/store/CartButton.jsx): mint
+   like the Brand New tag, but a button — a brighter edge, a soft glow
+   around it, and it lifts a little on hover */
+.cart-cta {
+  background: linear-gradient(180deg, #8ff7c8 0%, #51f0a8 55%, #2fd88d 100%);
+  color: #04130c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(81, 240, 168, 0.5),
+    0 0 18px rgba(81, 240, 168, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms, box-shadow 150ms, background 150ms;
+}
+.cart-cta:hover {
+  background: linear-gradient(180deg, #a8f9d6 0%, #6ff5b8 55%, #3fe39a 100%);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 0 0 1px rgba(81, 240, 168, 0.65),
+    0 0 24px rgba(81, 240, 168, 0.7),
+    0 6px 14px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] .cart-cta {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 1px #2fd88d,
+    0 4px 14px rgba(13, 159, 93, 0.4);
+}
+
 /* Mint with a soft glow, for things that should stand out: the cart once
    something's in it (store header, shopper navbar; dull gray when empty),
    and "Track a new item" on the shopper dashboard */

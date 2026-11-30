@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   LuBell,
@@ -57,6 +57,23 @@ export default function DashboardNavbar() {
   });
   const [cartOpen, setCartOpen] = useState(cartParam === "open" || cartParam === "checkout");
   const cartItems = useCart();
+
+  // ?cart=open arriving while already on the page (the "View cart" link
+  // in the Added to your cart toast): open the cart as the new address
+  // renders, then drop the flag so the page's own params (tab, filters)
+  // stay as they were
+  const [seenSearch, setSeenSearch] = useState(search);
+  if (search !== seenSearch) {
+    setSeenSearch(search);
+    if (new URLSearchParams(search).get("cart") === "open") setCartOpen(true);
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    if (params.get("cart") !== "open") return;
+    params.delete("cart");
+    const rest = params.toString();
+    navigate(`${pathname}${rest ? `?${rest}` : ""}`, { replace: true });
+  }, [search, pathname, navigate]);
   const { theme, toggleTheme } = useTheme();
 
   const handleLogout = async () => {
