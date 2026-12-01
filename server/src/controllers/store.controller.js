@@ -948,6 +948,8 @@ const getMyStore = (req, res) =>
       plan: req.store.plan,
       status: req.store.status,
       billing_status: req.store.billing_status,
+      // The Bulk offers page in the sidebar (only the Laboratory)
+      bulk_offers_enabled: !!req.store.bulk_offers_enabled,
     },
   });
 

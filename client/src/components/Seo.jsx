@@ -16,12 +16,12 @@ const SITE = "https://www.syncstock.io";
 
 // App pages: a plain title, never indexed
 const APP_TITLES = [
-  [/^\/(dashboard|sourcing|purchases|customers|prices|buy-requests|settings|size-settings|account)/, "Dashboard — SyncStock"],
+  [/^\/(dashboard|sourcing|purchases|customers|prices|buy-requests|bulk-offers|settings|size-settings|account)/, "Dashboard — SyncStock"],
   [/^\/store\/(dashboard|track|profile|sell)/, null], // the store's own name, below
   [/^\/(login|signup|store\/login|store\/signup)/, "Sign in — SyncStock"],
   [/^\/onboarding/, "Set up — SyncStock"],
 ];
-const KNOWN_APP = /^\/(dashboard|sourcing|purchases|customers|prices|price-check|buy-requests|settings|size-settings|account|platform|channel|onboarding|email-verification|reset-password|login|signup|store|dev)(\/|$)/;
+const KNOWN_APP = /^\/(dashboard|sourcing|purchases|customers|prices|price-check|buy-requests|bulk-offers|settings|size-settings|account|platform|channel|onboarding|email-verification|reset-password|login|signup|store|dev)(\/|$)/;
 
 // notFound: the page-not-found screen is showing
 export default function Seo({ notFound = false }) {

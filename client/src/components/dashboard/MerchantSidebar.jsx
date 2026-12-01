@@ -14,6 +14,7 @@ import {
   LuChevronDown,
   LuChevronsRight,
   LuHandCoins,
+  LuGavel,
   LuMenu,
 } from "react-icons/lu";
 import SyncStockMark from "../ui/SyncStockMark.jsx";
@@ -36,6 +37,8 @@ const NAV_ITEMS = [
   { key: "pricing", label: "Pricing", icon: LuScale, to: "/prices", beta: true },
   // "Sell your items" (beta): what shoppers sent, and the price guide
   { key: "buy-requests", label: "Buy requests", icon: LuHandCoins, to: "/buy-requests", beta: true },
+  // Bulk offers: pairs posted for the store's bulk buyers (only the Laboratory)
+  { key: "bulk-offers", label: "Bulk offers", icon: LuGavel, to: "/bulk-offers", bulkOnly: true },
   {
     key: "purchases",
     label: "Purchases",
@@ -259,7 +262,7 @@ export default function MerchantSidebar({ preview = null }) {
 
         <Drawer open={menuOpen} onClose={closeMenu} title={storeName || "Your store"}>
           <DrawerSection>
-            {NAV_ITEMS.filter((item) => !item.flagshipOnly || store?.plan === "internal").map((item) =>
+            {NAV_ITEMS.filter((item) => (!item.flagshipOnly || store?.plan === "internal") && (!item.bulkOnly || store?.bulk_offers_enabled)).map((item) =>
               item.external ? (
                 <DrawerLink
                   key={item.key}
@@ -321,7 +324,7 @@ export default function MerchantSidebar({ preview = null }) {
 
       {/* 6px between rows, so one row's highlight never touches the next */}
       <div className="space-y-1.5">
-        {NAV_ITEMS.filter((item) => !item.flagshipOnly || store?.plan === "internal").map((item) => (
+        {NAV_ITEMS.filter((item) => (!item.flagshipOnly || store?.plan === "internal") && (!item.bulkOnly || store?.bulk_offers_enabled)).map((item) => (
           <NavOption
             key={item.key}
             item={item}

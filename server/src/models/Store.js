@@ -240,6 +240,14 @@ const Store = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    // Bulk offers: the store posts pairs and its invited bulk buyers
+    // (users.bulk_buyer) send blind offers (bulkOffer.controller.js).
+    // Only switched on for the Laboratory (migrateBulkOffers.js).
+    bulk_offers_enabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
     // Suggested offers keep this share of the typical payout, by condition
     // (priceGuide.service.js): offer = payout × (1 − margin)
     buy_margin_new: {

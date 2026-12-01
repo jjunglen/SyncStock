@@ -23,6 +23,9 @@ const SearchLog = require("./SearchLog.js");
 const SiteVisit = require("./SiteVisit.js");
 const AlertEmail = require("./AlertEmail.js");
 const SellPhoto = require("./SellPhoto.js");
+const BulkListing = require("./BulkListing.js");
+const BulkPhoto = require("./BulkPhoto.js");
+const BulkOffer = require("./BulkOffer.js");
 
 Store.hasMany(User, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Inventory, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -41,6 +44,15 @@ SellRequest.hasMany(SellItem, { foreignKey: "request_id", as: "items", onDelete:
 SellItem.belongsTo(SellRequest, { foreignKey: "request_id" });
 SellItem.hasMany(SellPhoto, { foreignKey: "item_id", as: "photos", onDelete: "CASCADE" });
 SellPhoto.belongsTo(SellItem, { foreignKey: "item_id" });
+// Bulk offers (the Laboratory's bulk buyers)
+Store.hasMany(BulkListing, { foreignKey: "store_id", onDelete: "CASCADE" });
+BulkListing.belongsTo(Store, { foreignKey: "store_id" });
+BulkListing.hasMany(BulkPhoto, { foreignKey: "listing_id", as: "photos", onDelete: "CASCADE" });
+BulkPhoto.belongsTo(BulkListing, { foreignKey: "listing_id" });
+BulkListing.hasMany(BulkOffer, { foreignKey: "listing_id", as: "offers", onDelete: "CASCADE" });
+BulkOffer.belongsTo(BulkListing, { foreignKey: "listing_id" });
+User.hasMany(BulkOffer, { foreignKey: "user_id", onDelete: "CASCADE" });
+BulkOffer.belongsTo(User, { foreignKey: "user_id" });
 Store.hasMany(StockxPriceCheck, { foreignKey: "store_id", onDelete: "CASCADE" });
 // Views go when the store or the shopper's account is deleted
 Store.hasMany(ProductView, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -135,4 +147,7 @@ module.exports = {
   SellRequest,
   SellItem,
   SellPhoto,
+  BulkListing,
+  BulkPhoto,
+  BulkOffer,
 };
