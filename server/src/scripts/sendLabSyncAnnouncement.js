@@ -35,7 +35,7 @@ const arg = (name) => {
 };
 
 const buildEmail = (store, { name, alertCount, unsubscribeHref }) => {
-  const brand = null; // Syncstock mint buttons (services/emailLayout.js)
+  const brand = null; // Syncstock brand-orange buttons (services/emailLayout.js)
   const hi = `Hi${name ? ` ${escapeHtml(name)}` : ""}`;
   const alertsLine =
     alertCount > 0

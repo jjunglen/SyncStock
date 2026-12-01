@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Spinner from "./Spinner.jsx";
 
 const VARIANT_CLASSES = {
-  primary: "bg-primary text-primary-text hover:opacity-90 active:opacity-90",
+  primary: "btn-primary",
   secondary: "bg-surface text-text border border-border hover:border-text/20",
   ghost: "bg-transparent text-text hover:bg-text/5",
   danger: "bg-danger text-white hover:brightness-110",

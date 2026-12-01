@@ -11,6 +11,7 @@ import {
   LuLayoutDashboard,
   LuBell,
   LuPlus,
+  LuClock,
 } from "react-icons/lu";
 import DashboardNavbar from "../../components/layout/DashboardNavbar.jsx";
 import ProductCard from "../../components/dashboard/ProductCard.jsx";
@@ -27,7 +28,7 @@ import { CATEGORY_META, SIZES_BY_CATEGORY, SIZELESS_CATEGORIES, BETA_CATEGORIES,
 import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import SizeFilter from "../../components/dashboard/SizeFilter.jsx";
 import BackToTop from "../../components/ui/BackToTop.jsx";
-import FloatingFilters from "../../components/ui/FloatingFilters.jsx";
+import FloatingDock from "../../components/ui/FloatingDock.jsx";
 import LoadMore from "../../components/ui/LoadMore.jsx";
 import useInfiniteList from "../../lib/useInfiniteList.js";
 import { ProductSkeletonGrid } from "../../components/store/ProductSkeleton.jsx";
@@ -35,12 +36,13 @@ import { showToast } from "../../lib/toast.js";
 import { hasSizeChoice, onTracked, quickTrack, setTrackedAlerts, trackedMessage } from "../../lib/quickTrack.js";
 import TrackSizesModal from "../../components/store/TrackSizesModal.jsx";
 
+// short: the label in the phone dock (components/ui/FloatingDock.jsx)
 const TABS = [
-  { key: "instock", label: "In stock" },
-  { key: "browse", label: "Browse inventory" },
+  { key: "instock", label: "In stock", icon: LuLayoutDashboard },
+  { key: "browse", label: "Browse inventory", short: "Browse", icon: LuSearch },
   // Only when the store turned its Coming soon page on
-  { key: "coming", label: "Coming soon", comingSoonOnly: true },
-  { key: "alerts", label: "Your alerts" },
+  { key: "coming", label: "Coming soon", short: "Coming", icon: LuClock, comingSoonOnly: true },
+  { key: "alerts", label: "Your alerts", short: "Alerts", icon: LuBell },
 ];
 
 // One batch; more load as the shopper scrolls (fills 2, 3 and 4 columns)
@@ -543,21 +545,31 @@ export default function CustomerDashboard() {
   return (
     <div className="min-h-screen bg-bg text-text pb-20">
       <DashboardNavbar />
-      <BackToTop />
-      {/* The filters, from a button in the bottom-left corner once the list
-          has scrolled a screen down (In stock and Browse inventory) */}
-      <FloatingFilters
-        enabled={tab === "instock" || tab === "browse"}
+      <BackToTop aboveDock />
+      {/* The tabs, Filters (In stock and Browse inventory) and Track a new
+          item, kept in reach once the list has scrolled a screen down: a
+          bar under the header on desktop, a dock at the bottom on phones */}
+      <FloatingDock
+        tabs={TABS.filter((t) => !t.comingSoonOnly || storeInfo?.coming_soon)}
+        active={tab}
+        onTab={(key) => {
+          // A new tab starts from the top (an instant jump: gliding up a
+          // long list draws every card on the way, too much for iPhones)
+          changeTab(key);
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }}
+        filters={tab === "instock" || tab === "browse"}
         activeCount={
           [brandFilter, priceFilter, conditionFilter, browseQuery].filter(Boolean).length +
           (tab === "browse" && selectedSizes.length ? 1 : 0)
         }
+        trackTo={category !== "trading_cards" ? `/store/track?category=${category}` : null}
       >
         {showSwitcher && categorySwitch(false)}
         {searchBox(tab === "instock" ? "Search your sizes" : "Search inventory")}
         {tab === "browse" && sizeFilter}
         {brandAndPriceFilters}
-      </FloatingFilters>
+      </FloatingDock>
 
       {trackPick && <TrackSizesModal item={trackPick} onClose={() => setTrackPick(null)} />}
 
@@ -600,7 +612,7 @@ export default function CustomerDashboard() {
 
         <div className="px-4 md:px-10 py-6 max-w-6xl mx-auto lg:flex lg:gap-8">
           {showSwitcher && (
-            <aside className="hidden lg:flex flex-col gap-6 w-48 shrink-0 lg:sticky lg:top-20 lg:self-start">
+            <aside className="hidden lg:flex flex-col gap-6 w-48 shrink-0 lg:sticky lg:top-36 lg:self-start">
               {categorySwitch(true)}
               {tab === "browse" && sizeFilter && (
                 <div>
@@ -650,7 +662,7 @@ export default function CustomerDashboard() {
                 {category !== "trading_cards" && (
                 <Link
                   to={`/store/track?category=${category}`}
-                  className="mint-glow flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+                  className="btn-primary flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
                 >
                   <LuPlus size={16} /> Track a new item
                 </Link>
@@ -717,7 +729,7 @@ export default function CustomerDashboard() {
                 {category !== "trading_cards" && (
                 <Link
                   to={`/store/track?category=${category}`}
-                  className="mint-glow flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+                  className="btn-primary flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
                 >
                   <LuPlus size={16} /> Track a new item
                 </Link>
@@ -797,7 +809,7 @@ export default function CustomerDashboard() {
                 </div>
                 <Link
                   to={trackPath}
-                  className="mint-glow flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+                  className="btn-primary flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
                 >
                   <LuPlus size={16} /> Track a new item
                 </Link>

@@ -10,7 +10,7 @@ const { payoutFor } = require("./sellRequest.service.js");
 
 const money = (n) => `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const CONDITION = { new: "brand new", used: "pre-owned" };
-// Buttons are Syncstock mint for every store (services/emailLayout.js)
+// Buttons are Syncstock brand orange for every store (services/emailLayout.js)
 const brand = () => null;
 const shopperLink = (store) => `${storeBaseUrl(store)}/store/sell?tab=requests`;
 const merchantLink = () => `${process.env.FRONTEND_URL || "http://localhost:5173"}/buy-requests`;

@@ -27,10 +27,10 @@ const LIGHT = {
   muted: "#52525b",
 };
 
-// Syncstock mint: button fill (black text on it), and a deeper green for
-// small text on both email themes
-const ACCENT = "#51f0a8";
-const ACCENT_TEXT = "#0d9f5d";
+// Syncstock brand: Launch UI's light-mode orange, the button fill (white
+// text on it) and small text on both email themes
+const ACCENT = "#e9680c";
+const ACCENT_TEXT = "#e9680c";
 
 // Product names and other values come from Shopify / user input
 const escapeHtml = (value) =>
@@ -53,7 +53,7 @@ const lightOverrides = (prefix) => `
 // brand: the store's colors ({ color, text } — see brandFor in
 // email.service.js); without one, Syncstock's blue
 const button = (href, label, brand) => `
-  <a href="${escapeHtml(href)}" style="display: inline-block; background: ${brand?.color || ACCENT}; color: ${brand?.text || "#000000"}; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">${escapeHtml(label)}</a>`;
+  <a href="${escapeHtml(href)}" style="display: inline-block; background: ${brand?.color || ACCENT}; color: ${brand?.text || "#fafafa"}; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">${escapeHtml(label)}</a>`;
 
 // preheader: the preview line inboxes show next to the subject
 // unsubscribeHref: adds a visible "Unsubscribe" link after the footer
@@ -121,7 +121,7 @@ const productCard = ({ name, details, imageUrl, href, cta = "View →", label })
         }
         ${
           label
-            ? `<p style="margin: 0 0 8px;"><span style="display: inline-block; background: rgba(81, 240, 168, 0.15); color: ${ACCENT_TEXT}; font-size: 11px; font-weight: bold; padding: 3px 10px; border-radius: 999px;">${escapeHtml(label)}</span></p>`
+            ? `<p style="margin: 0 0 8px;"><span style="display: inline-block; background: rgba(251, 146, 60, 0.2); color: ${ACCENT_TEXT}; font-size: 11px; font-weight: bold; padding: 3px 10px; border-radius: 999px;">${escapeHtml(label)}</span></p>`
             : ""
         }
         <p class="ss-text" style="margin: 0 0 4px; font-weight: bold; font-size: 16px; color: ${DARK.text};">${escapeHtml(name)}</p>

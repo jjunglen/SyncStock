@@ -7,7 +7,7 @@ const { logoUrl } = require("../utils/storeSettings.js");
 const { signedLinker } = require("../utils/emailLink.js");
 
 // A store's branding for its emails: its logo. Buttons are Syncstock
-// mint for every store (services/emailLayout.js).
+// brand orange for every store (services/emailLayout.js).
 const brandFor = (store) => ({
   logoUrl: logoUrl(store),
 });

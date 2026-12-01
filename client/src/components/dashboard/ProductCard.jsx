@@ -113,7 +113,7 @@ export default function ProductCard({ item, onOpen, signedIn }) {
   const actions = (
     <>
       {/* Add to cart right from the card (in stock only), first and in
-          solid mint so it stands out; then Track */}
+          the template's main button so it stands out; then Track */}
       {item.available > 0 && <CartButton item={item} iconOnlyOnPhones={size === "md"} compact={size === "sm"} />}
       {signedIn && item.shopify_product_id && <TrackButton item={item} signedIn variant="row" />}
       {hasDetails ? (

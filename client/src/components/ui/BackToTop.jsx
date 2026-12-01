@@ -4,7 +4,9 @@ import { LuArrowUp } from "react-icons/lu";
 // A round "Back to top" button in the bottom-right corner, shown once the
 // shopper has scrolled a screen down (long lists that load more
 // as they scroll). Smooth unless they've asked for reduced motion.
-export default function BackToTop() {
+// aboveDock: on phones and tablets it sits above the shopper dashboard's
+// bottom dock (components/ui/FloatingDock.jsx)
+export default function BackToTop({ aboveDock = false }) {
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -40,6 +42,8 @@ export default function BackToTop() {
       tabIndex={shown ? 0 : -1}
       aria-hidden={!shown}
       className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface text-text shadow-lg transition-all duration-200 hover:bg-surface-muted sm:right-6 sm:bottom-6 ${
+        aboveDock ? "max-lg:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)]" : ""
+      } ${
         shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >

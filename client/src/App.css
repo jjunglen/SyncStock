@@ -1,45 +1,48 @@
 @import "tailwindcss";
 
 @theme {
-  /* SyncStock's own scheme (2026-11-30): pure black, flat near-black
-     cards, a soft mint green (#51f0a8) as the one accent, pink-red for
-     errors. Plus Jakarta Sans for text, rounder corners. */
-  /* Charcoal page; cards and boxes a step lighter so they stand out */
-  --color-bg: #121314;
-  --color-surface: #1a1b1d;
-  --color-surface-muted: #232427;
-  --color-border: #2c2d31;
-  --color-text: #f0f0f0;
-  --color-text-muted: #969696;
+  /* SyncStock's scheme (2026-12-01): Launch UI's own colors, as the
+     template ships them (components/marketing/LAUNCH_UI_LICENSE.md).
+     Dark: zinc black and white, with one gold (#fdba72) for anything
+     that tells you something. Light: the same zinc, with the template's
+     burnt orange (#e9680c) in the gold's place. Red stays for errors. */
+  --color-bg: #09090b;
+  /* Boxes and panels: the template's glass (white at 5% over the page) */
+  --color-surface: #151517;
+  --color-surface-muted: #27272a;
+  --color-border: #27272a;
+  --color-text: #fafafa;
+  --color-text-muted: #9f9fa9;
 
-  /* Buttons and selected states: mint green with black text */
-  --color-primary: #51f0a8;
-  --color-primary-text: #000000;
+  /* Buttons and selected states: white with near-black text, the
+     template's dark-mode primary */
+  --color-primary: #fafafa;
+  --color-primary-text: #18181b;
 
-  --color-charcoal-800: #1a1b1d;
-  --color-charcoal-900: #1a1b1d;
+  --color-charcoal-800: #1b1b1d;
+  --color-charcoal-900: #151517;
 
-  /* Product cards: flat, a step up from the page */
+  /* Product cards: the template's glass, a touch brighter at the top */
   --color-card: var(--color-charcoal-800);
   --color-card-end: var(--color-charcoal-900);
 
   --color-danger: #ef4444;
   --color-warn: #ffb188;
-  /* "In stock", "live", "on": the same mint */
-  --color-live: #51f0a8;
-  /* Tags like "Brand New" / "Pre-Owned": deep green with white text */
-  --color-accent: #093723;
-  --color-accent-text: #fefefe;
+  /* "In stock", "live", "on": the brand gold */
+  --color-live: #fdba72;
+  /* Soft brand tags: gold at 14% with gold text */
+  --color-accent: #2b2219;
+  --color-accent-text: #fdba72;
 
   /* "Beta" tags */
-  --color-beta: #51f0a8;
-  --color-beta-soft: rgb(81 240 168 / 0.16);
+  --color-beta: #fdba72;
+  --color-beta-soft: rgb(253 186 114 / 0.16);
   /* The shiny "Sell your items" button in dark mode */
-  --color-shiny-fill: #1a1b1d;
-  --color-shiny-edge: #2a2a2c;
+  --color-shiny-fill: #151517;
+  --color-shiny-edge: #27272a;
   --color-shiny-label: #ffffff;
-  --color-shiny-badge: #51f0a8;
-  --color-shiny-badge-text: #000000;
+  --color-shiny-badge: #fdba72;
+  --color-shiny-badge-text: #18181b;
 
   /* Rounder corners: cards and boxes (rounded-xl / rounded-2xl) */
   --radius-xl: 1.4rem;
@@ -53,30 +56,28 @@
 /* Light theme — only applied on the customer dashboard pages, via
    data-theme on <html> (see lib/theme.js). Dark is the default. */
 :root[data-theme="light"] {
-  /* A soft gray page, so white cards and boxes stand out on it */
-  --color-bg: #e9ebee;
+  --color-bg: #f8f7f7;
   --color-surface: #ffffff;
-  --color-surface-muted: #e1e4e8;
-  /* Darker than the gray page, so card and field outlines show */
-  --color-border: #d2d6dc;
-  --color-text: #000000;
-  --color-text-muted: #525252;
-  --color-primary: #51f0a8;
-  --color-primary-text: #000000;
+  --color-surface-muted: #f4f4f5;
+  --color-border: #e4e4e7;
+  --color-text: #09090b;
+  --color-text-muted: #71717b;
+  /* The template's light-mode primary: burnt orange with white text */
+  --color-primary: #e9680c;
+  --color-primary-text: #fafafa;
   --color-card: #ffffff;
   --color-card-end: #ffffff;
   --color-danger: #dc2626;
-  /* On white the mint is too light for text: a deeper green */
-  --color-live: #0d9f5d;
-  --color-accent: #e4fef3;
-  --color-accent-text: #0d9f5d;
-  --color-beta: #0d9f5d;
-  --color-beta-soft: #e4fef3;
-  /* Light mode: the "Sell your items" button stands out in mint */
-  --color-shiny-fill: #51f0a8;
-  --color-shiny-edge: #2fd88d;
-  --color-shiny-label: #000000;
-  --color-shiny-badge: color-mix(in srgb, var(--color-shiny-label) 15%, transparent);
+  --color-live: #e9680c;
+  --color-accent: #fdf0e7;
+  --color-accent-text: #e9680c;
+  --color-beta: #e9680c;
+  --color-beta-soft: #fdf0e7;
+  /* Light mode: the "Sell your items" button stands out in orange */
+  --color-shiny-fill: #e9680c;
+  --color-shiny-edge: #fb923c;
+  --color-shiny-label: #ffffff;
+  --color-shiny-badge: color-mix(in srgb, var(--color-shiny-label) 20%, transparent);
   --color-shiny-badge-text: var(--color-shiny-label);
   color-scheme: light;
 }
@@ -248,7 +249,7 @@ html {
 }
 
 /* A tracked product's bell, and its tracked sizes in the size picker
-   (components/store/TrackButton.jsx, TrackSizesModal.jsx): mint */
+   (components/store/TrackButton.jsx, TrackSizesModal.jsx): the primary color */
 .track-on {
   background: var(--color-primary);
   color: var(--color-primary-text);
@@ -260,66 +261,59 @@ html {
   background: color-mix(in srgb, var(--color-live) 12%, transparent);
 }
 
-/* Condition tags on product cards (components/dashboard/CardFace.jsx):
-   opposites — brand new (and sealed, graded) is solid mint with black
-   text; pre-owned is the reverse, mint text and a mint outline */
+/* Condition tags on product cards (components/dashboard/CardFace.jsx),
+   the template's two brand badges: brand new (and sealed, graded) is
+   solid brand ("brand"); pre-owned is the soft one ("brand-secondary"),
+   brand text on a light wash of the template's orange */
 .tag-new {
-  background: #51f0a8;
-  color: #04130c;
-  box-shadow: inset 0 0 0 1px #51f0a8;
+  background: #fdba72;
+  color: #18181b;
 }
 .tag-used {
-  background: transparent;
-  color: #51f0a8;
-  box-shadow: inset 0 0 0 1px rgba(81, 240, 168, 0.6);
+  background: rgb(251 146 60 / 0.2);
+  color: #fdba72;
+}
+:root[data-theme="light"] .tag-new {
+  background: #e9680c;
+  color: #fafafa;
 }
 :root[data-theme="light"] .tag-used {
-  color: #087a47;
-  box-shadow: inset 0 0 0 1px #2fd88d;
+  color: #e9680c;
 }
 
-/* Add to cart on a product card (components/store/CartButton.jsx): deep
-   green with mint text and a thin mint edge, so it can't be mistaken for
-   the Brand New tag (solid mint) or Pre-Owned (mint outline) */
+/* The template's main button (Launch UI button "default"): white fading
+   down to 70% in dark mode, orange brightening from 60% to full in light.
+   Used by Button variant="primary", Add to cart (CartButton.jsx) and
+   "Track a new item". */
+.btn-primary,
 .cart-cta {
-  background: #0b3a25;
-  color: #51f0a8;
-  box-shadow: inset 0 0 0 1px rgba(81, 240, 168, 0.35);
-  transition: box-shadow 150ms, background 150ms;
+  color: #18181b;
+  background: linear-gradient(to bottom, #fafafa, rgb(250 250 250 / 0.7));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition: background 150ms;
 }
+.btn-primary:hover,
 .cart-cta:hover {
-  background: #0f4a30;
-  box-shadow: inset 0 0 0 1px rgba(81, 240, 168, 0.6);
+  background: linear-gradient(to bottom, rgb(250 250 250 / 0.8), rgb(250 250 250 / 0.7));
+}
+:root[data-theme="light"] .btn-primary,
+:root[data-theme="light"] .cart-cta {
+  color: #fafafa;
+  background: linear-gradient(to bottom, rgb(233 104 12 / 0.6), #e9680c);
+}
+:root[data-theme="light"] .btn-primary:hover,
+:root[data-theme="light"] .cart-cta:hover {
+  background: linear-gradient(to bottom, rgb(233 104 12 / 0.7), rgb(233 104 12 / 0.9));
 }
 
-/* Mint with a soft glow, for things that should stand out: the cart once
-   something's in it (store header, shopper navbar; dull gray when empty),
-   and "Track a new item" on the shopper dashboard */
-.cart-glow,
-.mint-glow {
+/* The cart once something's in it (store header, shopper navbar; dull
+   gray when empty): the soft brand badge look */
+.cart-glow {
   color: var(--color-live);
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-primary) 40%, transparent),
-    0 0 14px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  background: rgb(251 146 60 / 0.2);
 }
-.cart-glow:hover,
-.mint-glow:hover {
-  background: color-mix(in srgb, var(--color-primary) 20%, transparent);
-}
-/* Light mode: a faint mint tint washes out on the light page, so these
-   go solid mint with dark text, still with the soft glow */
-:root[data-theme="light"] .cart-glow,
-:root[data-theme="light"] .mint-glow {
-  background: var(--color-primary);
-  color: #04130c;
-  box-shadow:
-    0 0 0 1px #2fd88d,
-    0 2px 12px color-mix(in srgb, var(--color-primary) 55%, transparent);
-}
-:root[data-theme="light"] .cart-glow:hover,
-:root[data-theme="light"] .mint-glow:hover {
-  background: #3ee69a;
+.cart-glow:hover {
+  background: rgb(251 146 60 / 0.28);
 }
 
 /* "Good deal" (components/dashboard/DealChip.jsx): an orange chip with a

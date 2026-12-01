@@ -7,8 +7,8 @@ import { DealChip } from "./DealChip.jsx";
 // public tiles: store/ProductTile.jsx), so they always match:
 //   photo (inset, its own rounded corners), Good deal chip top left
 //   (its comparison drops down over the photo), size top right,
-//   centered name (in full, never cut off), then one row: condition on the left (solid mint for
-//   brand new, mint outline for pre-owned), brand on the right,
+//   centered name (in full, never cut off), then one row: condition on the left (solid brand for
+//   brand new, the soft brand tag for pre-owned), brand on the right,
 //   then a divider and the price row: price (with the market price struck
 //   through on a deal) and the card's actions (Track bell, Details).
 //
@@ -97,8 +97,8 @@ function useFitTags() {
   return ref;
 }
 
-// Brand new (and sealed, graded): solid mint; pre-owned and the rest: the
-// reverse, mint text and outline (App.css .tag-new / .tag-used)
+// Brand new (and sealed, graded): solid brand; pre-owned and the rest: the
+// soft brand tag (App.css .tag-new / .tag-used)
 const NEW_CONDITIONS = ["brand_new", "sealed", "graded"];
 
 const money = (n) => `$${Math.round(Number(n))}`;

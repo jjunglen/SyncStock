@@ -130,7 +130,7 @@ function NavOption({ item, isSelected, onClick, open }) {
     <button
       onClick={onClick}
       disabled={item.disabled}
-      // The page you're on: a mint tint with a mint icon (like the shopper
+      // The page you're on: a brand tint with a brand icon (like the shopper
       // side's selected tabs); rounded like the rest of the app
       className={`relative flex h-11 w-full items-center rounded-xl transition-colors ${
         item.disabled

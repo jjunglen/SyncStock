@@ -28,10 +28,10 @@ import { useCart } from "../../lib/cart.js";
 import { storeHomePath } from "../../lib/storeLinks.js";
 import { useStoreInfo } from "../../lib/storeInfo.js";
 
-// The sweep on the Sell button: Syncstock mint, and a lighter tint for
+// The sweep on the Sell button: the brand gold, and a lighter tint for
 // the hover glow
-const SWEEP = "#51f0a8";
-const SWEEP_SOFT = "#a8f7d3";
+const SWEEP = "#fdba72";
+const SWEEP_SOFT = "#fed7aa";
 
 export default function DashboardNavbar() {
   const navigate = useNavigate();

@@ -5,11 +5,11 @@ import { showToast } from "../../lib/toast.js";
 
 // Add to cart from a card, without opening the product: the shopper's
 // cart (lib/cart.js), checked out together from the header's cart.
-//   variant "icon":   a mint "Add to cart" button for a card's price row
+//   variant "icon":   the template's main button, "Add to cart", for a card's price row
 //                     (Browse inventory, In stock), first in the row — with
 //                     a glow and a bright edge (App.css .cart-cta), so it
-//                     reads as a button next to the flat mint condition tag;
-//                     "In cart" with a check in a mint outline once it's in.
+//                     reads as a button next to the flat condition tag;
+//                     "In cart" with a check in a brand outline once it's in.
 //                     iconOnlyOnPhones: just the icon on phone-width
 //                     screens (2-across cards, where the words don't fit);
 //                     compact: smaller text (4-across cards)

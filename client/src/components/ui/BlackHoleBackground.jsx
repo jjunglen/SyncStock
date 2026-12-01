@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 
 const PARTICLE_COUNT = 180;
 
-// Particles in Syncstock mint, with some white and pale mint among them
-const TINTS = ["81, 240, 168", "81, 240, 168", "168, 247, 211", "250, 250, 250"];
+// Particles in the brand gold, with some orange and white among them
+const TINTS = ["253, 186, 114", "253, 186, 114", "251, 146, 60", "250, 250, 250"];
 
 export default function BlackHoleBackground({ className = "" }) {
   const canvasRef = useRef(null);
@@ -52,7 +52,7 @@ export default function BlackHoleBackground({ className = "" }) {
       const cy = height / 2;
 
       // Trails fade into the page (charcoal)
-      ctx.fillStyle = "rgba(18, 19, 20, 0.15)";
+      ctx.fillStyle = "rgba(9, 9, 11, 0.15)";
       ctx.fillRect(0, 0, width, height);
 
       for (const p of particles) {
@@ -86,8 +86,8 @@ export default function BlackHoleBackground({ className = "" }) {
         cy,
         minRadius() * 2.5,
       );
-      gradient.addColorStop(0, "rgba(81,240,168,0.14)");
-      gradient.addColorStop(1, "rgba(81,240,168,0)");
+      gradient.addColorStop(0, "rgba(253,186,114,0.14)");
+      gradient.addColorStop(1, "rgba(253,186,114,0)");
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.arc(cx, cy, minRadius() * 2.5, 0, Math.PI * 2);
