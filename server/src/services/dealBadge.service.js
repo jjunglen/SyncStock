@@ -21,7 +21,14 @@ const TTL_MS = 60 * 60 * 1000;
 const NEW_CONDITIONS = ["brand_new", "sealed"];
 const USED_CONDITIONS = ["pre_owned"];
 
-const cleanStyle = (s) => String(s || "").trim().toUpperCase().replace(/\s+/g, "-");
+// Same as Price check's (priceCheck.service.js): notes in brackets, like a
+// release year "(2026) TB0A6DD4-231", are dropped
+const cleanStyle = (s) =>
+  String(s || "")
+    .replace(/\([^)]*\)/g, " ")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "-");
 
 const median = (nums) => {
   const a = nums.filter((n) => Number.isFinite(n)).sort((x, y) => x - y);

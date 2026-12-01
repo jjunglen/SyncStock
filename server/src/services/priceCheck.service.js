@@ -37,7 +37,14 @@ const stockx = async (path, attempt = 0) => {
   return resp.json();
 };
 
-const cleanStyle = (s) => String(s || "").trim().toUpperCase().replace(/\s+/g, "-");
+// A style code as StockX writes it. Notes in brackets are dropped, like the
+// release year in "(2026) TB0A6DD4-231", since StockX has just "TB0A6DD4-231".
+const cleanStyle = (s) =>
+  String(s || "")
+    .replace(/\([^)]*\)/g, " ")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "-");
 
 // Our sizes look like "10M/11.5W" — men's and women's numbers
 const ourSize = (size) => ({
@@ -106,7 +113,8 @@ const runPriceCheck = async (store) => {
         let productId = known?.stockx_product_id || null;
         let variants = null;
 
-        if (!productId) {
+        // No style code left (a SKU like "(PROMO SAMPLE)"): nothing to search
+        if (!productId && style) {
           const found = await stockx(`/catalog/search?query=${encodeURIComponent(style)}&pageSize=10`);
           productId = (found.products || []).find((x) => cleanStyle(x.styleId) === style)?.productId || null;
         }
