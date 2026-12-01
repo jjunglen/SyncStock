@@ -316,31 +316,22 @@ html {
   background: rgb(251 146 60 / 0.28);
 }
 
-/* "Good deal" (components/dashboard/DealChip.jsx): an orange chip with a
-   flickering fire. Orange reads on dark (the default) and light themes. */
+/* "Good deal" (components/dashboard/DealChip.jsx): a near-black chip with
+   white text in both themes, Vercel-style, so the flickering fire is the
+   only color and it never blends with the brand gold or orange */
 .deal-chip {
-  color: #fb923c;
-  background: rgba(249, 115, 22, 0.14);
-  border: 1px solid rgba(249, 115, 22, 0.35);
+  color: #fafafa;
+  background: #09090b;
+  border: 1px solid #3f3f46;
 }
+/* The savings line under the price comparison: plain text, a touch bolder */
 .deal-text {
-  color: #fb923c;
+  color: var(--color-text);
+  font-weight: 600;
 }
-:root[data-theme="light"] .deal-chip,
+/* On a card's white photo: a soft shadow so the chip sits on top of it */
 .deal-chip.deal-chip-light {
-  color: #c2410c;
-  background: #fff1e6;
-  border-color: #fb923c;
-}
-/* On a card's white photo: a firmer orange edge and a soft shadow, so the
-   chip doesn't melt into the white */
-.deal-chip.deal-chip-light {
-  box-shadow:
-    0 0 0 1px rgba(251, 146, 60, 0.45),
-    0 1px 4px rgba(194, 65, 12, 0.3);
-}
-:root[data-theme="light"] .deal-text {
-  color: #c2410c;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
 }
 @keyframes fire-flicker {
   0%, 100% { transform: scale(1) rotate(-4deg); }
