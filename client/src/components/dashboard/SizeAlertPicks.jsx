@@ -208,7 +208,10 @@ export default function SizeAlertPicks({ picks, onChange, sizes }) {
   );
   const own = list.filter((p) => !shown.has(p.toLowerCase()));
   const openLines = lines.filter((l) => modelsOf(l).length > 0 && lineOn(l));
-  const sizeText = sizes.length ? sizes.join(", ") : "your sizes";
+  // Shoe sizes only (they have a number: 10M/11.5W, 5Y); clothing sizes
+  // like XL aren't about shoe lines
+  const shoeSizes = sizes.filter((s) => /\d/.test(String(s)));
+  const sizeText = shoeSizes.length ? shoeSizes.join(", ") : "your sizes";
 
   return (
     <div className="pb-2">
@@ -233,7 +236,7 @@ export default function SizeAlertPicks({ picks, onChange, sizes }) {
       </div>
 
       {!onlyPicks ? (
-        <p className="text-xs text-text-muted">Every new pair in {sizeText}.</p>
+        <p className="text-xs text-text-muted">Every new pair in {sizes.length ? sizes.join(", ") : "your sizes"}.</p>
       ) : (
         <>
           <div className="relative">
