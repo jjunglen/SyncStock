@@ -21,12 +21,12 @@ import {
   LuChevronRight,
   LuEye,
   LuFootprints,
-  LuInstagram,
 } from "react-icons/lu";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
 import ThemeSetupBanner from "./ThemeSetupBanner.jsx";
+import StoryStatsCard from "./StoryStatsCard.jsx";
+import MerchantOverview from "./MerchantOverview.jsx";
 import api from "../../lib/api.js";
-import useLiveRefresh from "../../lib/useLiveRefresh.js";
 import { purchaseBadges, BADGE_CLASSES, netAmount, isRefunded } from "../../lib/purchaseLabels.js";
 
 // `to`: the page with the details behind that number
@@ -48,88 +48,31 @@ const count = (n) => Number(n || 0).toLocaleString();
 const ROW_LINK =
   "flex items-center justify-between gap-3 py-2 px-2 -mx-2 rounded-lg border-b border-border last:border-0 hover:bg-text/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
+// The merchant dashboard: the overview (MerchantOverview.jsx: views over
+// time, the numbers vs the previous period, funnel, click sources,
+// activity, top products) and Instagram story results. DashboardBody below
+// is the older layout, kept for the landing page's sample preview.
 export default function MerchantDashboard() {
-  const [sourcing, setSourcing] = useState([]);
-  const [loadingSourcing, setLoadingSourcing] = useState(true);
-  const [recentPurchases, setRecentPurchases] = useState([]);
-  const [loadingPurchases, setLoadingPurchases] = useState(true);
-  const [revenue, setRevenue] = useState(null);
   // Instagram story links: taps and the purchases they led to (30 days)
   const [stories, setStories] = useState(null);
-  const [funnel, setFunnel] = useState(null);
-  const [customerCount, setCustomerCount] = useState(null);
-  // Signups and clicks from the "Restock alerts" blocks on the Shopify site
-  const [fromWebsite, setFromWebsite] = useState(null);
-  // Products shoppers opened most this week (not shown to shoppers)
-  const [mostViewed, setMostViewed] = useState(null);
-
-  // Stock-dependent lists stay current while the dashboard is open
-  useLiveRefresh(() => {
-    api
-      .get("/analytics/most-viewed")
-      .then((res) => setMostViewed(res.data.data || []))
-      .catch(() => setMostViewed((prev) => prev || []));
-    api
-      .get("/analytics/sourcing-demand")
-      .then((res) => setSourcing(res.data.data || []))
-      .catch((err) => console.error("Failed to load sourcing demand:", err))
-      .finally(() => setLoadingSourcing(false));
-  });
 
   useEffect(() => {
-    api
-      .get("/analytics/purchases?limit=10")
-      .then((res) => setRecentPurchases(res.data.data || []))
-      .catch((err) => console.error("Failed to load recent purchases:", err))
-      .finally(() => setLoadingPurchases(false));
-  }, []);
-
-  useEffect(() => {
-    api
-      .get("/analytics/revenue")
-      .then((res) => setRevenue(res.data.data))
-      .catch((err) => console.error("Failed to load revenue:", err));
     api
       .get("/analytics/stories")
       .then((res) => setStories(res.data.data))
       .catch((err) => console.error("Failed to load story stats:", err));
   }, []);
 
-  useEffect(() => {
-    api
-      .get("/analytics/funnel")
-      .then((res) => setFunnel(res.data.data))
-      .catch((err) => console.error("Failed to load funnel:", err));
-  }, []);
-
-  useEffect(() => {
-    api
-      .get("/analytics/customer-count")
-      .then((res) => {
-        setCustomerCount(res.data.data.count);
-        setFromWebsite(res.data.data);
-      })
-      .catch((err) => console.error("Failed to load customer count:", err));
-  }, []);
-
   return (
     <div className="flex flex-col md:flex-row min-h-screen w-full bg-bg text-text">
       <MerchantSidebar />
 
-      <div className="flex-1 p-4 sm:p-6 overflow-auto">
+      <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-auto">
         <ThemeSetupBanner />
-        <DashboardBody
-          sourcing={sourcing}
-          loadingSourcing={loadingSourcing}
-          recentPurchases={recentPurchases}
-          loadingPurchases={loadingPurchases}
-          revenue={revenue}
-          funnel={funnel}
-          customerCount={customerCount}
-          fromWebsite={fromWebsite}
-          mostViewed={mostViewed}
-          stories={stories}
-        />
+        <MerchantOverview />
+        <div className="mt-4">
+          <StoryStatsCard stories={stories} />
+        </div>
       </div>
     </div>
   );
@@ -220,53 +163,7 @@ export function DashboardBody({
         />
       </div>
 
-      {/* Instagram stories (analytics.controller.js getStoryStats): taps on
-          each story's short link and the purchases they led to. Shown once
-          stories are on, or there's anything to show. */}
-      {stories && (stories.stories_on || stories.clicks > 0) && (
-        <div className="mb-8 rounded-xl border border-border bg-surface p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="flex items-center gap-2 font-semibold">
-                <LuInstagram size={16} aria-hidden="true" /> Instagram stories
-              </h3>
-              <p className="mt-0.5 text-xs text-text-muted">Taps on your story links in the last 30 days, and the purchases they led to</p>
-            </div>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              ["Link taps", count(stories.clicks)],
-              ["Purchases", count(stories.purchases)],
-              ["Revenue", money(stories.revenue)],
-              ["Conversion", stories.clicks ? `${(stories.conversion_rate * 100).toFixed(stories.conversion_rate < 0.1 ? 1 : 0)}%` : "–"],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg bg-text/[0.04] px-3 py-2.5">
-                <p className="text-xs text-text-muted">{label}</p>
-                <p className="mt-0.5 text-lg font-bold">{value}</p>
-              </div>
-            ))}
-          </div>
-          {stories.top?.length > 0 ? (
-            <ul className="mt-4 divide-y divide-border text-sm">
-              {stories.top.map((p) => (
-                <li key={p.name} className="flex items-start justify-between gap-3 py-2">
-                  <span className="min-w-0 break-words">{p.name}</span>
-                  <span className="shrink-0 text-xs text-text-muted">
-                    {count(p.clicks)} {p.clicks === 1 ? "tap" : "taps"} · {count(p.purchases)} sold
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 text-xs text-text-muted">
-              No taps yet. Use the links from your stories email on each story's link sticker; they look like api.syncstock.io/s/Ab3dE9.
-            </p>
-          )}
-          <p className="mt-3 text-[11px] text-text-muted">
-            Conversion is purchases ÷ link taps. Story views stay in Instagram (see your story's insights there).
-          </p>
-        </div>
-      )}
+      <StoryStatsCard stories={stories} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2 rounded-xl border border-border bg-surface p-6">

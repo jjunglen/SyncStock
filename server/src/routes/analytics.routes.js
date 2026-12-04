@@ -6,6 +6,8 @@ const {
   getSourcingDemand,
   getRevenue,
   getStoryStats,
+  getOverview,
+  getActivity,
   getFunnel,
   getCustomerCount,
   getPurchases,
@@ -18,6 +20,8 @@ const { getListingPrices, getSalesHistory, importSales } = require("../controlle
 router.get("/sourcing-demand", authenticateAccount, resolveStoreFromAdminMembership, getSourcingDemand);
 router.get("/revenue", authenticateAccount, resolveStoreFromAdminMembership, getRevenue);
 router.get("/stories", authenticateAccount, resolveStoreFromAdminMembership, getStoryStats);
+router.get("/overview", authenticateAccount, resolveStoreFromAdminMembership, getOverview);
+router.get("/activity", authenticateAccount, resolveStoreFromAdminMembership, getActivity);
 router.get("/funnel", authenticateAccount, resolveStoreFromAdminMembership, getFunnel);
 router.get("/customer-count", authenticateAccount, resolveStoreFromAdminMembership, getCustomerCount);
 router.get("/purchases", authenticateAccount, resolveStoreFromAdminMembership, getPurchases);

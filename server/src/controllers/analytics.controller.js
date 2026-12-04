@@ -284,7 +284,204 @@ const getStoryStats = async (req, res) => {
   }
 };
 
-module.exports = { getSourcingDemand, getRevenue, getFunnel, getCustomerCount, getPurchases, getMostViewed, getStoryStats };
+// GET /api/analytics/overview?range=7|30|90&product=<shopify_product_id>
+// The dashboard's overview (components/dashboard/MerchantOverview.jsx),
+// for the range and the one before it (the "vs previous" numbers and the
+// chart's dashed line). Days run on Central time. With product, every
+// number is about that product only (store visitors become the people
+// who viewed it). Store visits and product views are kept 90 days.
+//   days     — [{ day, visitors, views, alerts, clicks, revenue }], oldest
+//              first, 2 × range long
+//   funnel   — { tracking, alerted, clicked, bought } shoppers this range
+//   sources  — [{ channel, clicks }] this range
+//   heatmap  — [{ day, visitors }] last 91 days (store-wide)
+//   products — top products this range: views, clicks, waiting, sold
+//   activity — the latest sales, clicks and new shoppers
+const OVERVIEW_RANGES = [7, 30, 90];
+const TZ = "America/Chicago";
+const getOverview = async (req, res) => {
+  try {
+    const range = OVERVIEW_RANGES.includes(Number(req.query.range)) ? Number(req.query.range) : 30;
+    const product = /^\d{1,20}$/.test(String(req.query.product || "")) ? String(req.query.product) : null;
+    const replacements = { storeId: req.store.id, span: range * 2 - 1, range: range - 1, product, tz: TZ };
+    const q = (sql) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT });
+
+    // This product's sizes (for alerts, clicks and sales), or every item
+    const items = product
+      ? `(SELECT id, shopify_variant_id, product_name FROM inventory WHERE store_id = :storeId AND shopify_product_id = :product)`
+      : null;
+    const productNames = product ? `(SELECT DISTINCT lower(product_name) FROM inventory WHERE store_id = :storeId AND shopify_product_id = :product)` : null;
+
+    const days = await q(`
+      WITH d AS (
+        SELECT generate_series((NOW() AT TIME ZONE :tz)::date - :span, (NOW() AT TIME ZONE :tz)::date, INTERVAL '1 day')::date AS day
+      )
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+        COALESCE(v.n, 0)::int AS visitors, COALESCE(pv.n, 0)::int AS views,
+        COALESCE(al.n, 0)::int AS alerts, COALESCE(ck.n, 0)::int AS clicks, COALESCE(rv.n, 0)::float AS revenue
+      FROM d
+      LEFT JOIN (
+        ${
+          product
+            ? `SELECT day, COUNT(DISTINCT visitor) n FROM product_clicks WHERE store_id = :storeId AND shopify_product_id = :product GROUP BY day`
+            : `SELECT day, COUNT(DISTINCT visitor) n FROM site_visits WHERE store_id = :storeId GROUP BY day`
+        }
+      ) v ON v.day = d.day
+      LEFT JOIN (
+        SELECT day, SUM(clicks) n FROM product_clicks
+        WHERE store_id = :storeId ${product ? "AND shopify_product_id = :product" : ""} GROUP BY day
+      ) pv ON pv.day = d.day
+      LEFT JOIN (
+        SELECT (sent_at AT TIME ZONE :tz)::date AS day, COUNT(*) n FROM notification_logs
+        WHERE store_id = :storeId AND sent_at > NOW() - (:span + 2) * INTERVAL '1 day'
+          ${product ? `AND inventory_id IN (SELECT id FROM ${items} i)` : ""}
+        GROUP BY 1
+      ) al ON al.day = d.day
+      LEFT JOIN (
+        SELECT (clicked_at AT TIME ZONE :tz)::date AS day, COUNT(*) n FROM alert_clicks
+        WHERE store_id = :storeId AND clicked_at > NOW() - (:span + 2) * INTERVAL '1 day'
+          ${product ? `AND inventory_id IN (SELECT id FROM ${items} i)` : ""}
+        GROUP BY 1
+      ) ck ON ck.day = d.day
+      LEFT JOIN (
+        SELECT (purchased_at AT TIME ZONE :tz)::date AS day, SUM(GREATEST(price_paid - refunded_amount, 0)) n FROM purchases
+        WHERE store_id = :storeId AND match_type = 'exact' AND cancelled_at IS NULL
+          AND purchased_at > NOW() - (:span + 2) * INTERVAL '1 day'
+          ${product ? `AND (shopify_variant_id IN (SELECT shopify_variant_id FROM ${items} i) OR lower(product_name) IN ${productNames})` : ""}
+        GROUP BY 1
+      ) rv ON rv.day = d.day
+      ORDER BY d.day
+    `);
+
+    const since = `(NOW() AT TIME ZONE :tz)::date - :range`;
+    const inRange = (col) => `(${col} AT TIME ZONE :tz)::date >= ${since}`;
+    const [funnel] = await q(`
+      SELECT
+        (SELECT COUNT(DISTINCT user_id) FROM alerts WHERE store_id = :storeId AND active = true
+          ${product ? `AND lower(product_name) IN ${productNames}` : ""})::int AS tracking,
+        (SELECT COUNT(DISTINCT user_id) FROM notification_logs WHERE store_id = :storeId AND ${inRange("sent_at")}
+          ${product ? `AND inventory_id IN (SELECT id FROM ${items} i)` : ""})::int AS alerted,
+        (SELECT COUNT(DISTINCT user_id) FROM alert_clicks WHERE store_id = :storeId AND user_id IS NOT NULL AND ${inRange("clicked_at")}
+          ${product ? `AND inventory_id IN (SELECT id FROM ${items} i)` : ""})::int AS clicked,
+        (SELECT COUNT(DISTINCT COALESCE(user_id::text, shopify_order_id)) FROM purchases
+          WHERE store_id = :storeId AND match_type = 'exact' AND cancelled_at IS NULL AND ${inRange("purchased_at")}
+          ${product ? `AND (shopify_variant_id IN (SELECT shopify_variant_id FROM ${items} i) OR lower(product_name) IN ${productNames})` : ""})::int AS bought
+    `);
+
+    const sources = await q(`
+      SELECT COALESCE(channel, 'buy_now') AS channel, COUNT(*)::int AS clicks FROM alert_clicks
+      WHERE store_id = :storeId AND ${inRange("clicked_at")}
+        ${product ? `AND inventory_id IN (SELECT id FROM ${items} i)` : ""}
+      GROUP BY 1 ORDER BY 2 DESC
+    `);
+
+    const heatmap = await q(`
+      WITH d AS (
+        SELECT generate_series((NOW() AT TIME ZONE :tz)::date - 90, (NOW() AT TIME ZONE :tz)::date, INTERVAL '1 day')::date AS day
+      )
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS day, COALESCE(v.n, 0)::int AS visitors
+      FROM d LEFT JOIN (
+        SELECT day, COUNT(DISTINCT visitor) n FROM site_visits WHERE store_id = :storeId GROUP BY day
+      ) v ON v.day = d.day
+      ORDER BY d.day
+    `);
+
+    // Top products by views this range (one name each), with clicks,
+    // shoppers waiting (active alerts) and pairs sold
+    const products = await q(`
+      WITH pv AS (
+        SELECT shopify_product_id, SUM(clicks)::int AS views FROM product_clicks
+        WHERE store_id = :storeId AND day >= ${since} GROUP BY 1
+      ),
+      named AS (
+        SELECT DISTINCT ON (shopify_product_id) shopify_product_id, product_name, image_url
+        FROM inventory WHERE store_id = :storeId AND shopify_product_id IN (SELECT shopify_product_id FROM pv)
+        ORDER BY shopify_product_id, available DESC, created_at DESC
+      )
+      SELECT n.shopify_product_id, n.product_name AS name, n.image_url, pv.views,
+        (SELECT COUNT(*) FROM alert_clicks c JOIN inventory i ON i.id = c.inventory_id
+          WHERE c.store_id = :storeId AND i.shopify_product_id = n.shopify_product_id AND ${inRange("c.clicked_at")})::int AS clicks,
+        (SELECT COUNT(*) FROM alerts a WHERE a.store_id = :storeId AND a.active = true AND lower(a.product_name) = lower(n.product_name))::int AS waiting,
+        (SELECT COUNT(*) FROM purchases p WHERE p.store_id = :storeId AND p.match_type = 'exact' AND p.cancelled_at IS NULL
+          AND lower(p.product_name) = lower(n.product_name) AND ${inRange("p.purchased_at")})::int AS sold
+      FROM pv JOIN named n ON n.shopify_product_id = pv.shopify_product_id
+      ORDER BY pv.views DESC, n.product_name
+      LIMIT 8
+    `);
+
+    const activity = await q(`
+      (SELECT 'sale' AS kind, product_name AS label, price_paid::float AS amount, NULL AS channel, purchased_at AS at
+        FROM purchases WHERE store_id = :storeId AND match_type = 'exact' AND cancelled_at IS NULL ORDER BY purchased_at DESC LIMIT 8)
+      UNION ALL
+      (SELECT 'click', product_name, NULL, channel, clicked_at
+        FROM alert_clicks WHERE store_id = :storeId ORDER BY clicked_at DESC LIMIT 8)
+      UNION ALL
+      (SELECT 'shopper', NULL, NULL, signup_source, created_at
+        FROM users WHERE store_id = :storeId AND role = 'user' ORDER BY created_at DESC LIMIT 8)
+      ORDER BY at DESC LIMIT 8
+    `);
+
+    return res.status(200).json({ success: true, data: { range, product, days, funnel, sources, heatmap, products, activity } });
+  } catch (error) {
+    console.error("Get overview error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to load the dashboard" });
+  }
+};
+
+// GET /api/analytics/activity?kind=&channel=&q=&before=&limit=
+// Every sale, click and new shopper, newest first, for the dashboard's
+// "All activity" pop-up (MerchantOverview.jsx). Pages by time: `before`
+// is the last row's time; `next` is null at the end.
+//   kind    — sale | click | shopper (default: all)
+//   channel — clicks only: email | story | syncstock (Buy now and cart)
+//   q       — product name contains (sales and clicks; hides new shoppers)
+const ACTIVITY_KINDS = ["sale", "click", "shopper"];
+const CLICK_CHANNELS = { email: ["email"], story: ["story"], syncstock: ["buy_now", "cart"] };
+const getActivity = async (req, res) => {
+  try {
+    const kind = ACTIVITY_KINDS.includes(req.query.kind) ? req.query.kind : null;
+    const channels = CLICK_CHANNELS[req.query.channel] || null;
+    const q = String(req.query.q || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const limit = Math.min(100, Math.max(10, Number(req.query.limit) || 40));
+    const before = req.query.before && !Number.isNaN(Date.parse(req.query.before)) ? new Date(req.query.before) : null;
+    const like = `%${q.replace(/[\%_]/g, (c) => `\${c}`)}%`;
+    const replacements = { storeId: req.store.id, like, before, limit: limit + 1, channels: channels || ["_"] };
+
+    const parts = [];
+    if ((!kind || kind === "sale") && !channels) {
+      parts.push(`SELECT 'sale' AS kind, product_name AS label, price_paid::float AS amount, attribution_source AS channel, purchased_at AS at
+        FROM purchases WHERE store_id = :storeId AND match_type = 'exact' AND cancelled_at IS NULL
+        ${q ? "AND product_name ILIKE :like" : ""} ${before ? "AND purchased_at < :before" : ""}`);
+    }
+    if (!kind || kind === "click") {
+      parts.push(`SELECT 'click' AS kind, product_name AS label, NULL::float AS amount, COALESCE(channel, 'buy_now') AS channel, clicked_at AS at
+        FROM alert_clicks WHERE store_id = :storeId
+        ${channels ? "AND COALESCE(channel, 'buy_now') IN (:channels)" : ""}
+        ${q ? "AND product_name ILIKE :like" : ""} ${before ? "AND clicked_at < :before" : ""}`);
+    }
+    if ((!kind || kind === "shopper") && !q && !channels) {
+      parts.push(`SELECT 'shopper' AS kind, NULL AS label, NULL::float AS amount, signup_source AS channel, created_at AS at
+        FROM users WHERE store_id = :storeId AND role = 'user' ${before ? "AND created_at < :before" : ""}`);
+    }
+    if (!parts.length) return res.status(200).json({ success: true, data: { rows: [], next: null } });
+
+    const rows = await sequelize.query(`SELECT * FROM (${parts.join(" UNION ALL ")}) ev ORDER BY at DESC LIMIT :limit`, {
+      replacements,
+      type: QueryTypes.SELECT,
+    });
+    const more = rows.length > limit;
+    const page = rows.slice(0, limit);
+    return res.status(200).json({
+      success: true,
+      data: { rows: page, next: more ? new Date(page[page.length - 1].at).toISOString() : null },
+    });
+  } catch (error) {
+    console.error("Get activity error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to load activity" });
+  }
+};
+
+module.exports = { getSourcingDemand, getRevenue, getFunnel, getCustomerCount, getPurchases, getMostViewed, getStoryStats, getOverview, getActivity };
 // --- Price check (merchant): brand-new pairs vs StockX -----------------
 const { Op: PriceOp } = require("sequelize");
 const {
