@@ -337,7 +337,7 @@ export default function SearchMonitor({ stores = [] }) {
                       </div>
                       <p className="text-[11px] text-text-muted pl-5 truncate">
                         {row.store_name}
-                        {row.source === "track" ? " · Track an item" : ""} · {ago(row.updated_at)}
+                        {row.source === "track" ? " · Track an item" : row.source === "picks" ? " · Size alert picks" : ""} · {ago(row.updated_at)}
                       </p>
                     </li>
                   ))}

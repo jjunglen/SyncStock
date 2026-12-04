@@ -229,7 +229,62 @@ const getMostViewed = async (req, res) => {
   }
 };
 
-module.exports = { getSourcingDemand, getRevenue, getFunnel, getCustomerCount, getPurchases, getMostViewed };
+// GET /api/analytics/stories — Instagram story links (storyLink.controller.js):
+// taps on each story's link (clicks, channel "story") and the purchases
+// they led to, proven the same way as every sale (attribution.service.js).
+// Last 30 days. Story views stay in Instagram, so this counts taps, not
+// views; conversion = purchases ÷ taps.
+const getStoryStats = async (req, res) => {
+  try {
+    const replacements = { storeId: req.store.id };
+    const [totals] = await sequelize.query(
+      `
+      WITH taps AS (
+        SELECT id, product_name FROM alert_clicks
+        WHERE store_id = :storeId AND channel = 'story' AND clicked_at > NOW() - INTERVAL '30 days'
+      )
+      SELECT
+        (SELECT COUNT(*)::int FROM taps) AS clicks,
+        COUNT(p.id) FILTER (WHERE p.cancelled_at IS NULL AND p.refunded_amount < p.price_paid)::int AS purchases,
+        COALESCE(SUM(GREATEST(p.price_paid - p.refunded_amount, 0)) FILTER (WHERE p.cancelled_at IS NULL), 0)::float AS revenue
+      FROM taps t JOIN purchases p ON p.click_id = t.id AND p.store_id = :storeId
+      `,
+      { replacements, type: QueryTypes.SELECT },
+    );
+    // Most-tapped products, with their purchases
+    const top = await sequelize.query(
+      `
+      SELECT c.product_name AS name, COUNT(DISTINCT c.id)::int AS clicks,
+        COUNT(p.id) FILTER (WHERE p.cancelled_at IS NULL AND p.refunded_amount < p.price_paid)::int AS purchases
+      FROM alert_clicks c
+      LEFT JOIN purchases p ON p.click_id = c.id AND p.store_id = :storeId
+      WHERE c.store_id = :storeId AND c.channel = 'story' AND c.clicked_at > NOW() - INTERVAL '30 days'
+      GROUP BY c.product_name
+      ORDER BY clicks DESC, purchases DESC
+      LIMIT 5
+      `,
+      { replacements, type: QueryTypes.SELECT },
+    );
+    const clicks = totals?.clicks || 0;
+    const purchases = totals?.purchases || 0;
+    return res.status(200).json({
+      success: true,
+      data: {
+        clicks,
+        purchases,
+        revenue: totals?.revenue || 0,
+        conversion_rate: clicks ? purchases / clicks : 0,
+        top,
+        stories_on: !!req.store.instagram_stories,
+      },
+    });
+  } catch (error) {
+    console.error("Get story stats error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to fetch story stats" });
+  }
+};
+
+module.exports = { getSourcingDemand, getRevenue, getFunnel, getCustomerCount, getPurchases, getMostViewed, getStoryStats };
 // --- Price check (merchant): brand-new pairs vs StockX -----------------
 const { Op: PriceOp } = require("sequelize");
 const {

@@ -8,6 +8,7 @@ const { isCategoryEnabled } = require("../utils/storeSettings.js");
 const { sameSize } = require("../utils/otherSizes.js");
 const { otherSizeChart } = require("./otherSizeChart.service.js");
 const { cardMeetsPreferences } = require("../utils/cardDetails.js");
+const { matchesAnyPick } = require("../utils/shoeLines.js");
 
 // An alert set by name ("Track by name" on Track): fires for any product
 // whose name has every word, in the chosen size (or any size)
@@ -110,7 +111,8 @@ const checkPriceDropAlerts = async (store, inventory, notifiedUsers) => {
 // Separate from Alert-based matching entirely — checks every store
 // member who opted into notify_size_alerts, regardless of whether
 // they ever tracked this specific product. Matches on saved sizes
-// (Account.sizes), not product name at all.
+// (Account.sizes), and on name only when they chose Only what I pick
+// (User.size_alert_picks).
 const checkSizeMatchNotifications = async (store, inventory, notifiedUsers) => {
   if (!inventory.size) return;
 
@@ -123,6 +125,9 @@ const checkSizeMatchNotifications = async (store, inventory, notifiedUsers) => {
 
   for (const member of members) {
     if (notifiedUsers.has(member.id)) continue;
+    // Only what I pick: the pair has to be one of their shoe lines
+    const picks = member.size_alert_picks;
+    if (Array.isArray(picks) && picks.length && !matchesAnyPick(inventory.product_name, picks)) continue;
 
     const account = await Account.findByPk(member.account_id);
     if (!account || !account.sizes) continue;

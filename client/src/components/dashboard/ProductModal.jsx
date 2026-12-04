@@ -13,6 +13,7 @@ import Spinner from "../ui/Spinner.jsx";
 import api from "../../lib/api.js";
 import { useCart, addToCart, MAX_CART_ITEMS } from "../../lib/cart.js";
 import OtherSizes from "./OtherSizes.jsx";
+import LinePickButton from "./LinePickButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
 import { itemConditionLabel } from "../../lib/alertOptions.js";
 import { countProductClick } from "../../lib/productClick.js";
@@ -256,6 +257,8 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
                   </span>
                 </Button>
               )}
+
+              <LinePickButton item={item} />
 
               {/* The product's description from Shopify (condition notes,
                   what's included) — plain text, before they buy */}

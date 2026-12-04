@@ -8,6 +8,8 @@ const {
   getProfile,
   updateProfile,
   deleteAccount,
+  suggestPicks,
+  pickLineForProduct,
 } = require("../controllers/user.controller.js");
 
 // Shoppers use these on a store's site; merchants on the dashboard
@@ -16,5 +18,7 @@ router.use(authenticateAccount, resolveStoreFromSubdomainOrAdmin);
 router.get("/profile", getProfile);
 router.put("/profile", updateProfile);
 router.delete("/profile", requireFullLogin, deleteAccount);
+router.get("/size-picks/suggest", suggestPicks);
+router.get("/size-picks/line", pickLineForProduct);
 
 module.exports = router;

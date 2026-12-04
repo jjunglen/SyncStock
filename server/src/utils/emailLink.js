@@ -16,4 +16,18 @@ const signedLinker = (store, accountId, emailId = null) => {
   };
 };
 
-module.exports = { signedLinker };
+// "Buy now" in an alert email: the tracked link (redirect.controller.js)
+// straight to the store's cart with that pair in it. The token says which
+// shopper tapped it (and which email), without logging them in.
+//   item: { inventory_id, alert_id }
+const buyLinker = (store, accountId, emailId = null) => {
+  const token = signEmailLoginToken(accountId, store.id, emailId);
+  return (item) => {
+    if (!item?.inventory_id) return null;
+    const params = new URLSearchParams({ inventory_id: item.inventory_id, t: token });
+    if (item.alert_id) params.set("alert_id", item.alert_id);
+    return `${process.env.BACKEND_URL}/api/redirect?${params.toString()}`;
+  };
+};
+
+module.exports = { signedLinker, buyLinker };

@@ -1,10 +1,14 @@
+const { literal } = require("sequelize");
 const {
   AlertClick,
+  AlertEmail,
   Inventory,
   NotificationLog,
   Store,
   User,
 } = require("../models/index.js");
+const { verifyEmailLoginToken } = require("../utils/jwt.js");
+const { isBot } = require("../utils/visitor.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { CLICK_ATTRIBUTE, UUID_RE } = require("../services/attribution.service.js");
 const { salesCreditParam } = require("../services/channel.service.js");
@@ -21,6 +25,9 @@ const MAX_CART_ITEMS = 10;
 const trackRedirect = async (req, res) => {
   try {
     const { alert_id, inventory_id, notification_id } = req.query;
+    // "Buy now" in an alert email (utils/emailLink.js buyLinker): its token
+    // says which shopper and email, without a login
+    const emailLink = req.query.t ? verifyEmailLoginToken(req.query.t) : null;
 
     if (!inventory_id) {
       return res
@@ -43,17 +50,38 @@ const trackRedirect = async (req, res) => {
         .json({ success: false, message: "Store not found" });
     }
 
+    const fromEmail = emailLink && emailLink.store_id === store.id ? emailLink : null;
+    const accountId = req.account?.id || fromEmail?.id || null;
     let membership = null;
-    if (req.account) {
+    if (accountId) {
       membership = await User.findOne({
-        where: { account_id: req.account.id, store_id: store.id },
+        where: { account_id: accountId, store_id: store.id },
       });
     }
 
+    // The tap counts as a click on its email (like any link in it).
+    // Security scanners that open links are skipped where they say so.
+    const botTap = isBot(req);
+    if (fromEmail?.eid && !botTap) {
+      AlertEmail.update(
+        { clicks: literal("clicks + 1"), first_clicked_at: literal("COALESCE(first_clicked_at, NOW())") },
+        { where: { id: fromEmail.eid } },
+      ).catch((err) => console.error("Email click record error:", err.message));
+    }
+
+    // Sold again since: open the pair in SyncStock instead (from an email,
+    // through its sign-in link), which says their alert is still on
     if (item.available < 1) {
+      const path = `/store/dashboard?item=${encodeURIComponent(item.id)}`;
       return res.redirect(
-        `${storeBaseUrl(store)}/store/dashboard?tab=browse`,
+        fromEmail
+          ? `${process.env.BACKEND_URL}/api/auth/email-link?t=${encodeURIComponent(req.query.t)}&to=${encodeURIComponent(path)}`
+          : `${storeBaseUrl(store)}${path}`,
       );
+    }
+    // A link scanner opening the email's links isn't a shopper's click
+    if (fromEmail && botTap) {
+      return res.redirect(`${store.storefront_url}/cart/${item.shopify_variant_id}:1?storefront=true`);
     }
 
     const click = await AlertClick.create({
@@ -63,7 +91,8 @@ const trackRedirect = async (req, res) => {
       notification_id: notification_id || null,
       inventory_id: item.id,
       shopify_variant_id: item.shopify_variant_id,
-      channel: "buy_now",
+      // "email": Buy now in an alert email; "buy_now": in SyncStock
+      channel: fromEmail ? "email" : "buy_now",
       product_name: item.product_name,
       sku: item.sku || null,
       size: item.size || null,

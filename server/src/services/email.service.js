@@ -4,7 +4,7 @@ const { renderEmail, productCard, itemRow, button, escapeHtml } = require("./ema
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { unsubscribeUrl } = require("../utils/unsubscribe.js");
 const { logoUrl } = require("../utils/storeSettings.js");
-const { signedLinker } = require("../utils/emailLink.js");
+const { signedLinker, buyLinker } = require("../utils/emailLink.js");
 
 // A store's branding for its emails: its logo. Buttons are Syncstock
 // brand orange for every store (services/emailLayout.js).
@@ -140,6 +140,7 @@ const rowsFor = (items) =>
         details: itemDetails(item),
         imageUrl: item.image_url,
         href: item.shopify_url,
+        buyHref: item.buy_url,
       }),
     )
     .join("");
@@ -153,7 +154,7 @@ const plainText = ({ greetingText, intro, parts, both, ctaHref, footer, unsubscr
     "",
     ...parts.flatMap(([kind, items]) => [
       ...(both ? [DIGEST_KINDS[kind].section.toUpperCase()] : []),
-      ...items.map((i) => `- ${i.product_name} (${itemDetails(i)})\n  ${i.shopify_url}`),
+      ...items.map((i) => `- ${i.product_name} (${itemDetails(i)})\n  ${i.buy_url ? `Buy now: ${i.buy_url}\n  ` : ""}${i.shopify_url}`),
       "",
     ]),
     `See your matches: ${ctaHref}`,
@@ -171,8 +172,10 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
 
   // Every link signs the shopper in when tapped (utils/emailLink.js)
   const signed = signedLinker(store, account.id, emailId);
-  const alerts = alertItems.map((i) => ({ ...i, shopify_url: signed(i.shopify_url) }));
-  const sizes = sizeItems.map((i) => ({ ...i, shopify_url: signed(i.shopify_url) }));
+  // "Buy now": straight to the store's cart, the click tracked
+  const buy = buyLinker(store, account.id, emailId);
+  const alerts = alertItems.map((i) => ({ ...i, shopify_url: signed(i.shopify_url), buy_url: buy(i) }));
+  const sizes = sizeItems.map((i) => ({ ...i, shopify_url: signed(i.shopify_url), buy_url: buy(i) }));
 
   const fromEmail =
     store.notification_from_email || process.env.RESEND_FROM_EMAIL;
@@ -197,15 +200,19 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
     ? `${greeting(account)}, ${DIGEST_KINDS.alerts.intro(alerts.length)} at ${storeHtml}, and ${DIGEST_KINDS.sizes.intro(sizes.length)}.`
     : `${greeting(account)}, ${first.intro(allItems.length)} at ${storeHtml}.`;
 
-  // One main button: straight to the item if there's one, else the dashboard
-  const ctaHref = allItems.length === 1
-    ? allItems[0].shopify_url
-    : signed(`${storeBaseUrl(store)}/store/dashboard`);
-  const bodyHtml =
-    parts
-      .map(([kind, items]) => `${both ? sectionTitle(DIGEST_KINDS[kind].section) : ""}${rowsFor(items)}`)
-      .join("") +
-    `<div style="margin-top: 24px;">${button(ctaHref, allItems.length === 1 ? "View it" : "See your matches", brand)}</div>`;
+  // One main button. One item: "Buy now" (its row has none), with a small
+  // "View in SyncStock" beside it. Several: each row has Buy now, and the
+  // button opens the dashboard.
+  const single = allItems.length === 1 && allItems[0].buy_url ? allItems[0] : null;
+  const ctaHref = allItems.length === 1 ? allItems[0].shopify_url : signed(`${storeBaseUrl(store)}/store/dashboard`);
+  const rowsHtml = parts
+    .map(([kind, items]) => `${both ? sectionTitle(DIGEST_KINDS[kind].section) : ""}${rowsFor(single ? items.map((i) => ({ ...i, buy_url: null })) : items)}`)
+    .join("");
+  const bodyHtml = single
+    ? rowsHtml +
+      `<div style="margin-top: 24px;">${button(single.buy_url, "Buy now", brand)}` +
+      `<a href="${escapeHtml(single.shopify_url)}" class="ss-muted" style="margin-left: 16px; font-size: 14px; color: #a1a1a1; text-decoration: underline;">View in SyncStock</a></div>`
+    : rowsHtml + `<div style="margin-top: 24px;">${button(ctaHref, allItems.length === 1 ? "View it" : "See your matches", brand)}</div>`;
 
   const footerText = `${parts.map(([kind]) => DIGEST_KINDS[kind].footer(fromName)).join(" ")} Manage alerts in your profile.`;
   const footer = `${parts.map(([kind]) => DIGEST_KINDS[kind].footer(storeHtml)).join(" ")} Manage alerts in your profile.`;

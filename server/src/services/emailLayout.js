@@ -131,10 +131,11 @@ const productCard = ({ name, details, imageUrl, href, cta = "View →", label })
     </tr>
   </table>`;
 
-// Compact row for alert emails: small thumbnail, linked name, details.
-// Deliberately light — big photo grids with a button per product read as
-// a sale flyer to Gmail and get filed under Promotions.
-const itemRow = ({ name, details, imageUrl, href }) => `
+// Compact row for alert emails: small thumbnail, linked name, details,
+// and (buyHref) a small outlined "Buy now" on the right. Deliberately
+// light — big photo grids with a colored button per product read as a
+// sale flyer to Gmail and get filed under Promotions.
+const itemRow = ({ name, details, imageUrl, href, buyHref }) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ss-rule" style="border-bottom: 1px solid ${DARK.border};">
     <tr>
       ${
@@ -148,6 +149,13 @@ const itemRow = ({ name, details, imageUrl, href }) => `
         <a href="${escapeHtml(href)}" class="ss-text" style="color: ${DARK.text}; font-size: 15px; font-weight: bold; text-decoration: none;">${escapeHtml(name)}</a>
         <p class="ss-muted" style="margin: 2px 0 0; font-size: 13px; color: ${DARK.muted};">${escapeHtml(details)}</p>
       </td>
+      ${
+        buyHref
+          ? `<td width="1" style="padding: 12px 0 12px 12px; vertical-align: middle; white-space: nowrap; font-family: Arial, Helvetica, sans-serif;">
+        <a href="${escapeHtml(buyHref)}" class="ss-text ss-rule" style="display: inline-block; padding: 6px 12px; border: 1px solid ${DARK.border}; border-radius: 6px; color: ${DARK.text}; font-size: 13px; font-weight: bold; text-decoration: none;">Buy now</a>
+      </td>`
+          : ""
+      }
     </tr>
   </table>`;
 

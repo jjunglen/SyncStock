@@ -13,6 +13,7 @@ const PendingNotification = require("./PendingNotification.js");
 const ProductDrop = require("./ProductDrop.js");
 const StockxImageCache = require("./StockxImageCache.js");
 const PixelClaim = require("./PixelClaim.js");
+const StoryLink = require("./StoryLink.js");
 const StockxPriceCheck = require("./StockxPriceCheck.js");
 const ProductView = require("./ProductView.js");
 const DeviceToken = require("./DeviceToken.js");
@@ -34,6 +35,7 @@ Store.hasMany(NotificationLog, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(AlertClick, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Purchase, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(PixelClaim, { foreignKey: "store_id", onDelete: "CASCADE" });
+Store.hasMany(StoryLink, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(SaleHistory, { foreignKey: "store_id", onDelete: "CASCADE" });
 // "Sell your items" (beta)
 Store.hasMany(SellRequest, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -141,6 +143,7 @@ module.exports = {
   ProductDrop,
   StockxImageCache,
   PixelClaim,
+  StoryLink,
   StockxPriceCheck,
   DeviceToken,
   SaleHistory,

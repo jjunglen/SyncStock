@@ -14,6 +14,7 @@ const { sendStoreEmail } = require("./email.service.js");
 const { enabledCategories } = require("../utils/storeSettings.js");
 const { signStoriesToken } = require("../utils/jwt.js");
 const { shopperVisible } = require("./channel.service.js");
+const { withStoryLinks, storyLinkFor } = require("./storyLink.service.js");
 
 // New-arrival Instagram stories, emailed to stores that turned them on
 // (Store settings). Each email covers every product first seen since the
@@ -99,7 +100,7 @@ const findNewArrivals = async (store, from, to) => {
   // packs of the same socks, each with its own page) — one story each
   // would be four identical images, so the first one stands for them all
   const seen = new Set();
-  return ids
+  const items = ids
     .filter((id) => byProduct.has(id))
     .map((id) => {
       const list = byProduct.get(id);
@@ -118,6 +119,9 @@ const findNewArrivals = async (store, from, to) => {
       seen.add(key);
       return true;
     });
+  // Each item's link is its short story link (api.syncstock.io/s/…), which
+  // counts taps and credits purchases (storyLink.service.js)
+  return withStoryLinks(store, items);
 };
 
 // Rendered stories, kept for an hour — the email, the zip and the save
@@ -367,7 +371,7 @@ const latestItem = async (store) => {
   const variants = await Inventory.findAll({
     where: { store_id: store.id, shopify_product_id: newest.shopify_product_id, available: { [Op.gt]: 0 } },
   });
-  return {
+  const item = {
     product_id: newest.shopify_product_id,
     name: newest.product_name,
     url: newest.shopify_url,
@@ -375,6 +379,7 @@ const latestItem = async (store) => {
     price: priceLine(variants),
     variants,
   };
+  return { ...item, url: await storyLinkFor(store, item) };
 };
 
 module.exports = {

@@ -9,12 +9,13 @@ import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import { useStoreInfo } from "../../lib/storeInfo.js";
 import LogoutEverywhere from "../../components/auth/LogoutEverywhere.jsx";
 import CardPrefsPicker from "../../components/dashboard/CardPrefsPicker.jsx";
+import SizeAlertPicks from "../../components/dashboard/SizeAlertPicks.jsx";
 import { EMPTY_CARD_PREFS, savedCardPrefs } from "../../lib/alertOptions.js";
 
 function Toggle({ checked, onChange, label, description }) {
   return (
-    <div className="flex items-center justify-between py-2">
-      <div>
+    <div className="flex items-center justify-between gap-4 py-2">
+      <div className="min-w-0 flex-1">
         <p className="text-sm text-text">{label}</p>
         {description && (
           <p className="text-xs text-text-muted">{description}</p>
@@ -22,6 +23,9 @@ function Toggle({ checked, onChange, label, description }) {
       </div>
       <button
         type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${checked ? "bg-primary" : "bg-surface-muted"}`}
       >
@@ -43,6 +47,8 @@ export default function CustomerProfile() {
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifyInapp, setNotifyInapp] = useState(true);
   const [notifySizeAlerts, setNotifySizeAlerts] = useState(false);
+  // Only what I pick: shoe lines, or null for everything in their sizes
+  const [sizePicks, setSizePicks] = useState(null);
   const [notifySms, setNotifySms] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -71,6 +77,7 @@ export default function CustomerProfile() {
         setNotifyEmail(data.notify_email ?? true);
         setNotifyInapp(data.notify_inapp ?? true);
         setNotifySizeAlerts(data.notify_size_alerts ?? false);
+        setSizePicks(Array.isArray(data.size_alert_picks) ? data.size_alert_picks : null);
         setNotifySms(data.notify_sms ?? true);
         setPhoneNumber(data.phone_number || "");
         setPhoneVerified(data.phone_verified || false);
@@ -86,6 +93,10 @@ export default function CustomerProfile() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (notifySizeAlerts && Array.isArray(sizePicks) && !sizePicks.length) {
+      setError("Pick at least one shoe line for New arrivals in my size, or choose Everything");
+      return;
+    }
     setSaving(true);
     setError("");
     setSavedMessage("");
@@ -98,6 +109,8 @@ export default function CustomerProfile() {
         notify_email: notifyEmail,
         notify_inapp: notifyInapp,
         notify_size_alerts: notifySizeAlerts,
+        // An empty list (switched off part way) means everything
+        size_alert_picks: sizePicks?.length ? sizePicks : null,
         notify_sms: notifySms,
       });
       setSavedMessage("Saved");
@@ -228,9 +241,10 @@ export default function CustomerProfile() {
             <Toggle
               checked={notifySizeAlerts}
               onChange={setNotifySizeAlerts}
-              label="Any size match"
-              description="Notify me about anything in my saved sizes, not just specific alerts"
+              label="New arrivals in my size"
+              description="Get an alert when any new pair is listed in your saved sizes, even shoes you aren't tracking"
             />
+            {notifySizeAlerts && <SizeAlertPicks picks={sizePicks} onChange={setSizePicks} sizes={sizes} />}
             {phoneVerified && store?.sms_available && (
               <Toggle
                 checked={notifySms}

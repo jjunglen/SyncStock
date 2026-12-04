@@ -23,6 +23,13 @@ const User = sequelize.define(
       type: DataTypes.BOOLEAN,
       defaultValue: false,
     },
+    // With size alerts on: the shoe lines they picked ("Kobe", "Jordan 4"),
+    // so only new pairs named like one of them count (utils/shoeLines.js).
+    // null = everything in their sizes.
+    size_alert_picks: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
     notify_email: {
       type: DataTypes.BOOLEAN,
       defaultValue: true,

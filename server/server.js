@@ -240,6 +240,13 @@ app.use("/api/push", pushRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/webhooks/shopify", webhookRoutes);
 app.use("/api/redirect", redirectRoutes);
+// Instagram story links: api.syncstock.io/s/<code>, short for Instagram's
+// link sticker (storyLink.controller.js)
+app.get(
+  "/s/:code",
+  require("./src/middleware/tenant.middleware.js").attachAccountIfPresent,
+  require("./src/controllers/storyLink.controller.js").openStoryLink,
+);
 app.use("/api/phone", twilioRoutes);
 app.use("/api/unsubscribe", require("./src/routes/unsubscribe.routes.js"));
 app.use("/api/analytics", require("./src/routes/analytics.routes.js"));
