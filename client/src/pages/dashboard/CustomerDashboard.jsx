@@ -12,7 +12,6 @@ import {
   LuBell,
   LuPlus,
   LuClock,
-  LuGavel,
 } from "react-icons/lu";
 import DashboardNavbar from "../../components/layout/DashboardNavbar.jsx";
 import ProductCard from "../../components/dashboard/ProductCard.jsx";
@@ -30,7 +29,6 @@ import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import SizeFilter from "../../components/dashboard/SizeFilter.jsx";
 import BackToTop from "../../components/ui/BackToTop.jsx";
 import FloatingDock from "../../components/ui/FloatingDock.jsx";
-import BulkOffersTab from "../../components/bulk/BulkOffersTab.jsx";
 import LoadMore from "../../components/ui/LoadMore.jsx";
 import useInfiniteList from "../../lib/useInfiniteList.js";
 import { ProductSkeletonGrid } from "../../components/store/ProductSkeleton.jsx";
@@ -45,9 +43,6 @@ const TABS = [
   // Only when the store turned its Coming soon page on
   { key: "coming", label: "Coming soon", short: "Coming", icon: LuClock, comingSoonOnly: true },
   { key: "alerts", label: "Your alerts", short: "Alerts", icon: LuBell },
-  // Only for the store's bulk buyers (the Laboratory): blind offers on
-  // pairs the store posted (components/bulk/BulkOffersTab.jsx)
-  { key: "offers", label: "Offers", icon: LuGavel, bulkOnly: true },
 ];
 
 // One batch; more load as the shopper scrolls (fills 2, 3 and 4 columns)
@@ -90,28 +85,13 @@ const addFilters = (params, { brand, condition }, priceKey, sort) => {
 export default function CustomerDashboard() {
   // The store's settings (its Coming soon page)
   const storeInfo = useStoreInfo();
-  // One of the store's bulk buyers (the Offers tab); null while checking
-  const [bulkBuyer, setBulkBuyer] = useState(null);
-  useEffect(() => {
-    let active = true;
-    api
-      .get("/bulk/me")
-      .then((res) => active && setBulkBuyer(!!res.data.data?.bulk_buyer))
-      .catch(() => active && setBulkBuyer(false));
-    return () => {
-      active = false;
-    };
-  }, []);
-  const showTab = (t) => (!t.comingSoonOnly || storeInfo?.coming_soon) && (!t.bulkOnly || bulkBuyer);
   const location = useLocation();
   const navigate = useNavigate();
   // The tab lives in the address (?tab=), so a refresh stays on it.
   // A Coming soon link after the store turned that page off: In stock.
   const askedTab = new URLSearchParams(location.search).get("tab");
   const tab =
-    TABS.some((t) => t.key === askedTab) &&
-    !(askedTab === "coming" && storeInfo && !storeInfo.coming_soon) &&
-    !(askedTab === "offers" && bulkBuyer === false)
+    TABS.some((t) => t.key === askedTab) && !(askedTab === "coming" && storeInfo && !storeInfo.coming_soon)
       ? askedTab
       : "instock";
   const [selectedItem, setSelectedItem] = useState(null);
@@ -249,7 +229,7 @@ export default function CustomerDashboard() {
 
   // Brands to offer: in your sizes on In stock, everything on Browse
   useEffect(() => {
-    if (tab === "alerts" || tab === "offers") return;
+    if (tab === "alerts") return;
     const params = new URLSearchParams({ category });
     if (tab === "instock") params.set("scope", "my-sizes");
     api
@@ -393,7 +373,7 @@ export default function CustomerDashboard() {
   // Cards and "other": no saved sizes, so everything listed shows
   const sizeless = SIZELESS_CATEGORIES.includes(category);
   const currentLabel = categoryLabel(category, categories.find((c) => c.key === category)?.name);
-  const showSwitcher = categories.length > 1 && tab !== "offers";
+  const showSwitcher = categories.length > 1;
 
   // One switch, laid out vertically in the left column on desktop (it
   // stays in view as the list scrolls) and as a full-width row under the
@@ -570,7 +550,7 @@ export default function CustomerDashboard() {
           item, kept in reach once the list has scrolled a screen down: a
           bar under the header on desktop, a dock at the bottom on phones */}
       <FloatingDock
-        tabs={TABS.filter(showTab)}
+        tabs={TABS.filter((t) => !t.comingSoonOnly || storeInfo?.coming_soon)}
         active={tab}
         onTab={(key) => {
           // A new tab starts from the top (an instant jump: gliding up a
@@ -611,7 +591,7 @@ export default function CustomerDashboard() {
 
       <div className="pt-16">
         <div className="flex border-b border-border px-4 md:px-10 overflow-x-auto">
-          {TABS.filter(showTab).map((t) => (
+          {TABS.filter((t) => !t.comingSoonOnly || storeInfo?.coming_soon).map((t) => (
             <button
               key={t.key}
               onClick={() => changeTab(t.key)}
@@ -794,8 +774,6 @@ export default function CustomerDashboard() {
               )}
             </>
           )}
-
-          {tab === "offers" && bulkBuyer && <BulkOffersTab />}
 
           {tab === "coming" && storeInfo?.coming_soon && (
             <ComingSoonGrid category={category} signedIn otherName={storeInfo.other_category_name} />

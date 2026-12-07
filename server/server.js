@@ -255,8 +255,6 @@ app.use("/api/platform", require("./src/routes/platform.routes.js"));
 app.use("/api/stockx", require("./src/routes/stockx.routes.js"));
 // "Sell your items" (beta): shoppers sell pairs to the store
 app.use("/api/sell", require("./src/routes/sell.routes.js"));
-// Bulk offers: the Laboratory posts pairs, its bulk buyers send blind offers
-app.use("/api/bulk", require("./src/routes/bulk.routes.js"));
 // The SyncStock phone app
 app.use("/api/app", require("./src/routes/app.routes.js"));
 // The Joined stores page on syncstock.io (public)

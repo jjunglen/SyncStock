@@ -33,7 +33,6 @@ const InStoreSignPage = lazy(() => import("./pages/dashboard/InStoreSignPage.jsx
 const StorePricingPage = lazy(() => import("./pages/dashboard/StorePricingPage.jsx"));
 const BuyRequestsPage = lazy(() => import("./pages/dashboard/BuyRequestsPage.jsx"));
 const SellPage = lazy(() => import("./pages/dashboard/SellPage.jsx"));
-const BulkOffersPage = lazy(() => import("./pages/dashboard/BulkOffersPage.jsx"));
 const PlatformAdmin = lazy(() => import("./pages/platform/PlatformAdmin.jsx"));
 const CustomerDashboard = lazy(() => import("./pages/dashboard/CustomerDashboard.jsx"));
 const TrackShoe = lazy(() => import("./pages/dashboard/TrackShoe.jsx"));
@@ -200,7 +199,6 @@ function App() {
       {/* Old link: Price check is now the Pricing page's StockX tab */}
       <Route path="/price-check" element={<Navigate to="/prices?tab=stockx" replace />} />
       <Route path="/buy-requests" element={<ProtectedRoute requireMerchant><BuyRequestsPage /></ProtectedRoute>} />
-      <Route path="/bulk-offers" element={<ProtectedRoute requireMerchant><BulkOffersPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute requireMerchant><StoreSettings /></ProtectedRoute>} />
       <Route path="/size-settings" element={<ProtectedRoute requireMerchant><SizeSettings /></ProtectedRoute>} />
       <Route path="/settings/sign" element={<ProtectedRoute requireMerchant><InStoreSignPage /></ProtectedRoute>} />

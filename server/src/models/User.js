@@ -51,14 +51,6 @@ const User = sequelize.define(
       type: DataTypes.STRING(30),
       allowNull: true,
     },
-    // Bulk offers: one of the store's invited bulk buyers, who can see its
-    // posted pairs and send blind offers (bulkOffer.controller.js). The
-    // store's admins switch it on and off; only for this store.
-    bulk_buyer: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: false,
-    },
     // Store-specific: admin at one store, regular user elsewhere.
     role: {
       type: DataTypes.ENUM("user", "admin"),
