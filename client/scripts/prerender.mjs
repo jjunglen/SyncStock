@@ -20,6 +20,7 @@ const PAGES = {
   "/": "home.html",
   "/pricing": "pricing.html",
   "/stores": "stores.html",
+  "/about": "about.html",
   "/for/sneaker-stores": "for-sneaker-stores.html",
   "/for/streetwear-stores": "for-streetwear-stores.html",
   "/for/trading-card-shops": "for-trading-card-shops.html",

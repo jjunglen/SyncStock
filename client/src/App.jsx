@@ -45,6 +45,7 @@ const Terms = lazy(() => import("./pages/legal/Terms.jsx"));
 const Cookies = lazy(() => import("./pages/legal/Cookies.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 const StoresPage = lazy(() => import("./pages/StoresPage.jsx"));
+const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const StoreBrowse = lazy(() => import("./pages/store/StoreBrowse.jsx"));
 const StoreProduct = lazy(() => import("./pages/store/StoreProduct.jsx"));
 const StoreComingSoon = lazy(() => import("./pages/store/StoreComingSoon.jsx"));
@@ -164,6 +165,7 @@ function App() {
       <Route path="/cookies" element={<Cookies />} />
       {/* Joined stores, and the "Built for" pages (lib/useCases.js) */}
       <Route path="/stores" element={<StoresPage />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/for/:kind" element={<UseCasePage />} />
       <Route path="/login" element={
         <div className="min-h-screen bg-bg">

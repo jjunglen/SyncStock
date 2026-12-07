@@ -16,6 +16,7 @@
     { "source": "/", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/home.html" },
     { "source": "/pricing", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/pricing.html" },
     { "source": "/stores", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/stores.html" },
+    { "source": "/about", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/about.html" },
     { "source": "/for/sneaker-stores", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/for-sneaker-stores.html" },
     { "source": "/for/streetwear-stores", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/for-streetwear-stores.html" },
     { "source": "/for/trading-card-shops", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/for-trading-card-shops.html" },
