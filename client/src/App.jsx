@@ -10,7 +10,7 @@ import StoreHeader from "./components/store/StoreHeader.jsx";
 import Toaster from "./components/ui/Toaster.jsx";
 import { applyStoreApp } from "./lib/appManifest.js";
 import StoreAuthLayout from "./components/store/StoreAuthLayout.jsx";
-import { getSubdomain } from "./lib/getSubdomain.js";
+import { getSubdomain, isPortfolioHost } from "./lib/getSubdomain.js";
 import Seo from "./components/Seo.jsx";
 import { getStoreInfo, readCachedStoreInfo } from "./lib/storeInfo.js";
 import { useAppUpdate } from "./lib/appUpdate.js";
@@ -51,6 +51,9 @@ const StoreComingSoon = lazy(() => import("./pages/store/StoreComingSoon.jsx"));
 const UseCasePage = lazy(() => import("./pages/UseCasePage.jsx"));
 // Dev only: App Store screenshot compositions (never in the live build)
 const AppStoreShots = import.meta.env.DEV ? lazy(() => import("./pages/dev/AppStoreShots.jsx")) : null;
+// John Paul's portfolio: the whole site on jape.syncstock.io, and
+// /portfolio while developing
+const Portfolio = lazy(() => import("./pages/portfolio/Portfolio.jsx"));
 
 // "Skip to content": the first thing a keyboard user tabs to, straight
 // past the header to the page's main content
@@ -75,6 +78,8 @@ function SkipLink() {
 
 function App() {
   const subdomain = getSubdomain();
+  // jape.syncstock.io: John Paul's portfolio instead of the app
+  const portfolioHost = isPortfolioHost();
   const { pathname, hash } = useLocation();
   // A store's shopper site (locally: the dev store)
   const onStoreSite = !!subdomain || (import.meta.env.DEV && !!import.meta.env.VITE_DEV_STORE);
@@ -136,10 +141,15 @@ function App() {
   return (
     <>
     <SkipLink />
-    <Seo />
+    {!portfolioHost && <Seo />}
     {/* Pages load on demand; while one does, a page-colored screen (with
         the store's header on a store's site, so it never goes blank) */}
     <Suspense fallback={<div className="min-h-screen bg-bg">{onStoreSite && <StoreHeader />}</div>}>
+    {portfolioHost ? (
+      <Routes>
+        <Route path="/*" element={<Portfolio />} />
+      </Routes>
+    ) : (
     <Routes>
       {/* Opening the app in the Shopify admin starts at the channel page */}
       <Route
@@ -204,8 +214,10 @@ function App() {
           Shopify admin, the app's start page (Shopify can open admin paths
           the app doesn't have) */}
       {AppStoreShots && <Route path="/dev/app-store" element={<AppStoreShots />} />}
+      {import.meta.env.DEV && <Route path="/portfolio/*" element={<Portfolio base="/portfolio" />} />}
       <Route path="*" element={IN_SHOPIFY_ADMIN ? <Navigate to="/channel" replace /> : <NotFound />} />
     </Routes>
+    )}
     </Suspense>
     <Toaster />
     </>

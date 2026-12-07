@@ -1,7 +1,8 @@
 // Rules for a store's subdomain (<subdomain>.syncstock.io), shared by
 // onboarding and the platform admin's "Change subdomain"
 
-const RESERVED_SUBDOMAINS = ["www", "api", "app", "admin", "mail", "syncstock", "store"];
+// "jape": John Paul's portfolio (jape.syncstock.io, pages/portfolio in the client)
+const RESERVED_SUBDOMAINS = ["www", "api", "app", "admin", "mail", "syncstock", "store", "jape"];
 
 const isValidSubdomainFormat = (value) => {
   if (!value || value.length < 3 || value.length > 30) return false;
