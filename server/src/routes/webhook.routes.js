@@ -1,11 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const {
-  resolveStoreFromShopifyDomain,
-} = require("../middleware/tenant.middleware.js");
-const {
-  verifyShopifyWebhook,
   verifyShopifyHmac,
+  acknowledgeShopifyWebhook,
+  resolveWebhookStore,
 } = require("../middleware/shopify.middleware.js");
 const {
   handleProductCreate,
@@ -29,9 +27,10 @@ const { checkThemeSetup } = require("../services/themeSetup.service.js");
 // router.use below so it never runs for them.
 router.post("/compliance", verifyShopifyHmac, handleComplianceWebhook);
 
-// Order matters: resolve which store this webhook belongs to FIRST,
-// then verify the signature using THAT store's own webhook secret
-router.use(resolveStoreFromShopifyDomain, verifyShopifyWebhook);
+// Order matters: check the signature (no database; a forged webhook
+// still gets its 401), reply to Shopify, THEN find the store
+// (shopify.middleware.js)
+router.use(verifyShopifyHmac, acknowledgeShopifyWebhook, resolveWebhookStore);
 
 router.post("/products/create", handleProductCreate);
 router.post("/products/update", handleProductUpdate);
@@ -46,9 +45,8 @@ router.post("/refunds/create", handleRefundCreate);
 router.post("/app/uninstalled", handleAppUninstalled);
 router.post("/app_subscriptions/update", handleSubscriptionUpdate);
 // Another theme went live: is SyncStock's button on it
-// (themeSetup.service.js). Replies first; Shopify gives up after 5 seconds.
-router.post("/themes/publish", (req, res) => {
-  res.status(200).json({ received: true });
+// (themeSetup.service.js)
+router.post("/themes/publish", (req) => {
   checkThemeSetup(req.store).catch((err) =>
     console.error(`Theme check after publish failed for ${req.store.shopify_domain}:`, err.message),
   );

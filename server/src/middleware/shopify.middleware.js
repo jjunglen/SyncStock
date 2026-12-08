@@ -21,28 +21,50 @@ const verifyShopifyHmac = (req, res, next) => {
   }
 };
 
-// Store webhooks (products, orders, uninstall, billing): the store must be
-// resolved first (tenant middleware), and the webhook must come from the
-// app that store currently uses. A genuine webhook from the app it moved
-// away from is acknowledged and ignored — e.g. the old app's "uninstalled"
-// must never take a store that switched apps offline.
-const verifyShopifyWebhook = (req, res, next) => {
-  if (!req.store) {
-    return res.status(401).json({
-      success: false,
-      message: "Store not resolved before webhook verification",
-    });
-  }
-  return verifyShopifyHmac(req, res, () => {
-    const storeApp = req.store.shopify_app || "custom";
-    if (req.shopifyApp !== storeApp) {
-      console.log(
-        `Ignoring ${req.originalUrl.split("/").slice(-2).join("/")} from the ${req.shopifyApp} app for ${req.store.shopify_domain} (store uses the ${storeApp} app)`,
-      );
-      return res.status(200).json({ received: true, ignored: true });
-    }
-    next();
-  });
+// Store webhooks (products, orders, uninstall, billing), after the
+// signature check: reply to Shopify FIRST, then find the store.
+// Shopify gives up after 5 seconds and counts it as a failed delivery.
+// The signature check needs no database, but finding the store does, and
+// a merchant's bulk edit sends dozens of product webhooks at once whose
+// saves keep the database busy — webhooks waiting in line just to find
+// their store timed out. Every handler already replies 200 first, so
+// nothing is lost by replying here; a failure after replying is logged
+// and the nightly catalog sync repairs the inventory.
+const acknowledgeShopifyWebhook = (req, res, next) => {
+  res.status(200).json({ received: true });
+  // The handlers still reply out of habit; the reply has already gone
+  res.status = () => res;
+  res.json = () => res;
+  res.send = () => res;
+  res.sendStatus = () => res;
+  next();
 };
 
-module.exports = { verifyShopifyWebhook, verifyShopifyHmac };
+// Then the store it belongs to, which must use the app that sent it. A
+// webhook from the app a store moved away from is ignored — e.g. the old
+// app's "uninstalled" must never take a store that switched apps
+// offline. No store: its data was deleted (shop/redact, 48 hours after an
+// uninstall) or it never finished installing.
+const resolveWebhookStore = async (req, res, next) => {
+  const shopDomain = req.headers["x-shopify-shop-domain"];
+  const topic = req.headers["x-shopify-topic"] || req.path.slice(1);
+  if (!shopDomain) return;
+  let store;
+  try {
+    const { Store } = require("../models/index.js");
+    store = await Store.findOne({ where: { shopify_domain: shopDomain } });
+  } catch (error) {
+    console.error(`Webhook ${topic} for ${shopDomain}: store lookup failed:`, error.message);
+    return;
+  }
+  if (!store) return;
+  const storeApp = store.shopify_app || "custom";
+  if (req.shopifyApp !== storeApp) {
+    console.log(`Ignoring ${topic} from the ${req.shopifyApp} app for ${shopDomain} (store uses the ${storeApp} app)`);
+    return;
+  }
+  req.store = store;
+  next();
+};
+
+module.exports = { verifyShopifyHmac, acknowledgeShopifyWebhook, resolveWebhookStore };

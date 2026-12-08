@@ -25,6 +25,29 @@ const autoPublish = require("../services/autoPublish.service.js");
 // first queued them on the database until Shopify timed out and removed
 // the webhook. A failure after replying is logged; the nightly catalog
 // sync repairs the inventory.
+// Saves a product's variants (one row per size) in as few queries as
+// possible: one per set of columns, usually one for the whole product.
+// Saving them one at a time was a round trip per size (52 for a towel set
+// in every color), and a merchant's bulk edit sends dozens of these
+// webhooks at once. Undefined values are left out, as upsert did, and
+// rows that set different columns are saved apart so none overwrites
+// another's column with an empty value.
+const saveVariants = async (rows) => {
+  const groups = new Map();
+  for (const row of rows) {
+    const clean = Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined));
+    const key = Object.keys(clean).sort().join(",");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(clean);
+  }
+  for (const group of groups.values()) {
+    await Inventory.bulkCreate(group, {
+      conflictAttributes: ["store_id", "shopify_variant_id"],
+      updateOnDuplicate: Object.keys(group[0]).filter((key) => key !== "store_id" && key !== "shopify_variant_id"),
+    });
+  }
+};
+
 const handleProductCreate = async (req, res) => {
   res.status(200).json({ received: true });
   try {
@@ -35,10 +58,11 @@ const handleProductCreate = async (req, res) => {
     if (!category) return; // gift cards aren't listed
 
     const channel = isChannelStore(store);
+    const rows = [];
     for (const variant of variants) {
       const { size, condition, boxCondition, card } = readVariant(data, variant, category, otherSizeSettings(store).option_names);
 
-      await Inventory.upsert({
+      rows.push({
         store_id: store.id,
         shopify_product_id: String(data.id),
         shopify_variant_id: String(variant.id),
@@ -63,6 +87,7 @@ const handleProductCreate = async (req, res) => {
         last_synced_at: new Date(),
       });
     }
+    await saveVariants(rows);
 
     const isPublished = channel
       ? (await Inventory.count({ where: { store_id: store.id, shopify_product_id: String(data.id), published: true } })) > 0
@@ -171,6 +196,7 @@ const processProductUpdate = async (store, data, { listed = false } = {}) => {
 
     const restockVariants = [];
     const priceDropVariants = [];
+    const rows = [];
 
     for (const variant of variants) {
       const { size, condition, boxCondition, card } = readVariant(data, variant, category, otherSizeSettings(store).option_names);
@@ -204,7 +230,7 @@ const processProductUpdate = async (store, data, { listed = false } = {}) => {
         }
       }
 
-      await Inventory.upsert({
+      rows.push({
         store_id: store.id,
         shopify_product_id: String(data.id),
         shopify_variant_id: String(variant.id),
@@ -231,6 +257,7 @@ const processProductUpdate = async (store, data, { listed = false } = {}) => {
         last_synced_at: new Date(),
       });
     }
+    await saveVariants(rows);
 
     if (!isPublished || !hasImage || outcome === "unpublished") {
       console.log(

@@ -1,4 +1,3 @@
-const { verifyShopifyHmac } = require("./shopify.middleware.js");
 const { Op } = require("sequelize");
 const { Store, Account, User } = require("../models/index.js");
 const { verifyOnboardingToken } = require("../utils/jwt.js");
@@ -46,35 +45,6 @@ const resolveStoreFromSubdomain = async (req, res, next) => {
         message: "Store not found or not active",
         ...(moved && { moved_to: moved.subdomain }),
       });
-    }
-    req.store = store;
-    next();
-  } catch (error) {
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to resolve store" });
-  }
-};
-
-const resolveStoreFromShopifyDomain = async (req, res, next) => {
-  try {
-    const shopDomain = req.headers["x-shopify-shop-domain"];
-    if (!shopDomain) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Missing shop domain header" });
-    }
-    const store = await Store.findOne({
-      where: { shopify_domain: shopDomain },
-    });
-    // No store: its data was deleted (shop/redact, 48 hours after an
-    // uninstall) or it never finished installing. A genuine Shopify
-    // webhook is acknowledged and ignored — a 404 makes Shopify retry and
-    // log failures. A bad signature still gets its 401.
-    if (!store) {
-      return verifyShopifyHmac(req, res, () =>
-        res.status(200).json({ received: true, ignored: true }),
-      );
     }
     req.store = store;
     next();
@@ -310,7 +280,6 @@ const resolveStoreFromSubdomainOrAdmin = (req, res, next) => {
 module.exports = {
   resolveStoreFromSubdomainOrAdmin,
   resolveStoreFromSubdomain,
-  resolveStoreFromShopifyDomain,
   attachAccountIfPresent,
   resolveStoreForOnboarding,
   resolveOnboardingStore,
