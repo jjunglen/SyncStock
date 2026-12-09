@@ -26,17 +26,20 @@ const Inventory = sequelize.define(
       allowNull: false,
       defaultValue: "sneakers",
     },
+    // Free text is TEXT, not VARCHAR(255): stores outside sneakers have
+    // titles, links and variant names past 255 characters
+    // (scripts/migrateInventoryLongText.js)
     product_name: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT,
       allowNull: false,
     },
-    sku: { type: DataTypes.STRING, allowNull: true },
+    sku: { type: DataTypes.TEXT, allowNull: true },
     // For the Brand filter — worked out from the title and vendor by
     // utils/brand.js, since Shopify's vendor field is inconsistent
-    brand: { type: DataTypes.STRING, allowNull: true },
-    size: { type: DataTypes.STRING, allowNull: true },
-    condition: { type: DataTypes.STRING, allowNull: true },
-    box_status: { type: DataTypes.STRING, allowNull: true },
+    brand: { type: DataTypes.TEXT, allowNull: true },
+    size: { type: DataTypes.TEXT, allowNull: true },
+    condition: { type: DataTypes.TEXT, allowNull: true },
+    box_status: { type: DataTypes.TEXT, allowNull: true },
     attributes: {
       type: DataTypes.JSONB,
       allowNull: true,
@@ -45,8 +48,8 @@ const Inventory = sequelize.define(
     price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     compare_at_price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     available: { type: DataTypes.INTEGER, defaultValue: 0 },
-    shopify_url: { type: DataTypes.STRING, allowNull: true },
-    image_url: { type: DataTypes.STRING, allowNull: true },
+    shopify_url: { type: DataTypes.TEXT, allowNull: true },
+    image_url: { type: DataTypes.TEXT, allowNull: true },
     // Live on the Online Store (Shopify's published_at is set). Product
     // updates compare against it so alerts go out when a product goes
     // live, not on every edit. Null = not known yet (rows from before
