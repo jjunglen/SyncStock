@@ -132,9 +132,14 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
 
           <div className="md:grid md:grid-cols-2 md:gap-8 md:p-6">
             {/* Photos: square like the stores' photos (on phones capped so
-                the buttons stay in view); swipe, or arrows on hover */}
+                the buttons stay in view); swipe, or arrows on hover.
+                Phones: a white band with a true square in the middle, at
+                most 45% of the screen tall. (A square box with a
+                max-height isn't square on iPhone Safari: the photos came
+                out cropped at the sides.) */}
             <div>
-              <div className="relative aspect-square w-full max-h-[45vh] overflow-hidden bg-white md:max-h-none md:rounded-2xl md:border md:border-border">
+              <div className="bg-white md:bg-transparent">
+              <div className="relative mx-auto aspect-square w-full max-w-[45vh] overflow-hidden bg-white md:max-w-none md:rounded-2xl md:border md:border-border">
                 <CardPhotos
                   item={{ ...item, image_urls: images }}
                   imgClassName="p-2"
@@ -144,6 +149,7 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
                   index={imageIndex}
                   onIndexChange={setImageIndex}
                 />
+              </div>
               </div>
               {images.length > 1 && (
                 <div className="mt-3 hidden gap-2 overflow-x-auto md:flex">

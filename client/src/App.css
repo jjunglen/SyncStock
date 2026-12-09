@@ -281,6 +281,130 @@ html {
   color: #e9680c;
 }
 
+/* Liquid flow behind the shopper's product cards (ProductCard.jsx): soft
+   orange and purple blobs drifting slowly under the name, tags and price.
+   Kept light for iPhone Safari: each blob is a radial gradient (no blur
+   filter), only transform moves, and they move only while the card is
+   on screen (.on, set by ProductCard's observer). Each card starts at its
+   own point in the loop (--flow-delay) so the grid doesn't move in step. */
+.card-flow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.card-flow > span {
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  animation-delay: var(--flow-delay, 0s);
+}
+.card-flow > span:nth-child(1) {
+  top: 30%;
+  left: -35%;
+  background: radial-gradient(circle, rgb(233 104 12 / 0.45), transparent 65%);
+  animation-duration: 9s;
+}
+.card-flow > span:nth-child(2) {
+  top: 50%;
+  right: -40%;
+  background: radial-gradient(circle, rgb(124 58 237 / 0.4), transparent 65%);
+  animation-duration: 11s;
+}
+.card-flow > span:nth-child(3) {
+  bottom: -45%;
+  left: 10%;
+  background: radial-gradient(circle, rgb(253 186 114 / 0.25), transparent 65%);
+  animation-duration: 13s;
+}
+.card-flow.on > span {
+  animation-name: card-flow-a;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.card-flow.on > span:nth-child(2) {
+  animation-name: card-flow-b;
+}
+@keyframes card-flow-a {
+  to { transform: translate(35%, -20%) scale(1.25); }
+}
+@keyframes card-flow-b {
+  to { transform: translate(-30%, 15%) scale(0.85); }
+}
+/* "liquid": the same blobs, frozen (a paused animation, each card at its
+   own point via --flow-delay, so no two cards pool the same way; nothing
+   moves, so it costs nothing to draw), plus a glass edge and sheen */
+.card-flow.still > span {
+  animation-name: card-flow-a;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-play-state: paused;
+}
+.card-flow.still > span:nth-child(2) {
+  animation-name: card-flow-b;
+}
+.card-flow.still::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.1), transparent 35%, transparent 70%, rgb(255 255 255 / 0.04));
+}
+:root:not([data-theme="light"]) :has(> .relative > .card-flow.still) {
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+/* The product name over the flow (dark theme): pure white with a soft
+   shadow, so it stays crisp over the orange and purple */
+:root:not([data-theme="light"]) .card-flow ~ * .card-title,
+:root:not([data-theme="light"]) .card-glass ~ * .card-title {
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+/* Liquid glass (dark theme): the page gets one fixed orange and purple
+   glow, and each card turns see-through (a white wash, a bright top edge
+   and a light sheen) so the glow shows through. No backdrop-filter: the
+   glow is already soft, so blurring it looks the same, and 50+ blurred
+   cards is what would run iPhone Safari out of memory. */
+:root:not([data-theme="light"]) body:has(.card-glass)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(45vmax 45vmax at 12% 28%, rgb(233 104 12 / 0.3), transparent 70%),
+    radial-gradient(50vmax 50vmax at 88% 62%, rgb(124 58 237 / 0.28), transparent 70%),
+    radial-gradient(40vmax 40vmax at 50% 100%, rgb(253 186 114 / 0.14), transparent 70%);
+}
+/* (the dashboard's own page color would cover the glow) */
+:root:not([data-theme="light"]) .bg-bg:has(.card-glass) {
+  background: transparent;
+}
+:root:not([data-theme="light"]) :has(> .relative > .card-glass) {
+  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 30px rgb(0 0 0 / 0.4);
+}
+:root:not([data-theme="light"]) .card-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.12), transparent 35%, transparent 70%, rgb(255 255 255 / 0.04));
+}
+/* Light theme: the cards are white, so the color stays a faint wash */
+:root[data-theme="light"] .card-flow {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-flow.on > span { animation: none; }
+}
+
 /* The template's main button (Launch UI button "default"): white fading
    down to 70% in dark mode, orange brightening from 60% to full in light.
    Used by Button variant="primary", Add to cart (CartButton.jsx) and
@@ -304,6 +428,115 @@ html {
 :root[data-theme="light"] .btn-primary:hover,
 :root[data-theme="light"] .cart-cta:hover {
   background: linear-gradient(to bottom, rgb(233 104 12 / 0.7), rgb(233 104 12 / 0.9));
+}
+
+/* A card's Details button (ProductCard.jsx) lights up under the mouse:
+   white text and edge, a soft wash and glow (brand orange in light theme).
+   Mouse only (hover: hover), so a tap on an iPhone doesn't leave it lit. */
+.details-btn {
+  transition: color 150ms, border-color 150ms, background-color 150ms, box-shadow 150ms;
+}
+@media (hover: hover) {
+  .details-btn:hover {
+    color: #fff;
+    border-color: rgb(255 255 255 / 0.7);
+    background-color: rgb(255 255 255 / 0.1);
+    box-shadow: 0 0 12px rgb(255 255 255 / 0.25);
+  }
+  :root[data-theme="light"] .details-btn:hover {
+    color: #e9680c;
+    border-color: #e9680c;
+    background-color: rgb(233 104 12 / 0.08);
+    box-shadow: 0 0 12px rgb(233 104 12 / 0.3);
+  }
+}
+
+/* The card's Track bell (ProductCard.jsx) lights up the same way: white
+   with a glow, or its own orange glow once it's tracking */
+.bell-btn {
+  transition: color 150ms, border-color 150ms, background-color 150ms, box-shadow 150ms;
+}
+@media (hover: hover) {
+  .bell-btn:hover {
+    color: #fff;
+    border-color: rgb(255 255 255 / 0.5);
+    background-color: rgb(255 255 255 / 0.1);
+    box-shadow: 0 0 12px rgb(255 255 255 / 0.25);
+  }
+  .bell-btn[aria-pressed="true"]:hover {
+    color: #fdba72;
+    border-color: rgb(253 186 114 / 0.6);
+    background-color: rgb(253 186 114 / 0.1);
+    box-shadow: 0 0 12px rgb(253 186 114 / 0.35);
+  }
+  :root[data-theme="light"] .bell-btn:hover {
+    color: #e9680c;
+    border-color: #e9680c;
+    background-color: rgb(233 104 12 / 0.08);
+    box-shadow: 0 0 12px rgb(233 104 12 / 0.3);
+  }
+}
+
+/* "Want more info on this pair?" over a card's Details button when the
+   shopper sits idle (ProductCard.jsx, lib/detailsHint.js): a white bubble
+   (dark in light theme) above the button, its tail pointing down at the
+   info icon, right-aligned so it stays inside the card */
+.details-hint {
+  position: absolute;
+  right: -2px;
+  bottom: calc(100% + 10px);
+  z-index: 5;
+  width: max-content;
+  max-width: 10.5rem;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #fafafa;
+  color: #18181b;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  animation: appear 0.3s ease-out;
+}
+/* (2-across phone cards are ~150px wide: narrower, so it stays inside) */
+@media (max-width: 639px) {
+  .details-hint {
+    max-width: 8.5rem;
+    font-size: 12px;
+  }
+}
+.details-hint::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 13px;
+  border: 6px solid transparent;
+  border-top-color: #fafafa;
+}
+:root[data-theme="light"] .details-hint {
+  background: #18181b;
+  color: #fafafa;
+}
+:root[data-theme="light"] .details-hint::after {
+  border-top-color: #18181b;
+}
+
+/* Buy now on the shopper's product cards (ProductCard.jsx): solid brand
+   orange in both themes, so it reads apart from the white Add to cart */
+.buy-now-cta {
+  color: #fafafa;
+  background: linear-gradient(to bottom, #f07a24, #e9680c);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  transition: filter 150ms;
+}
+/* Under the mouse it lights up: brighter, with an orange glow */
+@media (hover: hover) {
+  .buy-now-cta:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 0 18px rgb(233 104 12 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  }
 }
 
 /* The cart once something's in it (store header, shopper navbar; dull

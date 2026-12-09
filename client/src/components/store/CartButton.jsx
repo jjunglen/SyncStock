@@ -13,6 +13,8 @@ import { showToast } from "../../lib/toast.js";
 //                     iconOnlyOnPhones: just the icon on phone-width
 //                     screens (2-across cards, where the words don't fit);
 //                     compact: smaller text (4-across cards)
+//   variant "square": just the bag, in a square, beside a card's Buy now
+//                     (ProductCard.jsx); compact: a little smaller
 //   variant "button": a full-width button (Your alerts, when the alert's
 //                     item is in stock)
 // Its taps stay on the button, so they never open the product too.
@@ -46,6 +48,24 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
   };
 
   const label = inCart ? `${item.product_name} is in your cart` : `Add ${item.product_name} to your cart`;
+
+  // A square bag button beside a card's Buy now (ProductCard.jsx); a
+  // check in a brand outline once it's in the cart
+  if (variant === "square") {
+    return (
+      <button
+        type="button"
+        onClick={add}
+        aria-label={label}
+        title={inCart ? "In your cart" : "Add to cart"}
+        className={`inline-flex shrink-0 items-center justify-center transition rounded-[calc(1.4rem-12px)] ${compact ? "size-8" : "size-9"} ${
+          inCart ? "text-live ring-1 ring-live/50 ring-inset" : "cart-cta"
+        }`}
+      >
+        {inCart ? <LuCheck size={16} aria-hidden="true" /> : <LuShoppingBag size={16} aria-hidden="true" />}
+      </button>
+    );
+  }
 
   if (variant === "button") {
     return (

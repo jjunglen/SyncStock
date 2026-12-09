@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
-import { LuInfo, LuX, LuArrowRight } from "react-icons/lu";
+import { useEffect, useRef, useState } from "react";
+import { LuInfo, LuX, LuArrowRight, LuExternalLink } from "react-icons/lu";
 import { useLayout } from "../ui/AnimatedToggleLayout.jsx";
 import TrackButton from "../store/TrackButton.jsx";
 import CartButton from "../store/CartButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
 import CardFace from "./CardFace.jsx";
+import { useDetailsHint, dismissDetailsHint } from "../../lib/detailsHint.js";
 
 // Clicks on the card open the product; these stay inside the card
 const keepInCard = (e) => e.stopPropagation();
@@ -12,22 +13,39 @@ const keepInCard = (e) => e.stopPropagation();
 const iconButton =
   "inline-flex size-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-text/5 hover:text-text";
 
-// "Details" (an info icon in the price row) — only when the product has a
-// Shopify description; opens the panel below
-function DetailsButton({ open, onToggle }) {
+// "Details" (an info icon and the word, in a soft outline, in the price
+// row) — only when the product has a Shopify description; opens the panel
+// below. Its width is set inline: the 2-across phone row squares its
+// buttons to 28px (CardFace COMPACT_ACTIONS), which would cut the word. If the shopper sits idle on
+// the page, one card's button gets a bubble over it, "Want more info on
+// this pair?" (lib/detailsHint.js picks the card, once per visit). The
+// bubble is part of the button, so tapping it opens Details too.
+// tight: 2-across cards, where phone-width rows have no room to spare
+// (so no gap there before the button)
+function DetailsButton({ item, open, onToggle, tight }) {
+  const hinting = useDetailsHint(item.id) && !open;
   return (
     <button
       type="button"
+      data-details-hint={item.id}
       onClick={(e) => {
         keepInCard(e);
+        dismissDetailsHint();
         onToggle();
       }}
       aria-expanded={open}
-      aria-label="Details"
-      title="Details"
-      className={iconButton}
+      style={{ width: "auto" }}
+      className={`relative mr-2 inline-flex h-8 ${tight ? "sm:ml-2" : "ml-2"} items-center gap-1 rounded-lg border border-text/20 px-2 text-xs font-medium whitespace-nowrap details-btn max-sm:mr-1 max-sm:h-7 max-sm:px-[5px] ${
+        hinting || open ? "text-text" : "text-text-muted"
+      }`}
     >
-      <LuInfo size={16} aria-hidden="true" />
+      <LuInfo size={14} aria-hidden="true" className="max-sm:hidden" />
+      Details
+      {hinting && (
+        <span data-details-hint-bubble role="status" className="details-hint">
+          Want more info on this {item.category === "sneakers" ? "pair" : "item"}?
+        </span>
+      )}
     </button>
   );
 }
@@ -83,6 +101,62 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
   );
 }
 
+// Buy now (in stock only): straight to the store's checkout for this pair
+// in a new tab, through the same tracked link as the product view's Buy
+// now (/api/redirect), so the tap shows in the merchant's activity and a
+// sale gets credited. Its tap stays on the button (doesn't open the
+// product). Brand orange (App.css .buy-now-cta), with Add to cart as a
+// white square bag button beside it. Both sit 12px in from the card's
+// edges, so their corners are the card's (1.4rem) less 12px: the curves
+// run parallel to the card's bottom corners (as the photo's do up top).
+function BuyNowButton({ item, compact }) {
+  const buy = (e) => {
+    keepInCard(e);
+    const params = new URLSearchParams({ inventory_id: item.id });
+    window.open(`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/redirect?${params}`, "_blank");
+  };
+  return (
+    <button
+      type="button"
+      onClick={buy}
+      aria-label={`Buy ${item.product_name} now`}
+      className={`buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[calc(1.4rem-12px)] ${compact ? "h-8 text-xs" : "h-9 text-sm"}`}
+    >
+      Buy now <LuExternalLink size={compact ? 13 : 15} aria-hidden="true" />
+    </button>
+  );
+}
+
+// The card's background:
+//   "liquid": the orange and purple pooled inside each card, still, with a
+//             glass edge and sheen (App.css .card-flow.still); the page
+//             stays plain
+//   "flow":   the same colors drifting slowly (.card-flow)
+//   "glass":  see-through cards over a glow on the page (.card-glass)
+const CARD_BACKGROUND = "liquid";
+
+// The liquid flow behind the card (App.css .card-flow): its blobs move
+// only while the card is on screen, so a long grid stays light on iPhones
+function CardFlow({ id, still = false }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (still || !el || typeof IntersectionObserver === "undefined") return;
+    const watch = new IntersectionObserver(([entry]) => el.classList.toggle("on", entry.isIntersecting));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [still]);
+  // Each card starts somewhere different in the loop
+  const seed = [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  return (
+    <div ref={ref} className={`card-flow${still ? " still" : ""}`} style={{ "--flow-delay": `-${seed % 13}s` }} aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
 // onOpen: opens the product (the dashboard's product view); the details
 // panel's "See condition" uses it
 // signedIn: adds the Track bell to the price row; in-stock items also get
@@ -112,12 +186,11 @@ export default function ProductCard({ item, onOpen, signedIn }) {
 
   const actions = (
     <>
-      {/* Add to cart right from the card (in stock only), first and in
-          the template's main button so it stands out; then Track */}
-      {item.available > 0 && <CartButton item={item} iconOnlyOnPhones={size === "md"} compact={size === "sm"} />}
-      {signedIn && item.shopify_product_id && <TrackButton item={item} signedIn variant="row" />}
+      {/* The price row keeps just the quiet icons (Track, Details); buying
+          (Buy now, Add to cart) has the line below to itself */}
+      {signedIn && item.shopify_product_id && <TrackButton item={item} signedIn variant="row" className="bell-btn" />}
       {hasDetails ? (
-        <DetailsButton open={detailsOpen} onToggle={toggleDetails} />
+        <DetailsButton item={item} open={detailsOpen} onToggle={toggleDetails} tight={size === "md"} />
       ) : (
         // The card itself opens the product; the arrow just says so
         <span className={iconButton} aria-hidden="true">
@@ -131,12 +204,25 @@ export default function ProductCard({ item, onOpen, signedIn }) {
     // Fills the card's full height (a grid row is as tall as its tallest
     // card): the hidden details panel sits just below this box, so a
     // shorter box would let it peek out at the bottom
-    <div ref={cardRef} className="relative h-full">
+    <div ref={cardRef} className="relative isolate h-full">
+      {CARD_BACKGROUND === "glass" ? (
+        <div className="card-glass" aria-hidden="true" />
+      ) : (
+        <CardFlow id={item.id} still={CARD_BACKGROUND === "liquid"} />
+      )}
       <CardFace
         item={item}
         size={size}
         photo={<CardPhotos item={item} imgClassName="p-2" large={size === "lg"} />}
         actions={actions}
+        footer={
+          item.available > 0 && (
+            <div className="flex items-center gap-1.5">
+              <BuyNowButton item={item} compact={size === "sm"} />
+              <CartButton item={item} variant="square" compact={size === "sm"} />
+            </div>
+          )
+        }
       />
       {hasDetails && <DetailsPanel item={item} open={detailsOpen} onClose={() => setDetailsOpen(false)} onOpen={onOpen} />}
     </div>

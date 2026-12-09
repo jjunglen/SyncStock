@@ -22,7 +22,8 @@ import { DealChip } from "./DealChip.jsx";
 // the home page strip). photo: what fills the photo box. actions: buttons
 // for the right of the price row (they keep their taps to themselves).
 // nameTo: makes the name a link (the public tiles link it to the
-// product's own page, for shoppers and search engines).
+// product's own page, for shoppers and search engines). footer: a line
+// under the price row, edge to edge (the shopper cards' Buy now).
 
 const SIZE_PILL = {
   lg: "px-3 py-1 text-sm",
@@ -103,7 +104,7 @@ const NEW_CONDITIONS = ["brand_new", "sealed", "graded"];
 
 const money = (n) => `$${Math.round(Number(n))}`;
 
-export default function CardFace({ item, size = "md", photo, actions, nameTo }) {
+export default function CardFace({ item, size = "md", photo, actions, nameTo, footer }) {
   const condition = itemConditionLabel(item);
   const price = Number(item.price);
   const market = item.deal?.market;
@@ -130,11 +131,11 @@ export default function CardFace({ item, size = "md", photo, actions, nameTo }) 
       </div>
 
       {nameTo ? (
-        <Link to={nameTo} className={`min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
+        <Link to={nameTo} className={`card-title min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
           {item.product_name}
         </Link>
       ) : (
-        <p className={`min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
+        <p className={`card-title min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
           {item.product_name}
         </p>
       )}
@@ -160,14 +161,16 @@ export default function CardFace({ item, size = "md", photo, actions, nameTo }) 
 
       {/* Price on the left, the card's buttons on the right; on a card too
           narrow for both (4 across), the buttons drop to a line of their
-          own, still on the right */}
+          own, still on the right. The price is set without extra line
+          height (leading-none), so it centers on the buttons. */}
       <div className="mx-1 mb-1 mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-border pt-3">
-        <span className="flex min-w-min flex-1 basis-0 flex-wrap items-baseline gap-x-1.5">
-          <span className={`font-bold tracking-tight text-text ${size === "md" && money(price).length >= 5 ? PRICE_LONG_MD : PRICE[size]}`}>{money(price)}</span>
-          {market > price && <span className="text-sm text-text-muted line-through">{money(market)}</span>}
+        <span className="flex min-w-min flex-1 basis-0 flex-wrap items-baseline gap-x-1.5 leading-none">
+          <span className={`font-bold leading-none tracking-tight text-text ${size === "md" && money(price).length >= 5 ? PRICE_LONG_MD : PRICE[size]}`}>{money(price)}</span>
+          {market > price && <span className="text-sm leading-none text-text-muted line-through">{money(market)}</span>}
         </span>
         {actions && <span className={`-mr-2 ml-auto flex shrink-0 items-center ${size === "md" ? COMPACT_ACTIONS : ""} ${size === "sm" ? FULL_ROW_ACTIONS : ""}`}>{actions}</span>}
       </div>
+      {footer && <div className="mx-1 mb-1">{footer}</div>}
     </div>
   );
 }
