@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { LuCheck, LuShoppingBag } from "react-icons/lu";
-import { useCart, addToCart, MAX_CART_ITEMS } from "../../lib/cart.js";
+import { useCart, addToCart, removeFromCart, MAX_CART_ITEMS } from "../../lib/cart.js";
 import { showToast } from "../../lib/toast.js";
 
 // Add to cart from a card, without opening the product: the shopper's
@@ -35,8 +35,19 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
   const add = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    // Tapped again once it's in: offer to take it back out (a button in
+    // the toast, so a stray second tap never removes it on its own)
     if (inCart) {
-      showToast({ message: "It's already in your cart", link: viewCartLink(location) });
+      showToast({
+        message: "It's in your cart. Remove it?",
+        action: {
+          label: "Remove",
+          onClick: () => {
+            removeFromCart(item.id);
+            showToast({ message: "Removed from your cart" });
+          },
+        },
+      });
       return;
     }
     if (full) {
@@ -57,7 +68,7 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
         type="button"
         onClick={add}
         aria-label={label}
-        title={inCart ? "In your cart" : "Add to cart"}
+        title={inCart ? "In your cart (tap to remove)" : "Add to cart"}
         className={`inline-flex shrink-0 items-center justify-center transition rounded-[calc(1.4rem-12px)] ${compact ? "size-8" : "size-9"} ${
           inCart ? "text-live ring-1 ring-live/50 ring-inset" : "cart-cta"
         }`}
@@ -88,7 +99,7 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
       type="button"
       onClick={add}
       aria-label={label}
-      title={inCart ? "In your cart" : "Add to cart"}
+      title={inCart ? "In your cart (tap to remove)" : "Add to cart"}
       className={`mr-1.5 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-bold transition ${compact ? "h-8 rounded-lg px-2.5 text-xs" : "h-9 rounded-xl px-3.5 text-sm"} ${
         iconOnlyOnPhones ? "max-sm:w-7 max-sm:px-0" : ""
       } ${inCart ? "text-live ring-1 ring-live/50 ring-inset" : "cart-cta"}`}

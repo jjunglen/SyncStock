@@ -35,6 +35,18 @@ export default function Toaster() {
             <LuCheck size={18} className="shrink-0 text-live" aria-hidden="true" />
           )}
           <span className="min-w-0">{toast.message}</span>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                setToast(null);
+                toast.action.onClick();
+              }}
+              className="shrink-0 rounded-lg border border-text/25 px-2.5 py-1 font-medium hover:bg-text/5"
+            >
+              {toast.action.label}
+            </button>
+          )}
           {toast.link && (
             <Link to={toast.link.to} onClick={() => setToast(null)} className="shrink-0 font-medium underline">
               {toast.link.label}
