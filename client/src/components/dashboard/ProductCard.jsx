@@ -119,7 +119,8 @@ function BuyNowButton({ item, compact }) {
     <button
       type="button"
       onClick={buy}
-      aria-label={`Buy ${item.product_name} now`}
+      aria-label={`Buy ${item.product_name} now (opens the store's checkout in a new tab)`}
+      title="Buy now: opens the store's checkout in a new tab"
       className={`buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[calc(1.4rem-12px)] ${compact ? "h-8 text-xs" : "h-9 text-sm"}`}
     >
       Buy now <LuExternalLink size={compact ? 13 : 15} aria-hidden="true" />
@@ -132,8 +133,9 @@ function BuyNowButton({ item, compact }) {
 //             glass edge and sheen (App.css .card-flow.still); the page
 //             stays plain
 //   "flow":   the same colors drifting slowly (.card-flow)
-//   "glass":  see-through cards over a glow on the page (.card-glass)
-const CARD_BACKGROUND = "liquid";
+//   "glass":  the card as frosted glass (a light wash, bright top edge,
+//             diagonal sheen, drop shadow) on the plain page (.card-glass)
+const CARD_BACKGROUND = "glass";
 
 // The liquid flow behind the card (App.css .card-flow): its blobs move
 // only while the card is on screen, so a long grid stays light on iPhones
