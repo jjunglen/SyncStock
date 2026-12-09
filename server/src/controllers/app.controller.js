@@ -7,7 +7,7 @@ const {
   signAppHandoffToken,
   verifyAppHandoffToken,
 } = require("../utils/jwt.js");
-const { issuedBeforeCutoff, setSessionCookie } = require("../utils/session.js");
+const { issuedBeforeCutoff, startSession } = require("../utils/session.js");
 const { verifyAppleIdentityToken } = require("../utils/appleSignIn.js");
 const { enabledCategories, logoUrl } = require("../utils/storeSettings.js");
 const { storeBaseUrl, safeRedirectPath } = require("../utils/storeUrl.js");
@@ -303,7 +303,7 @@ const enterStore = async (req, res) => {
     if (!account || issuedBeforeCutoff(link, account) || !membership) {
       return res.redirect(destination);
     }
-    setSessionCookie(res, signToken(account));
+    await startSession(res, account, { req, storeId: store.id });
     return res.redirect(destination);
   } catch (error) {
     console.error("App enter error:", error.message);

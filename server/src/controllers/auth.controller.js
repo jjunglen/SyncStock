@@ -3,7 +3,6 @@ const { literal } = require("sequelize");
 const { Account, User, Store, AlertEmail, AlertClick, Inventory } = require("../models/index.js");
 const { isBot } = require("../utils/visitor.js");
 const {
-    signToken,
     signEmailVerifyToken,
     verifyEmailVerifyToken,
     verifyEmailLoginToken,
@@ -46,9 +45,8 @@ const isMerchantOf = (membership, store) =>
     !!membership && !!store && membership.role === "admin" && store.onboarding_step !== "complete";
 
 const {
-  setSessionCookie,
   startSession,
-  clearSessionCookies,
+  endSession,
   findSessionAccount,
   issuedBeforeCutoff,
   shopifyStore,
@@ -143,8 +141,7 @@ const signup = async (req, res) => {
             });
         }
 
-        const token = signToken(account);
-        setSessionCookie(res, token);
+        await startSession(res, account, { req, storeId: req.store?.id });
 
         return res.status(200).json({ success: true, data: { id: account.id, email: account.email, full_name: account.full_name}});
 
@@ -178,8 +175,9 @@ const login = async (req, res) => {
           await ensureMembership(account, req.store, signupSource(req));
         }
 
-        // "Remember me" (on unless unticked)
-        startSession(res, account, { remember: req.body.remember !== false });
+        // "Remember me" (on unless unticked). Good at this store only (and
+        // any the account owns): session.js
+        await startSession(res, account, { remember: req.body.remember !== false, req, storeId: req.store?.id });
 
         return res.status(200).json({ success: true, data: { id: account.id, email: account.email, full_name: account.full_name } });
 
@@ -215,7 +213,7 @@ const merchantLogin = async (req, res) => {
         // SyncStock's own admin login (owns no store) — goes to /platform
         const remember = req.body.remember !== false; // "Remember me"
         if (!adminMembership && isPlatformAdmin(account)) {
-            startSession(res, account, { remember });
+            await startSession(res, account, { remember, req });
             return res.status(200).json({
                 success: true,
                 data: { id: account.id, email: account.email, full_name: account.full_name, platform_admin: true },
@@ -229,7 +227,8 @@ const merchantLogin = async (req, res) => {
         }
         if (needsVerification(account)) return res.status(403).json(NOT_VERIFIED);
 
-        startSession(res, account, { remember });
+        // Good at the stores this merchant owns (session.js)
+        await startSession(res, account, { remember, req });
 
         return res.status(200).json({
             success: true,
@@ -312,7 +311,7 @@ const emailLinkLogin = async (req, res) => {
     const destination = `${storeBaseUrl(store)}${path}`;
 
     // Already logged in as this shopper here — keep that (fuller) login
-    const { account: current } = await findSessionAccount(req, Account);
+    const { account: current } = await findSessionAccount(req, Account, { storeId: store.id });
     if (current?.id === link.id) return res.redirect(destination);
 
     const found = await Account.findByPk(link.id);
@@ -330,7 +329,7 @@ const emailLinkLogin = async (req, res) => {
     if (!membership || ownsAStore) return res.redirect(destination);
 
     if (!account.email_verified) await account.update({ email_verified: true });
-    setSessionCookie(res, signToken(account, { via: "email-link" }));
+    await startSession(res, account, { via: "email-link", req, storeId: store.id });
     return res.redirect(destination);
   } catch (error) {
     console.error("Email link login error:", error.message);
@@ -351,7 +350,7 @@ const verifyEmail = async (req, res) => {
 
     try {
         if (!account.email_verified) await account.update({ email_verified: true });
-        setSessionCookie(res, signToken(account));
+        await startSession(res, account, { req, storeId: store?.id || null });
 
         // The store's owner while setup is unfinished goes back to setup,
         // whichever link they got — never to the shopper size picker
@@ -407,7 +406,7 @@ const logoutEverywhere = async (req, res) => {
   try {
     await req.account.update({ sessions_valid_after: new Date() });
     // This device gets a fresh login, issued at the cutoff so it still counts
-    setSessionCookie(res, signToken(req.account));
+    await startSession(res, req.account, { req });
     return res.status(200).json({ success: true, message: "Logged out of all other devices" });
   } catch (error) {
     console.error("Logout everywhere error:", error.message);
@@ -415,8 +414,10 @@ const logoutEverywhere = async (req, res) => {
   }
 };
 
+// Logs out of this store only (session.js endSession); on the main site,
+// out of everything in this browser
 const logout = async (req, res) => {
-    clearSessionCookies(res);
+    await endSession(req, res);
 
     return res.status(200).json({ success: true, message: "Successfully logged out"});
 

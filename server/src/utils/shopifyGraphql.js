@@ -24,7 +24,18 @@ const isThrottled = (body) =>
 // Runs a query and returns its data. Shopify can answer with data AND
 // errors (e.g. a field the app isn't allowed to read comes back null);
 // with allowPartial those errors are logged and the data is still used.
+// Never from a local server: calling Shopify's API from a developer's PC
+// set off a Shopify security alert (and the app only accepts requests
+// from the production server's addresses). Locally these fail fast, and
+// callers handle that like any Shopify outage. Set ALLOW_LOCAL_SHOPIFY=true
+// to test against a development store on purpose.
+const shopifyAllowed = () =>
+  process.env.NODE_ENV === "production" || process.env.ALLOW_LOCAL_SHOPIFY === "true";
+
 const shopifyGraphql = async (store, query, variables = {}, { allowPartial = false } = {}) => {
+  if (!shopifyAllowed()) {
+    throw new Error("Shopify calls are off on a local server (set ALLOW_LOCAL_SHOPIFY=true to allow)");
+  }
   const token = await getAccessToken(store);
   for (let attempt = 0; ; attempt++) {
     const resp = await fetch(`https://${store.shopify_domain}/admin/api/${API_VERSION}/graphql.json`, {

@@ -76,7 +76,7 @@ const googleCallback = async (req, res) => {
         
         await ensureMembership(account, store, signupSource(req));
 
-        startSession(res, account, { remember });
+        await startSession(res, account, { remember, req, storeId: store.id });
 
         // New customers pick their sizes first, then continue on to
         // wherever they were headed

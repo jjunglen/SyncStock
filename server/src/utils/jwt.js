@@ -13,10 +13,18 @@ const SHORT_SESSION_HOURS = 12;
 // marks a login from a link in an alert email — those can browse and set
 // alerts, but changing the email, phone or deleting the account needs a
 // normal login (requireFullLogin). `remember: false` marks a login with
-// "Remember me" unticked.
-const signToken = (account, { via, remember = true } = {}) =>
+// "Remember me" unticked. `stores` lists the stores (ids) this login was
+// made at — a store's site only accepts a login made there, even though
+// the cookie is shared across *.syncstock.io (session.js).
+const signToken = (account, { via, remember = true, stores } = {}) =>
   jwt.sign(
-    { id: account.id, email: account.email, ...(via && { via }), ...(!remember && { remember: false }) },
+    {
+      id: account.id,
+      email: account.email,
+      ...(via && { via }),
+      ...(!remember && { remember: false }),
+      ...(Array.isArray(stores) && { stores }),
+    },
     process.env.JWT_SECRET,
     { expiresIn: remember ? `${SESSION_DAYS}d` : `${SHORT_SESSION_HOURS}h` },
   );
