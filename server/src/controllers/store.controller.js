@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { sendStoreEventEmail } = require("../services/email.service.js");
 const { Op } = require("sequelize");
 const { Store, Inventory, User, Account } = require("../models/index.js");
 const { enabledCategories, otherCategoryName, logoUrl, smsAvailable } = require("../utils/storeSettings.js");
@@ -386,6 +387,9 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
   const shopData = { name: shopInfo.name, domain: shopInfo.primaryDomain?.host || shop };
 
   let store = await Store.findOne({ where: { shopify_domain: shop } });
+  // For the team's heads-up email (sendStoreEventEmail): a new store, or
+  // one coming back after an uninstall
+  const event = !store ? "installed" : store.uninstalled_at ? "reinstalled" : null;
 
   if (!store) {
     const subdomain = await generateSubdomain(shopData.name);
@@ -416,6 +420,8 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
       });
     }
   }
+
+  if (event) sendStoreEventEmail(event, store);
 
   await registerShopifyWebhooks(store);
   await activateWebPixel(store, access_token, shop);

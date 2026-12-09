@@ -402,9 +402,39 @@ const sendOpsEmail = async ({ subject, text }) => {
   if (error) throw new Error(error.message || "Ops email failed");
 };
 
+// A store installed, reinstalled or uninstalled SyncStock: a heads-up to
+// the team (OPS_EMAIL), so a new merchant is never missed. Shopify itself
+// doesn't email per install. Never fails the install or webhook.
+//   event — "installed" | "reinstalled" | "uninstalled"
+const sendStoreEventEmail = async (event, store) => {
+  const titles = { installed: "New store installed SyncStock", reinstalled: "Store reinstalled SyncStock", uninstalled: "Store uninstalled SyncStock" };
+  const site = process.env.FRONTEND_URL || "https://syncstock.io";
+  const text = [
+    `${titles[event] || event}: ${store.name}`,
+    "",
+    `Shopify store: ${store.shopify_domain}`,
+    store.storefront_url && `Storefront: ${store.storefront_url}`,
+    `SyncStock page: https://${store.subdomain}.syncstock.io`,
+    `Status: ${store.status}${store.onboarding_step && store.onboarding_step !== "complete" ? ` (setup step: ${store.onboarding_step})` : ""}`,
+    `App: ${store.shopify_app || "custom"}`,
+    `When: ${new Date().toUTCString()}`,
+    "",
+    event === "uninstalled"
+      ? "Their data stays for 48 hours (until Shopify's shop/redact), so a reinstall picks up where they were."
+      : "A good moment to reach out and offer a walkthrough.",
+    `Platform admin: ${site}/platform`,
+  ].filter((line) => line !== false && line != null).join("\n");
+  try {
+    await sendOpsEmail({ subject: `${titles[event] || event}: ${store.name}`, text });
+  } catch (error) {
+    console.error(`Store ${event} email failed for ${store.shopify_domain}:`, error.message);
+  }
+};
+
 module.exports = {
   sendStoreEmail,
   sendOpsEmail,
+  sendStoreEventEmail,
   sendVerificationEmail,
   sendAlertEmail,
   sendPriceDropEmail,
