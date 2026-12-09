@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { itemConditionLabel } from "../../lib/alertOptions.js";
 import { DealChip } from "./DealChip.jsx";
+import { shortName } from "../../lib/shortName.js";
 
 // The face of every product card (signed-in cards: ProductCard.jsx; the
 // public tiles: store/ProductTile.jsx), so they always match:
@@ -109,6 +110,10 @@ export default function CardFace({ item, size = "md", photo, actions, nameTo, fo
   const price = Number(item.price);
   const market = item.deal?.market;
   const tagRow = useFitTags();
+  // Long keyword-stuffed names end at their first natural break on the
+  // card (lib/shortName.js); the full name is the tooltip
+  const name = shortName(item.product_name);
+  const fullTitle = name !== item.product_name ? item.product_name : undefined;
 
   return (
     <div className="flex h-full flex-col gap-3 p-2">
@@ -131,12 +136,12 @@ export default function CardFace({ item, size = "md", photo, actions, nameTo, fo
       </div>
 
       {nameTo ? (
-        <Link to={nameTo} className={`card-title min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
-          {item.product_name}
+        <Link to={nameTo} title={fullTitle} className={`card-title min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
+          {name}
         </Link>
       ) : (
-        <p className={`card-title min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
-          {item.product_name}
+        <p title={fullTitle} className={`card-title min-h-[2.5em] px-1 text-center leading-tight font-medium text-text text-balance ${NAME[size]}`}>
+          {name}
         </p>
       )}
 

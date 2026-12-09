@@ -20,42 +20,43 @@ const {
   suggestSearch,
   getComingSoon,
 } = require("../controllers/inventory.controller.js");
+const { attachCategoryFold } = require("../services/categoryFold.service.js");
 const { recordProductClick } = require("../services/productClick.service.js");
 
-router.get("/", publicLimiter, resolveStoreFromSubdomain, getInventory);
+router.get("/", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, getInventory);
 // Browsing is public (the store's /browse and /p/ pages, open to search
 // engines too); alerts, sizes and anything personal need an account
-router.get("/search", publicLimiter, resolveStoreFromSubdomain, searchInventory);
+router.get("/search", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, searchInventory);
 // Suggestions under the search box while typing
-router.get("/suggest", suggestLimiter, resolveStoreFromSubdomain, suggestSearch);
+router.get("/suggest", suggestLimiter, resolveStoreFromSubdomain, attachCategoryFold, suggestSearch);
 // The store's Coming soon page (when the merchant turned it on)
-router.get("/coming-soon", publicLimiter, resolveStoreFromSubdomain, getComingSoon);
+router.get("/coming-soon", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, getComingSoon);
 // A product's public page (/p/<id>-<name>)
-router.get("/product/:productId", publicLimiter, resolveStoreFromSubdomain, getPublicProduct);
+router.get("/product/:productId", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, getPublicProduct);
 // "Track a new item": the store's own products, sold-out ones included
 router.get(
   "/trackable",
   publicLimiter,
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   authenticateAccount,
   getTrackableProducts,
 );
 router.get(
   "/my-sizes",
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   authenticateAccount,
   getInventoryInMySizes,
 );
 router.get(
   "/categories",
   publicLimiter,
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   getCategories,
 );
 // The same, signed in: adds each category's count in the shopper's sizes
 router.get(
   "/categories/mine",
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   authenticateAccount,
   getCategories,
 );
@@ -63,25 +64,25 @@ router.get(
 router.get(
   "/brands",
   publicLimiter,
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   attachAccountIfPresent,
   getBrands,
 );
-router.get("/:id/sizes", publicLimiter, resolveStoreFromSubdomain, getProductSizes);
+router.get("/:id/sizes", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, getProductSizes);
 // A shopper opened a product, for the platform admin's "Most clicked"
-router.post("/clicks", publicLimiter, resolveStoreFromSubdomain, attachAccountIfPresent, recordProductClick);
+router.post("/clicks", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, attachAccountIfPresent, recordProductClick);
 // "3 people viewed this" (product pop-out)
 router.post(
   "/:id/view",
   publicLimiter,
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   authenticateAccount,
   recordProductView,
 );
 router.get(
   "/:id",
   publicLimiter,
-  resolveStoreFromSubdomain,
+  resolveStoreFromSubdomain, attachCategoryFold,
   authenticateAccount,
   getInventoryItem,
 );

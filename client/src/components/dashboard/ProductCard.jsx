@@ -6,6 +6,7 @@ import CartButton from "../store/CartButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
 import CardFace from "./CardFace.jsx";
 import { useDetailsHint, dismissDetailsHint } from "../../lib/detailsHint.js";
+import { API_URL } from "../../lib/api.js";
 
 // Clicks on the card open the product; these stay inside the card
 const keepInCard = (e) => e.stopPropagation();
@@ -113,7 +114,7 @@ function BuyNowButton({ item, compact }) {
   const buy = (e) => {
     keepInCard(e);
     const params = new URLSearchParams({ inventory_id: item.id });
-    window.open(`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/redirect?${params}`, "_blank");
+    window.open(`${API_URL}/redirect?${params}`, "_blank");
   };
   return (
     <button

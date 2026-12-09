@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useState } from "react";
-import { LuCheck } from "react-icons/lu";
+import { LuCheck, LuSearch } from "react-icons/lu";
 import api from "../../lib/api.js";
 import { CATEGORY_META, SIZES_BY_CATEGORY, categoryLabel } from "../../lib/categories.js";
 
@@ -17,6 +17,53 @@ const transitionProps = {
 // sizes if the store's categories can't be loaded.
 //   categories — show just these categories (skips the lookup)
 //   sizes      — show just this list of sizes, no groups
+// A long size list (over 30, so sneakers' 26 stay as they are; a home store's "other" chart can have 100+: "Queen",
+// "Bath Towel (Pack of 4)", "36\"W x 2.75\"H"…): a search box, and until
+// they search or tap "Show all", just the picked sizes plus the first few
+const LONG_LIST = 30;
+const SHORT_COUNT = 12;
+
+function SearchableSizes({ sizes, selected, render }) {
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  if (sizes.length <= LONG_LIST) return render(sizes);
+
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? sizes.filter((size) => size.toLowerCase().includes(q))
+    : showAll
+      ? sizes
+      : [...new Set([...sizes.filter((size) => selected.includes(size)), ...sizes.slice(0, SHORT_COUNT)])];
+  const hidden = sizes.length - shown.length;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="relative block">
+        <span className="sr-only">Search sizes</span>
+        <LuSearch size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={`Search ${sizes.length} sizes (Queen, 32oz…)`}
+          className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-4 text-sm text-text placeholder:text-text-muted focus:border-text/40 focus:outline-none"
+        />
+      </label>
+      {shown.length > 0 ? render(shown) : <p className="text-sm text-text-muted">No sizes match "{query.trim()}"</p>}
+      {!q && hidden > 0 && (
+        <button type="button" onClick={() => setShowAll(true)} className="self-start text-sm font-medium text-text underline underline-offset-4">
+          Show all {sizes.length} sizes
+        </button>
+      )}
+      {!q && showAll && (
+        <button type="button" onClick={() => setShowAll(false)} className="self-start text-sm font-medium text-text-muted underline underline-offset-4">
+          Show fewer
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function SizeSelector({ selected, onChange, categories, sizes: onlySizes }) {
   const [loadedGroups, setLoadedGroups] = useState(["sneakers"]);
   // The store's "other" size chart: { title, sizes }
@@ -51,7 +98,9 @@ export default function SizeSelector({ selected, onChange, categories, sizes: on
     );
   };
 
-  const renderGroup = (sizes) => (
+  const renderGroup = (sizes) => <SearchableSizes sizes={sizes} selected={selected} render={renderChips} />;
+
+  const renderChips = (sizes) => (
     <motion.div
       className="flex flex-wrap gap-3 overflow-visible"
       layout

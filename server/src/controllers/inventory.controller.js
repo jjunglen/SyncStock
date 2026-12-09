@@ -10,6 +10,7 @@ const { searchInventoryItems, suggestInventory, cleanQuery } = require("../utils
 const { recordSearch } = require("../services/searchLog.service.js");
 const { withStockxDetails } = require("../services/comingSoonStockx.service.js");
 const { withDeals } = require("../services/dealBadge.service.js");
+const { shownCategories, categoryWhere, shownCategory, asShown } = require("../services/categoryFold.service.js");
 
 // Must match the Inventory.category ENUM — anything else makes Postgres throw
 const CATEGORIES = Inventory.getAttributes().category.values;
@@ -17,20 +18,15 @@ const CATEGORIES = Inventory.getAttributes().category.values;
 // images — merch, books — would show as empty cards), and be in a
 // category the merchant shows (store settings). Asking for a hidden
 // category finds nothing.
-const listable = (store, category) => {
-  const shown = enabledCategories(store);
-  return {
-    store_id: store.id,
-    ...shopperVisible(store), // sales-channel stores: published to SyncStock only
-    available: { [Op.gt]: 0 },
-    image_url: { [Op.ne]: null },
-    category: category
-      ? shown.includes(category)
-        ? category
-        : { [Op.in]: [] }
-      : { [Op.in]: shown },
-  };
-};
+// (A mostly-"other" store's stray sneakers and clothing are listed under
+// "other": services/categoryFold.service.js)
+const listable = (store, category) => ({
+  store_id: store.id,
+  ...shopperVisible(store), // sales-channel stores: published to SyncStock only
+  available: { [Op.gt]: 0 },
+  image_url: { [Op.ne]: null },
+  category: categoryWhere(store, category),
+});
 
 // Brand, condition and price filters, shared by Browse and In stock.
 // Condition: brand new or pre-owned; items listed as "either" count as
@@ -121,7 +117,7 @@ const getInventoryItem = async (req, res) => {
         .json({ success: false, message: "Inventory item not found" });
     }
 
-    return res.status(200).json({ success: true, data: (await withDeals(req.store, [item]))[0] });
+    return res.status(200).json({ success: true, data: asShown(req.store, await withDeals(req.store, [item]))[0] });
   } catch (error) {
     console.error("Get inventory item error:", error.message);
     return res
@@ -196,7 +192,7 @@ const searchInventory = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: await withDeals(req.store, rows),
+      data: asShown(req.store, await withDeals(req.store, rows)),
       meta: { ...buildMeta(count, page, limit), match },
     });
     // For the search monitor: first page only (later pages are the same search)
@@ -282,7 +278,7 @@ const getInventoryInMySizes = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: await withDeals(req.store, rows),
+      data: asShown(req.store, await withDeals(req.store, rows)),
       meta: { ...buildMeta(count, page, limit), match },
     });
   } catch (error) {
@@ -294,7 +290,8 @@ const getInventoryInMySizes = async (req, res) => {
 };
 
 // GET /api/inventory/categories (and /categories/mine, signed in) — the categories this store has listed
-// items in, in display order; the dashboard only shows tabs for these.
+// items in, most items first (the order the dashboard shows them, and it
+// opens on the first); the dashboard only shows tabs for these.
 // count: every in-stock item; in_your_sizes (signed-in shoppers): the
 // ones in their saved sizes, as the In stock tab lists them
 const getCategories = async (req, res) => {
@@ -305,7 +302,11 @@ const getCategories = async (req, res) => {
       group: ["category"],
       raw: true,
     });
-    const counts = Object.fromEntries(rows.map((r) => [r.category, Number(r.count)]));
+    const shownHere = shownCategories(req.store);
+    // A folded category's items count toward "other" (categoryFold.service)
+    const tab = (c) => (shownHere.includes(c) ? c : "other");
+    const counts = {};
+    for (const r of rows) counts[tab(r.category)] = (counts[tab(r.category)] || 0) + Number(r.count);
     // How many are brand new and pre-owned in each (the Condition filter
     // only shows where there are both)
     const conditionRows = await Inventory.findAll({
@@ -335,11 +336,14 @@ const getCategories = async (req, res) => {
       else if (RAW_CONDITIONS.includes(r.condition)) cardKinds.raw += n;
     }
     const conditionsIn = (category) => {
-      const of = (c) => Number(conditionRows.find((r) => r.category === category && r.condition === c)?.count || 0);
+      const of = (c) =>
+        conditionRows.filter((r) => tab(r.category) === category && r.condition === c).reduce((sum, r) => sum + Number(r.count), 0);
       return { brand_new: of("brand_new") + of("either"), pre_owned: of("pre_owned") + of("either") };
     };
     const chart = counts.other > 0 ? await otherSizeChart(req.store) : null;
-    const shown = CATEGORIES.filter((c) => counts[c] > 0);
+    // Biggest first: the dashboard opens on the first one, so a home store
+    // with a few stray "sneakers" (shoe racks) opens on its home goods
+    const shown = CATEGORIES.filter((c) => shownHere.includes(c) && counts[c] > 0).sort((a, b) => counts[b] - counts[a]);
     const inYourSizes = req.account
       ? Object.fromEntries(
           await Promise.all(
@@ -466,7 +470,7 @@ const getPublicProduct = async (req, res) => {
 
     const others = await Inventory.findAll({
       where: {
-        ...listable(req.store, item.category),
+        ...listable(req.store, shownCategory(req.store, item.category)),
         product_name: item.product_name,
         shopify_product_id: { [Op.ne]: productId },
       },
@@ -475,7 +479,7 @@ const getPublicProduct = async (req, res) => {
     });
     others.sort((a, b) => sizeOrder(a.size, b.size));
 
-    return res.status(200).json({ success: true, data: { item, sizes, others } });
+    return res.status(200).json({ success: true, data: { item: asShown(req.store, [item.toJSON()])[0], sizes, others } });
   } catch (error) {
     console.error("Public product error:", error.message);
     return res.status(500).json({ success: false, message: "Failed to fetch product" });
@@ -491,13 +495,12 @@ const COMING_SOON_LIMIT = 96;
 // with their drop time (ProductDrop, upcoming only). Ones with a drop
 // time come first, soonest first. Also used by the merchant's list.
 const comingSoonList = async (store, category = null) => {
-  const shown = enabledCategories(store);
   const where = {
     store_id: store.id,
     ...shopperVisible(store),
     // Only products read since Coming soon existed: deleted ones never are
     online_store: { [Op.ne]: null },
-    category: category ? (shown.includes(category) ? category : { [Op.in]: [] }) : { [Op.in]: shown },
+    category: categoryWhere(store, category),
   };
   const rows = await Inventory.findAll({
     where,
@@ -620,7 +623,7 @@ const getTrackableProducts = async (req, res) => {
           title: row.product_name,
           sku: row.sku,
           image_url: row.image_url,
-          category: row.category,
+          category: shownCategory(req.store, row.category),
           price: row.price,
           in_stock: false,
           sizes: new Map(),

@@ -10,7 +10,7 @@ import {
 import Button from "../ui/Button.jsx";
 import { DealCompare } from "./DealChip.jsx";
 import Spinner from "../ui/Spinner.jsx";
-import api from "../../lib/api.js";
+import api, { API_URL } from "../../lib/api.js";
 import { useCart, addToCart, MAX_CART_ITEMS } from "../../lib/cart.js";
 import OtherSizes from "./OtherSizes.jsx";
 import LinePickButton from "./LinePickButton.jsx";
@@ -66,7 +66,7 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
     const params = new URLSearchParams({ inventory_id: item.id });
     if (alertId) params.set("alert_id", alertId);
     window.open(
-      `${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/redirect?${params.toString()}`,
+      `${API_URL}/redirect?${params.toString()}`,
       "_blank",
     );
   };

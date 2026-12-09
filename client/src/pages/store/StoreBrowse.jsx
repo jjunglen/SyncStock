@@ -139,7 +139,8 @@ export default function StoreBrowse() {
       if (sizeKey) search.set("size", sizeKey);
       if (brand) search.set("brand", brand);
       // Trading cards have their own kinds (sealed, raw, graded): ?card=
-      if (condition) search.set(category === "trading_cards" ? "card" : "condition", condition);
+      // ("other" has no Condition filter: an old ?condition= is ignored)
+      if (condition && category !== "other") search.set(category === "trading_cards" ? "card" : "condition", condition);
       if (sort) search.set("sort", sort);
       const range = PRICE_RANGES.find((r) => r.key === price);
       if (range?.min != null) search.set("min_price", String(range.min));
@@ -158,13 +159,15 @@ export default function StoreBrowse() {
   const sizes = SIZES_BY_CATEGORY[category] || [];
   const selectedSizes = sizeKey ? sizeKey.split(",") : [];
   const filtersActive = !!(q || sizeKey || brand || condition || price);
-  // Condition: only where the category has both brand new and pre-owned;
-  // trading cards choose between the kinds the store has (lib/cardFilter.js)
+  // Condition: only where the category has both brand new and pre-owned,
+  // never for "other" (its items are mostly "either", which counts as both:
+  // the filter showed the same list); trading cards choose between the
+  // kinds the store has (lib/cardFilter.js)
   const categoryInfo = categories?.find((c) => c.key === category);
   const conditions = categoryInfo?.conditions;
   const conditionChoices = category === "trading_cards"
     ? cardFilterOptions(categoryInfo?.card_kinds)
-    : conditions?.brand_new > 0 && conditions.pre_owned > 0
+    : category !== "other" && conditions?.brand_new > 0 && conditions.pre_owned > 0
       ? [
           { value: "", label: "Any condition" },
           { value: "brand_new", label: "Brand new" },

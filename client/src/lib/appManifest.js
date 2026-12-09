@@ -1,11 +1,12 @@
 import { getSubdomain } from "./getSubdomain.js";
+import { API_URL } from "./api.js";
 
 // On a store's shopper site, "Add to Home Screen" installs the store's
 // own app: its name and logo (server controllers/appManifest.controller.js)
 // instead of Syncstock's. Android reads the manifest; iPhone reads the
 // apple-touch-icon and apple-mobile-web-app-title tags (index.html has
 // Syncstock's as the default).
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API = API_URL;
 
 const setHead = (selector, create, attr, value) => {
   let el = document.head.querySelector(selector);

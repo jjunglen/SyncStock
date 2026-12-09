@@ -2,8 +2,14 @@ import axios from "axios";
 import { getSubdomain } from "./getSubdomain";
 import { IN_SHOPIFY_ADMIN, shopifyIdToken } from "./shopifyAdmin.js";
 
+// The API's address. Locally (no VITE_API_URL) it's port 5000 on the
+// page's own host: plain localhost as always, and on a store preview
+// (http://home-neat-home.app.localhost:5173) the same host name, so the
+// login cookie counts as the same site and signing in works there too.
+export const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:5000/api`;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: API_URL,
   withCredentials: true,
   headers: {
     "ngrok-skip-browser-warning": "true",

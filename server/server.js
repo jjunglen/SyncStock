@@ -49,7 +49,9 @@ app.use(
       if (!origin) return callback(null, true); // server-to-server, curl, etc.
       if (
         process.env.NODE_ENV !== "production" &&
-        origin.startsWith("http://localhost")
+        // localhost, and *.localhost to preview a store locally
+        // (http://home-neat-home.app.localhost:5173 loads that store)
+        /^http:\/\/([a-z0-9-]+\.)*localhost(:\d+)?$/.test(origin)
       ) {
         return callback(null, true);
       }

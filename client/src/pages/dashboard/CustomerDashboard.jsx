@@ -142,8 +142,10 @@ export default function CustomerDashboard() {
       .then((res) => {
         const list = res.data.data || [];
         setCategories(list);
-        // Stay on the current category only if this store carries it
-        if (list.length > 0 && !list.some((c) => c.key === category)) {
+        // Open on the store's biggest category (the list comes biggest
+        // first), unless the address asked for one this store carries
+        const asked = new URLSearchParams(location.search).get("category");
+        if (list.length > 0 && !(asked && list.some((c) => c.key === asked))) {
           setCategory(list[0].key);
         }
       })
@@ -443,12 +445,14 @@ export default function CustomerDashboard() {
     </div>
   );
 
-  // Condition: only where the category has both brand new and pre-owned
+  // Condition: only where the category has both brand new and pre-owned,
+  // and never for "other" (home goods and the like: their items are mostly
+  // "either", which counts as both, so the filter showed the same list)
   const categoryInfo = categories.find((c) => c.key === category);
   // (trading cards: the kinds the store has — lib/cardFilter.js)
   const conditionChoices = category === "trading_cards"
     ? cardFilterOptions(categoryInfo?.card_kinds)
-    : categoryInfo?.conditions?.brand_new > 0 && categoryInfo.conditions.pre_owned > 0
+    : category !== "other" && categoryInfo?.conditions?.brand_new > 0 && categoryInfo.conditions.pre_owned > 0
       ? [
           { value: "", label: "Any condition" },
           { value: "brand_new", label: "Brand new" },
