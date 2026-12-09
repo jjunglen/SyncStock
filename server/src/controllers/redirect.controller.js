@@ -70,12 +70,13 @@ const trackRedirect = async (req, res) => {
     }
 
     // Sold again since: open the pair in SyncStock instead (from an email,
-    // through its sign-in link), which says their alert is still on
+    // through its sign-in link, which records the click), which says their
+    // alert is still on
     if (item.available < 1) {
       const path = `/store/dashboard?item=${encodeURIComponent(item.id)}`;
       return res.redirect(
         fromEmail
-          ? `${process.env.BACKEND_URL}/api/auth/email-link?t=${encodeURIComponent(req.query.t)}&to=${encodeURIComponent(path)}`
+          ? `${process.env.BACKEND_URL}/api/auth/email-link?t=${encodeURIComponent(req.query.t)}&to=${encodeURIComponent(path)}&counted=1`
           : `${storeBaseUrl(store)}${path}`,
       );
     }

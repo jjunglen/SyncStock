@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const { literal } = require("sequelize");
-const { Account, User, Store, AlertEmail } = require("../models/index.js");
+const { Account, User, Store, AlertEmail, AlertClick, Inventory } = require("../models/index.js");
 const { isBot } = require("../utils/visitor.js");
 const {
     signToken,
@@ -248,6 +248,31 @@ const merchantLogin = async (req, res) => {
     }
 };
 
+// The pair an email link opens (/store/dashboard?item=<inventory id>),
+// recorded as an "email" click for the shopper who tapped it
+const ITEM_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const recordEmailItemClick = async (store, link, path) => {
+  const params = new URL(path, "https://x").searchParams;
+  const itemId = params.get("item");
+  if (!itemId || !ITEM_ID_RE.test(itemId)) return;
+  const alertId = ITEM_ID_RE.test(params.get("alert") || "") ? params.get("alert") : null;
+  const item = await Inventory.findOne({ where: { id: itemId, store_id: store.id } });
+  if (!item) return;
+  const membership = await User.findOne({ where: { account_id: link.id, store_id: store.id }, attributes: ["id"] });
+  await AlertClick.create({
+    store_id: store.id,
+    user_id: membership?.id || null,
+    alert_id: alertId,
+    inventory_id: item.id,
+    shopify_variant_id: item.shopify_variant_id,
+    channel: "email",
+    product_name: item.product_name,
+    sku: item.sku || null,
+    size: item.size || null,
+    clicked_at: new Date(),
+  });
+};
+
 // GET /api/auth/verify-email?token=... — the link in the verification
 // email. Marks the email verified, logs them in, and sends them on:
 // merchants back into onboarding, shoppers to their store (sizes first).
@@ -260,10 +285,12 @@ const merchantLogin = async (req, res) => {
 const emailLinkLogin = async (req, res) => {
   try {
     const link = verifyEmailLoginToken(req.query.t);
+    const shopperTap = !!link?.eid && !isBot(req);
     // Count the click for its email (any link in it, first one sets the
     // time). Email security scanners that open links are skipped where
-    // they say they're bots.
-    if (link?.eid && !isBot(req)) {
+    // they say they're bots. counted=1: Buy now already counted it on its
+    // way here (a pair that sold again, redirect.controller.js).
+    if (shopperTap && req.query.counted !== "1") {
       AlertEmail.update(
         { clicks: literal("clicks + 1"), first_clicked_at: literal("COALESCE(first_clicked_at, NOW())") },
         { where: { id: link.eid } },
@@ -271,6 +298,14 @@ const emailLinkLogin = async (req, res) => {
     }
     const store = link ? await Store.findByPk(link.store_id) : null;
     const path = safeRedirectPath(req.query.to) || "/store/dashboard";
+    // A tap on one pair in the email (its row, "View it", "View in
+    // SyncStock") is a shopper click on that pair, like Buy now: it shows
+    // in the merchant's Recent activity and click counts (channel
+    // "email"). Before, only Buy now was recorded, so most email clicks
+    // never reached the dashboard.
+    if (shopperTap && store) {
+      recordEmailItemClick(store, link, path).catch((err) => console.error("Email item click error:", err.message));
+    }
     if (!link || !store) {
       return res.redirect(store ? `${storeBaseUrl(store)}${path}` : process.env.FRONTEND_URL);
     }
