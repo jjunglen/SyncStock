@@ -228,7 +228,10 @@ app.use((req, res, next) => {
     express.json()(req, res, next);
   }
 });
-app.use("/api/webhooks", express.raw({ type: "application/json" }));
+// Shopify sends the whole product in product webhooks: a product with dozens
+// of variants and a long description passes Express's default 100 KB, and
+// those were refused with a 413 before the signature check (Home Neat Home)
+app.use("/api/webhooks", express.raw({ type: "application/json", limit: "10mb" }));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", googleAuthRoutes);
@@ -279,6 +282,13 @@ app.use((err, req, res, next) => {
   const status = err.status || 500;
   // Only real failures are logged; refused requests (e.g. CORS) are expected
   if (status >= 500) console.error("Server error:", err.message);
+  // A refused webhook is a lost update, so it's always logged
+  else if (req.originalUrl.startsWith("/api/webhooks")) {
+    console.error(
+      `Webhook refused (${status}) ${req.headers["x-shopify-topic"] || req.originalUrl} for ${req.headers["x-shopify-shop-domain"] || "unknown shop"}:`,
+      err.message,
+    );
+  }
   res
     .status(status)
     .json({ error: err.message || "Internal server error" });
