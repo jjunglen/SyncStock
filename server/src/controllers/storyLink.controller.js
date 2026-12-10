@@ -1,5 +1,6 @@
 const { AlertClick, Inventory, Store, StoryLink, User } = require("../models/index.js");
 const { isBot } = require("../utils/visitor.js");
+const { PROBE_CODE, PROBE_REPLY } = require("../services/storyLink.service.js");
 
 // GET /s/:code — a tap on an Instagram story's link
 // (services/storyLink.service.js). Records the click (alert_clicks,
@@ -48,6 +49,12 @@ const logVisit = (req, code, outcome) => {
 
 const openStoryLink = async (req, res) => {
   const code = String(req.params.code || "").slice(0, 20);
+  // SyncStock checking which path a store's app proxy is on
+  // (storyLink.service.js proxyPathFor): just say it's us
+  if (code === PROBE_CODE) {
+    res.set("Cache-Control", "no-store");
+    return res.status(200).type("text/plain").send(PROBE_REPLY);
+  }
   try {
     const link = CODE_RE.test(code) ? await StoryLink.findOne({ where: { code } }) : null;
     if (!link) {

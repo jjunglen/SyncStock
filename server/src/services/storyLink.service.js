@@ -15,7 +15,8 @@ const newCode = () => {
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 };
 
-// On the store's own domain (thelabdtx.com/a/s/Ab3dE9) once the Shopify
+// On the store's own domain (thelabdtx.com/a/s-1/Ab3dE9: its proxy path, see
+// proxyPathFor) once the Shopify
 // app proxy is live: Shopify passes /a/s/* on every store's domain to
 // api.syncstock.io/s/* (shopify-app/shopify.app.public.toml [app_proxy]),
 // so the tap is still counted here and then lands on the product. Turned
@@ -23,31 +24,47 @@ const newCode = () => {
 // proxy is released; until then (or for a store with no storefront URL)
 // links stay api.syncstock.io/s/Ab3dE9. Links already handed out keep
 // working either way: both addresses reach the same code.
-const PROXY_PATH = "/a/s";
 const PROXY_SCOPES = ["write_app_proxy"];
 const onStoreDomain = () => process.env.STORY_LINKS_ON_STORE_DOMAIN === "true";
 
-// Has this store approved the app proxy? (Stores installed before it must
-// approve write_app_proxy once; until then their proxy path isn't live,
-// so their links stay on api.syncstock.io.) Asked of Shopify, remembered
-// per store for an hour; any failure counts as no.
-const PROXY_TTL_MS = 60 * 60 * 1000;
-const proxyCache = new Map(); // store id → { at, ok }
-const proxyApproved = async (store) => {
-  const hit = proxyCache.get(store.id);
-  if (hit && Date.now() - hit.at < PROXY_TTL_MS) return hit.ok;
-  let ok = false;
-  try {
-    const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
-    const data = await shopifyGraphql(store, "{ currentAppInstallation { accessScopes { handle } } }");
-    const granted = data.currentAppInstallation.accessScopes.map((s) => s.handle);
-    ok = PROXY_SCOPES.every((s) => granted.includes(s));
-  } catch {
-    ok = false;
+// Each store's proxy path. Shopify gives a new install /a/s, but when
+// that's taken on the store (another app) it picks /a/s-1, /a/s-2… (the
+// Lab got /a/s-1), and merchants can change it in their admin. So it's
+// found by asking: the probe code through each likely path on the store's
+// own domain; the one that answers with PROBE_REPLY is the store's (which
+// also proves the proxy is live and approved). Remembered per store for a
+// day (an hour when none answers). null: no working proxy, so links stay
+// on api.syncstock.io.
+const PROBE_CODE = "syncstock-probe";
+const PROBE_REPLY = "syncstock-proxy-ok";
+const PROBE_PATHS = ["/a/s", "/a/s-1", "/a/s-2", "/a/s-3", "/a/s-4"];
+const FOUND_TTL_MS = 24 * 60 * 60 * 1000;
+const MISSING_TTL_MS = 60 * 60 * 1000;
+const pathCache = new Map(); // store id → { at, path }
+const proxyPathFor = async (store, origin) => {
+  const hit = pathCache.get(store.id);
+  if (hit && Date.now() - hit.at < (hit.path ? FOUND_TTL_MS : MISSING_TTL_MS)) return hit.path;
+  let found = null;
+  for (const path of PROBE_PATHS) {
+    try {
+      const resp = await fetch(`${origin}${path}/${PROBE_CODE}`, {
+        redirect: "manual",
+        headers: { "User-Agent": "SyncStock proxy check (bot)" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (resp.status === 200 && (await resp.text()).includes(PROBE_REPLY)) {
+        found = path;
+        break;
+      }
+    } catch {
+      // unreachable or slow: try the next
+    }
   }
-  proxyCache.set(store.id, { at: Date.now(), ok });
-  return ok;
+  if (!found) console.log(`Story links: no SyncStock app proxy answered on ${origin}; links stay on api.syncstock.io`);
+  pathCache.set(store.id, { at: Date.now(), path: found });
+  return found;
 };
+
 const storeOrigin = (store) => {
   try {
     return store?.storefront_url ? new URL(store.storefront_url).origin : null;
@@ -55,10 +72,10 @@ const storeOrigin = (store) => {
     return null;
   }
 };
-// domainOk: the store approved the app proxy (proxyApproved)
-const shortUrl = (store, code, domainOk = true) => {
-  const origin = onStoreDomain() && domainOk && storeOrigin(store);
-  if (origin) return `${origin}${PROXY_PATH}/${code}`;
+// proxyPath: the store's working proxy path (proxyPathFor), or null
+const shortUrl = (store, code, proxyPath = null) => {
+  const origin = onStoreDomain() && proxyPath && storeOrigin(store);
+  if (origin) return `${origin}${proxyPath}/${code}`;
   return `${String(process.env.BACKEND_URL || "").replace(/\/$/, "")}/s/${code}`;
 };
 
@@ -68,12 +85,13 @@ const shortUrl = (store, code, domainOk = true) => {
 const storyLinkFor = async (store, item) => {
   if (!item?.product_id || !item.url || !process.env.BACKEND_URL) return item?.url || null;
   try {
-    const domainOk = onStoreDomain() && storeOrigin(store) ? await proxyApproved(store) : false;
+    const origin = onStoreDomain() ? storeOrigin(store) : null;
+    const proxyPath = origin ? await proxyPathFor(store, origin) : null;
     const existing = await StoryLink.findOne({ where: { store_id: store.id, shopify_product_id: String(item.product_id) } });
     if (existing) {
       // The product's page moved (handle changed): follow it
       if (existing.url !== item.url) await existing.update({ url: item.url });
-      return shortUrl(store, existing.code, domainOk);
+      return shortUrl(store, existing.code, proxyPath);
     }
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
@@ -84,12 +102,12 @@ const storyLinkFor = async (store, item) => {
           product_name: item.name || null,
           url: item.url,
         });
-        return shortUrl(store, link.code, domainOk);
+        return shortUrl(store, link.code, proxyPath);
       } catch (error) {
         if (error.name !== "SequelizeUniqueConstraintError") throw error;
         // Made at the same moment by another request: use that one
         const made = await StoryLink.findOne({ where: { store_id: store.id, shopify_product_id: String(item.product_id) } });
-        if (made) return shortUrl(store, made.code, domainOk);
+        if (made) return shortUrl(store, made.code, proxyPath);
         // Otherwise the code was taken: try another
       }
     }
@@ -106,4 +124,4 @@ const withStoryLinks = async (store, items) => {
   return out;
 };
 
-module.exports = { storyLinkFor, withStoryLinks, shortUrl, PROXY_SCOPES };
+module.exports = { storyLinkFor, withStoryLinks, shortUrl, PROXY_SCOPES, PROBE_CODE, PROBE_REPLY };
