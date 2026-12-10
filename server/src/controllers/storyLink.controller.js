@@ -13,14 +13,33 @@ const CODE_RE = /^[A-Za-z0-9]{4,12}$/;
 
 const withParams = (url, params) => `${url}${url.includes("?") ? "&" : "?"}${params}`;
 
+// One line per visit in the server log, to see what Instagram sends:
+// the code, what happened, and the browser's name (user agent) and the
+// prefetch/purpose headers. Nothing personal (no IP, no cookies).
+const logVisit = (req, code, outcome) => {
+  const ua = String(req.headers["user-agent"] || "(none)").slice(0, 300);
+  const purpose = req.headers["sec-purpose"] || req.headers["purpose"] || req.headers["x-purpose"] || req.headers["x-moz"];
+  console.log(`Story link /s/${code}: ${outcome}${purpose ? ` [purpose: ${purpose}]` : ""} — UA: ${ua}`);
+};
+
 const openStoryLink = async (req, res) => {
+  const code = String(req.params.code || "").slice(0, 20);
   try {
-    const code = String(req.params.code || "");
     const link = CODE_RE.test(code) ? await StoryLink.findOne({ where: { code } }) : null;
-    if (!link) return res.redirect(process.env.FRONTEND_URL || "/");
+    if (!link) {
+      logVisit(req, code, "unknown code, not counted");
+      return res.redirect(process.env.FRONTEND_URL || "/");
+    }
 
     const store = await Store.findByPk(link.store_id, { attributes: ["id", "status"] });
-    if (!store || store.status !== "active" || isBot(req)) return res.redirect(link.url);
+    if (!store || store.status !== "active") {
+      logVisit(req, code, "store offline, not counted");
+      return res.redirect(link.url);
+    }
+    if (isBot(req)) {
+      logVisit(req, code, "bot/preview, not counted");
+      return res.redirect(link.url);
+    }
 
     // One size of the product stands for it: its SKU lets a purchase of
     // any size count, and its id ties the click to the product
@@ -49,6 +68,7 @@ const openStoryLink = async (req, res) => {
       clicked_at: new Date(),
     });
 
+    logVisit(req, code, `counted (click ${click.id})`);
     return res.redirect(
       withParams(
         link.url,
@@ -56,7 +76,7 @@ const openStoryLink = async (req, res) => {
       ),
     );
   } catch (error) {
-    console.error("Story link error:", error.message);
+    console.error(`Story link /s/${code} error:`, error.message);
     return res.redirect(process.env.FRONTEND_URL || "/");
   }
 };

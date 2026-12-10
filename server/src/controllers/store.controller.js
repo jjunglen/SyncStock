@@ -7,6 +7,7 @@ const { REF_COOKIE, WEBSITE_SOURCES, IN_STORE_SOURCE, refCookieOptions } = requi
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { syncCatalog } = require("../services/catalogSync.service.js");
 const { tokenFields } = require("../utils/shopifyToken.js");
+const { PROXY_SCOPES } = require("../services/storyLink.service.js");
 const { API_VERSION, shopifyGraphql } = require("../utils/shopifyGraphql.js");const {
   appForConnect,
   appCredentials,
@@ -273,7 +274,9 @@ const appScopes = (appKey, extra = []) => {
   const base = (process.env.SHOPIFY_APP_SCOPES || "").split(",").map((s) => s.trim()).filter(Boolean);
   // THEME_SCOPES: read-only theme access, to check SyncStock's button is
   // on the live theme (themeSetup.service.js)
-  return [...new Set(appKey === "public" ? [...base, ...CHANNEL_SCOPES, ...THEME_SCOPES, ...extra] : base)].join(",");
+  // PROXY_SCOPES: the app proxy for Instagram story links on the store's
+  // own domain (storyLink.service.js)
+  return [...new Set(appKey === "public" ? [...base, ...CHANNEL_SCOPES, ...THEME_SCOPES, ...PROXY_SCOPES, ...extra] : base)].join(",");
 };
 
 // Sends the merchant to Shopify to approve SyncStock (OAuth), for one of

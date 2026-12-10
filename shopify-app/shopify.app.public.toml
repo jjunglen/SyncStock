@@ -29,11 +29,22 @@ embedded = true
 # SyncStock) and write_resource_feedbacks (product feedback in Shopify)
 # read_themes: read-only, to check SyncStock's button and section are on
 # the live theme (THEME_SCOPES in server/src/services/themeSetup.service.js)
-scopes = "read_orders,read_products,write_pixels,read_customer_events,read_product_listings,unauthenticated_read_product_listings,write_resource_feedbacks,read_themes"
+scopes = "read_orders,read_products,write_pixels,read_customer_events,read_product_listings,unauthenticated_read_product_listings,write_resource_feedbacks,read_themes,write_app_proxy"
 # Asked for only when a merchant turns on automatic publishing on the
 # channel page (PUBLISHING_SCOPES in server/src/services/autoPublish.service.js)
 optional_scopes = [ "read_publications", "write_publications" ]
 use_legacy_install_flow = true
+
+# Instagram story links on each store's own domain: thelabdtx.com/a/s/Ab3dE9
+# is passed by Shopify to api.syncstock.io/s/Ab3dE9, which counts the tap
+# and sends the shopper on to the product (server storyLink.controller.js).
+# Needs write_app_proxy (in scopes above); stores installed before must
+# approve it once. After releasing, set STORY_LINKS_ON_STORE_DOMAIN=true on
+# the API: stores that approved get links on their own domain.
+[app_proxy]
+url = "https://api.syncstock.io/s"
+subpath = "s"
+prefix = "a"
 
 [auth]
 redirect_urls = [ "https://api.syncstock.io/api/store/shopify/callback" ]
