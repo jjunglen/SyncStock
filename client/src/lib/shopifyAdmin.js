@@ -32,7 +32,7 @@ export const openInWholeWindow = (url) => window.open(url, "_top");
 const LAUNCH_QUERY = typeof window !== "undefined" ? window.location.search : "";
 export const IN_FRAME = typeof window !== "undefined" && window.top !== window.self;
 // (Locally: port 5000 on the page's own host, as lib/api.js's API_URL)
-const API_BASE = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:5000/api`;
+const API_BASE = import.meta.env.VITE_API_URL || `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:5000/api`;
 const serverEntryUrl = () => `${API_BASE}/store/shopify/app${LAUNCH_QUERY}`;
 
 // Shopify's approval screen, in the whole window (it can't open inside

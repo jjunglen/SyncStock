@@ -6,7 +6,7 @@ import { IN_SHOPIFY_ADMIN, shopifyIdToken } from "./shopifyAdmin.js";
 // page's own host: plain localhost as always, and on a store preview
 // (http://home-neat-home.app.localhost:5173) the same host name, so the
 // login cookie counts as the same site and signing in works there too.
-export const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:5000/api`;
+export const API_URL = import.meta.env.VITE_API_URL || `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:5000/api`;
 
 const api = axios.create({
   baseURL: API_URL,

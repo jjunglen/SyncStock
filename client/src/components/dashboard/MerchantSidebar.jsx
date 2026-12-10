@@ -206,7 +206,9 @@ export default function MerchantSidebar({ preview = null }) {
   // Drawn at the top of the page (a portal to <body>), not inside the
   // sidebar: the sidebar is its own layer, so a dialog inside it sat under
   // the dashboard's chart, whose hover area caught the Sign out click
-  const signOutDialog = createPortal(
+  // Only while it's open, and only in a browser: the build's prerender
+  // draws pages in Node, where there's no document (Vercel build failed)
+  const signOutDialog = confirmSignOut && typeof document !== "undefined" && createPortal(
     <>
         {confirmSignOut && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
