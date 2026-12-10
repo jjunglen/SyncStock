@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { createPortal } from "react-dom";
 import {
   LuLayoutDashboard,
   LuTrendingUp,
@@ -202,7 +203,10 @@ export default function MerchantSidebar({ preview = null }) {
     navigate(item.to);
   };
 
-  const signOutDialog = (
+  // Drawn at the top of the page (a portal to <body>), not inside the
+  // sidebar: the sidebar is its own layer, so a dialog inside it sat under
+  // the dashboard's chart, whose hover area caught the Sign out click
+  const signOutDialog = createPortal(
     <>
         {confirmSignOut && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -230,8 +234,8 @@ export default function MerchantSidebar({ preview = null }) {
             </div>
           </div>
         )}
-  
-    </>
+    </>,
+    document.body,
   );
 
   if (isMobile && !preview) {

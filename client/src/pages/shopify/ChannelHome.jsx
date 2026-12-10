@@ -294,8 +294,11 @@ function Publishing({ publishing, autoPublish, onPermission, onSaved }) {
 
 // Shopify's annotated layout (5.7.9): title and description on the left,
 // the card on the right
+// (marginBlockEnd: space below each, so stacked cards like SyncStock
+// account and Publishing don't touch)
 function Annotated({ title, description, children }) {
   return (
+    <div style={{ marginBlockEnd: 16 }}>
     <s-grid gridTemplateColumns="1fr 2fr" gap="large">
       <s-grid-item>
         <s-stack direction="block" gap="small-200">
@@ -309,6 +312,7 @@ function Annotated({ title, description, children }) {
         <s-section>{children}</s-section>
       </s-grid-item>
     </s-grid>
+    </div>
   );
 }
 
