@@ -6,6 +6,7 @@ const { getAccessToken } = require("./shopifyToken.js");
 const API_VERSION = "2026-07";
 
 const MAX_THROTTLE_RETRIES = 5;
+const REQUEST_TIMEOUT_MS = 45 * 1000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // How long to wait when throttled: until enough of Shopify's query budget
@@ -42,6 +43,10 @@ const shopifyGraphql = async (store, query, variables = {}, { allowPartial = fal
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": token },
       body: JSON.stringify({ query, variables }),
+      // A stuck request fails after 45 seconds instead of hanging the page
+      // or job waiting on it (the merchant's permissions page once sat
+      // loading for minutes)
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const body = await resp.json().catch(() => ({}));
 

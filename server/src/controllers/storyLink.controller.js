@@ -13,6 +13,30 @@ const CODE_RE = /^[A-Za-z0-9]{4,12}$/;
 
 const withParams = (url, params) => `${url}${url.includes("?") ? "&" : "?"}${params}`;
 
+// Through Shopify's app proxy (thelabdtx.com/a/s/<code>), Shopify adds
+// path_prefix and a signature to the request, and FOLLOWS a redirect
+// itself (fetching the page on its server) instead of passing it on. So
+// there the answer is a tiny page that sends the browser on: the shopper
+// lands on the product with the click tag in the address, where the web
+// pixel picks it up.
+const viaProxy = (req) => !!(req.query.path_prefix || req.query.signature);
+const escapeAttr = (text) =>
+  String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const sendOn = (req, res, url) => {
+  if (!viaProxy(req)) return res.redirect(url);
+  const href = escapeAttr(url);
+  res.set("Cache-Control", "no-store");
+  return res
+    .status(200)
+    .type("html")
+    .send(
+      `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex">` +
+        `<meta http-equiv="refresh" content="0;url=${href}"><title>Opening…</title></head>` +
+        `<body><script>location.replace(${JSON.stringify(url).replace(/</g, "\\u003c")});</script>` +
+        `<p><a href="${href}">Continue</a></p></body></html>`,
+    );
+};
+
 // One line per visit in the server log, to see what Instagram sends:
 // the code, what happened, and the browser's name (user agent) and the
 // prefetch/purpose headers. Nothing personal (no IP, no cookies).
@@ -28,17 +52,17 @@ const openStoryLink = async (req, res) => {
     const link = CODE_RE.test(code) ? await StoryLink.findOne({ where: { code } }) : null;
     if (!link) {
       logVisit(req, code, "unknown code, not counted");
-      return res.redirect(process.env.FRONTEND_URL || "/");
+      return sendOn(req, res, process.env.FRONTEND_URL || "/");
     }
 
     const store = await Store.findByPk(link.store_id, { attributes: ["id", "status"] });
     if (!store || store.status !== "active") {
       logVisit(req, code, "store offline, not counted");
-      return res.redirect(link.url);
+      return sendOn(req, res, link.url);
     }
     if (isBot(req)) {
       logVisit(req, code, "bot/preview, not counted");
-      return res.redirect(link.url);
+      return sendOn(req, res, link.url);
     }
 
     // One size of the product stands for it: its SKU lets a purchase of
@@ -69,7 +93,9 @@ const openStoryLink = async (req, res) => {
     });
 
     logVisit(req, code, `counted (click ${click.id})`);
-    return res.redirect(
+    return sendOn(
+      req,
+      res,
       withParams(
         link.url,
         `syncstock_click=${click.id}&utm_source=syncstock&utm_medium=instagram&utm_campaign=story&utm_content=${click.id}`,
@@ -77,7 +103,7 @@ const openStoryLink = async (req, res) => {
     );
   } catch (error) {
     console.error(`Story link /s/${code} error:`, error.message);
-    return res.redirect(process.env.FRONTEND_URL || "/");
+    return sendOn(req, res, process.env.FRONTEND_URL || "/");
   }
 };
 

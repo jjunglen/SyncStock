@@ -46,6 +46,15 @@ url = "https://api.syncstock.io/s"
 subpath = "s"
 prefix = "a"
 
+# The outside servers SyncStock uses on the online store (Shopify requires
+# this declaration from Dec 8, 2026, for apps with an app proxy, a theme
+# extension or a web pixel): the web pixel reports checkouts to
+# api.syncstock.io, and the theme buttons link shoppers to
+# api.syncstock.io/api/store/go (listed so Shopify shows no exit warning).
+[network_access]
+allowed_sources = [ "https://api.syncstock.io" ]
+allowed_navigation_hosts = [ "api.syncstock.io" ]
+
 [auth]
 redirect_urls = [ "https://api.syncstock.io/api/store/shopify/callback" ]
 
