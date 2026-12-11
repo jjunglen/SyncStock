@@ -388,7 +388,7 @@ const sendStoreEmail = async ({ fromName, to, subject, html, text, attachments }
 
 // Internal notices for the Syncstock team (e.g. Shopify data requests).
 // Plain text, to OPS_EMAIL (default support@syncstock.io).
-const sendOpsEmail = async ({ subject, text }) => {
+const sendOpsEmail = async ({ subject, text, html }) => {
   if (!resend) {
     console.warn(`Skipping ops email (Resend not configured): ${subject}`);
     return;
@@ -398,6 +398,7 @@ const sendOpsEmail = async ({ subject, text }) => {
     to: process.env.OPS_EMAIL || "support@syncstock.io",
     subject,
     text,
+    ...(html && { html }),
   });
   if (error) throw new Error(error.message || "Ops email failed");
 };
@@ -409,23 +410,40 @@ const sendOpsEmail = async ({ subject, text }) => {
 const sendStoreEventEmail = async (event, store) => {
   const titles = { installed: "New store installed SyncStock", reinstalled: "Store reinstalled SyncStock", uninstalled: "Store uninstalled SyncStock" };
   const site = process.env.FRONTEND_URL || "https://syncstock.io";
+  const title = `${titles[event] || event}: ${store.name}`;
+  const status = `${store.status}${store.onboarding_step && store.onboarding_step !== "complete" ? ` (setup step: ${store.onboarding_step})` : ""}`;
+  const note = event === "uninstalled"
+    ? "Their data stays for 48 hours (until Shopify's shop/redact), so a reinstall picks up where they were."
+    : "A good moment to reach out and offer a walkthrough.";
+  // [label, value, link?]: the link makes the value clickable in the HTML part
+  const rows = [
+    ["Shopify store", store.shopify_domain, `https://${store.shopify_domain}`],
+    store.storefront_url && ["Storefront", store.storefront_url, store.storefront_url],
+    ["SyncStock page", `https://${store.subdomain}.syncstock.io`, `https://${store.subdomain}.syncstock.io`],
+    ["Status", status],
+    ["App", store.shopify_app || "custom"],
+    ["When", new Date().toUTCString()],
+  ].filter(Boolean);
+  const platform = `${site}/platform`;
   const text = [
-    `${titles[event] || event}: ${store.name}`,
+    title,
     "",
-    `Shopify store: ${store.shopify_domain}`,
-    store.storefront_url && `Storefront: ${store.storefront_url}`,
-    `SyncStock page: https://${store.subdomain}.syncstock.io`,
-    `Status: ${store.status}${store.onboarding_step && store.onboarding_step !== "complete" ? ` (setup step: ${store.onboarding_step})` : ""}`,
-    `App: ${store.shopify_app || "custom"}`,
-    `When: ${new Date().toUTCString()}`,
+    ...rows.map(([label, value]) => `${label}: ${value}`),
     "",
-    event === "uninstalled"
-      ? "Their data stays for 48 hours (until Shopify's shop/redact), so a reinstall picks up where they were."
-      : "A good moment to reach out and offer a walkthrough.",
-    `Platform admin: ${site}/platform`,
-  ].filter((line) => line !== false && line != null).join("\n");
+    note,
+    `Platform admin: ${platform}`,
+  ].join("\n");
+  const link = (href, label) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+  const html = [
+    `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #111;">`,
+    `<p style="font-size: 16px; font-weight: bold;">${escapeHtml(title)}</p>`,
+    `<p>${rows.map(([label, value, href]) => `${escapeHtml(label)}: ${href ? link(href, value) : escapeHtml(value)}`).join("<br>")}</p>`,
+    `<p>${escapeHtml(note)}</p>`,
+    `<p>Platform admin: ${link(platform, platform)}</p>`,
+    `</div>`,
+  ].join("");
   try {
-    await sendOpsEmail({ subject: `${titles[event] || event}: ${store.name}`, text });
+    await sendOpsEmail({ subject: title, text, html });
   } catch (error) {
     console.error(`Store ${event} email failed for ${store.shopify_domain}:`, error.message);
   }

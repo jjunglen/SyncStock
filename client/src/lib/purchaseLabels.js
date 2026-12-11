@@ -21,6 +21,8 @@ export const purchaseBadges = (p) => {
   // A different size or condition of the product they clicked — shown, but
   // not counted in revenue
   if (p.match_type === "product") badges.push({ label: "Assisted · other size", tone: "muted" });
+  // Another item the shopper added to the same SyncStock checkout
+  if (p.match_type === "basket") badges.push({ label: "Assisted · same order", tone: "muted" });
   badges.push({ label: SOURCE_LABELS[p.attribution_source] || "Syncstock checkout", tone: "live" });
   return badges;
 };

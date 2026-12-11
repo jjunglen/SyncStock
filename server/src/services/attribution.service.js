@@ -95,7 +95,8 @@ const savePurchase = async (store, order, line, click, source, matchType) => {
   try {
     const existing = await Purchase.findOne({ where: lookup });
     if (existing) {
-      if (existing.match_type === "product" && matchType === "exact") {
+      // Exact proof beats "Assisted" (another size, or same order)
+      if (existing.match_type !== "exact" && matchType === "exact") {
         await existing.update({
           match_type: "exact",
           click_id: click.id,
@@ -126,7 +127,7 @@ const savePurchase = async (store, order, line, click, source, matchType) => {
       purchased_at: new Date(order.created_at || Date.now()),
     });
     console.log(
-      `${matchType === "exact" ? "Sale" : "Assisted sale"} attributed (${source}) — ${line.title} on order ${orderId} (store ${store.id})`,
+      `${matchType === "exact" ? "Sale" : `Assisted sale (${matchType})`} attributed (${source}) — ${line.title} on order ${orderId} (store ${store.id})`,
     );
     return 1;
   } catch (error) {
@@ -143,6 +144,7 @@ const savePurchase = async (store, order, line, click, source, matchType) => {
 //   exact   — the clicked size was bought: a sale
 //   product — only another size/condition of the clicked product was
 //             bought: "Assisted", reported separately
+//   basket  — another item in the same SyncStock checkout: "Assisted"
 // Safe to run any number of times for the same order.
 const attributeSyncStockClicks = async (store, order) => {
   if (!order?.id || isPosOrder(order)) return 0;
@@ -211,6 +213,21 @@ const attributeSyncStockClicks = async (store, order) => {
     credited.add(lineKey(line));
     usedClicks.add(click.id);
     recorded += await savePurchase(store, order, line, click, source, "product");
+  }
+
+  // 3. Same order ("basket"): the buyer's own SyncStock checkout (cart tag
+  //    or pixel) proved at least one line, and they added more items to
+  //    that checkout themselves. Counted as Assisted, never as revenue.
+  const checkout = valid.find(({ click, source }) => usedClicks.has(click.id) && (source === "cart_tag" || source === "pixel"));
+  if (checkout) {
+    // The buyer and proof of the checkout, but no alert: they didn't
+    // click these items
+    const basketClick = { ...checkout.click.get({ plain: true }), alert_id: null, size: null };
+    for (const line of lineItems) {
+      if (credited.has(lineKey(line))) continue;
+      credited.add(lineKey(line));
+      recorded += await savePurchase(store, order, line, basketClick, checkout.source, "basket");
+    }
   }
   return recorded;
 };

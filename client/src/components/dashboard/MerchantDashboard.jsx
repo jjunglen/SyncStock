@@ -126,7 +126,7 @@ export function DashboardBody({
           to="/purchases"
           hint={
             revenue?.assisted_count > 0
-              ? `+${money(revenue.assisted_revenue)} assisted (other sizes) · net of refunds`
+              ? `+${money(revenue.assisted_revenue)} assisted · net of refunds`
               : "See purchases · net of refunds"
           }
         />

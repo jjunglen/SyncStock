@@ -46,7 +46,7 @@ const getSourcingDemand = async (req, res) => {
 
 // Revenue SyncStock drove: exact sales (the size clicked was bought), net
 // of refunds and cancellations. "Assisted" sales (another size of a
-// clicked product) and refunds are reported alongside, never mixed in.
+// clicked product, or another item in the same SyncStock checkout) and refunds are reported alongside, never mixed in.
 const getRevenue = async (req, res) => {
   try {
     const [r] = await sequelize.query(
@@ -54,8 +54,8 @@ const getRevenue = async (req, res) => {
       SELECT
         COALESCE(SUM(price_paid - refunded_amount) FILTER (WHERE match_type = 'exact'), 0)::float AS total_revenue,
         COUNT(*) FILTER (WHERE match_type = 'exact' AND refunded_amount < price_paid)::int AS purchase_count,
-        COALESCE(SUM(price_paid - refunded_amount) FILTER (WHERE match_type = 'product'), 0)::float AS assisted_revenue,
-        COUNT(*) FILTER (WHERE match_type = 'product' AND refunded_amount < price_paid)::int AS assisted_count,
+        COALESCE(SUM(price_paid - refunded_amount) FILTER (WHERE match_type IN ('product', 'basket')), 0)::float AS assisted_revenue,
+        COUNT(*) FILTER (WHERE match_type IN ('product', 'basket') AND refunded_amount < price_paid)::int AS assisted_count,
         COALESCE(SUM(refunded_amount), 0)::float AS refunded_total
       FROM purchases
       WHERE store_id = :storeId
@@ -168,7 +168,7 @@ const getPurchases = async (req, res) => {
       SELECT
         to_char(date_trunc('month', purchased_at AT TIME ZONE :tz), 'YYYY-MM') AS month,
         COUNT(*)::int AS sales,
-        COUNT(*) FILTER (WHERE match_type = 'product')::int AS assisted,
+        COUNT(*) FILTER (WHERE match_type IN ('product', 'basket'))::int AS assisted,
         COALESCE(SUM(GREATEST(price_paid - refunded_amount, 0)) FILTER (WHERE match_type = 'exact' AND cancelled_at IS NULL), 0)::float AS revenue
       FROM purchases
       WHERE store_id = :storeId
