@@ -62,7 +62,7 @@ export default function Cookies() {
         strictly necessary: without them, signing in and connecting a store
         wouldn't work.
       </p>
-      <div className="overflow-x-auto">
+      <div data-scroll-fade className="overflow-x-auto">
       <table>
         <thead>
           <tr>
@@ -90,7 +90,7 @@ export default function Cookies() {
         We also save a few settings in your browser's local and session
         storage. They stay on your device and aren't sent to our servers.
       </p>
-      <div className="overflow-x-auto">
+      <div data-scroll-fade className="overflow-x-auto">
       <table>
         <thead>
           <tr>

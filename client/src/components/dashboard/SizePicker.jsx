@@ -63,11 +63,14 @@ export default function SizePicker({ value = [], onChange, mySizes = [], categor
         />
       </button>
 
+      {/* Phones: a bottom sheet over a dimmed page, so the whole list
+          fits the screen however far down the button is */}
+      {open && <div className="pop-backdrop fixed inset-0 z-50 bg-black/50 sm:hidden" onClick={() => setOpen(false)} aria-hidden="true" />}
       {open && (
         <div
           role="dialog"
           aria-label="Choose sizes"
-          className="pop-menu absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl"
+          className="pop-menu origin-top absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:z-50 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[75dvh] max-sm:origin-bottom"
         >
           <p className="text-xs text-text-muted mb-4">Pick as many sizes as you like — you'll get an alert for each.</p>
           {savedHere.length > 0 && (

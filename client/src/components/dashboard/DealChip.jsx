@@ -86,8 +86,8 @@ export function DealChip({ item, compact = false, large = false, light = false, 
       </button>
       {open && (
         <div
-          className={`animate-appear absolute z-20 max-w-xs rounded-lg border border-border bg-surface p-3 text-xs text-text shadow-lg ${
-            down ? "inset-x-0 top-full mt-1.5" : "inset-x-2 bottom-full mb-1"
+          className={`pop-menu absolute z-20 max-w-xs rounded-lg border border-border bg-surface p-3 text-xs text-text shadow-lg ${
+            down ? "inset-x-0 top-full mt-1.5 origin-top" : "inset-x-2 bottom-full mb-1 origin-bottom"
           }`}
         >
           <div className="flex justify-between gap-3 py-0.5">

@@ -380,7 +380,7 @@ function StatCard({ icon: Icon, label, value, to, onClick, hint }) {
   const className =
     "group block w-full text-left p-5 rounded-xl border border-border bg-surface transition-colors hover:border-text/25 hover:bg-text/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
   return to ? (
-    <Link to={to} className={className}>
+    <Link to={to} data-pulse className={className}>
       {body}
     </Link>
   ) : (

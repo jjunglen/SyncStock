@@ -28,7 +28,7 @@ export default function StoreComingSoon() {
       key={key || "all"}
       to={key ? `/coming-soon?category=${key}` : "/coming-soon"}
       aria-current={category === key ? "page" : undefined}
-      className={`whitespace-nowrap text-sm px-3 py-2 rounded-md transition-colors ${
+      className={`whitespace-nowrap text-sm px-3.5 py-2 rounded-[0.9625rem] transition-colors ${
         category === key ? "bg-primary text-primary-text font-semibold shadow-sm" : "text-text hover:bg-text/10"
       }`}
     >
@@ -47,7 +47,7 @@ export default function StoreComingSoon() {
         </p>
 
         {categories?.length > 1 && (
-          <nav aria-label="Categories" className="flex gap-1 p-1 mb-5 border border-text/15 rounded-lg bg-surface-muted w-fit max-w-full overflow-x-auto">
+          <nav aria-label="Categories" data-scroll-fade className="flex gap-1.5 p-1.5 mb-5 border border-text/15 rounded-xl bg-surface-muted w-fit max-w-full overflow-x-auto">
             {chip(null, "Everything")}
             {categories.map((c) => chip(c.key, categoryLabel(c.key, c.name)))}
           </nav>

@@ -252,7 +252,7 @@ function StoreProduct({ productId }) {
               />
             </div>
             {photos.length > 1 && (
-              <div className="mt-3 flex gap-2 overflow-x-auto">
+              <div data-scroll-fade className="mt-3 flex gap-2 overflow-x-auto">
                 {photos.map((src, i) => (
                   <button
                     key={src}

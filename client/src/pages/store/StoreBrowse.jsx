@@ -216,7 +216,7 @@ export default function StoreBrowse() {
             6px around and between the tabs; a tab's corner is the bar's
             (1.4rem) minus its 1px border and that 6px, so the curves match */}
         {categories?.length > 1 && (
-          <nav aria-label="Categories" className="flex gap-1.5 p-1.5 mb-5 border border-text/15 rounded-xl bg-surface-muted w-fit max-w-full overflow-x-auto">
+          <nav aria-label="Categories" data-scroll-fade className="flex gap-1.5 p-1.5 mb-5 border border-text/15 rounded-xl bg-surface-muted w-fit max-w-full overflow-x-auto">
             {categories.map((c) => (
               <Link
                 key={c.key}

@@ -1,9 +1,10 @@
 // "Pulse to confirm" on every button: a tap gives the button a quick pop
 // and a soft ring (App.css .tap-pulse), so every press shows it landed,
 // including Sign out, menu items and icon buttons. One listener for the
-// whole site (main.jsx). Disabled buttons don't pulse, and anything inside
+// whole site (main.jsx). Links styled as buttons opt in with data-pulse
+// (Button.jsx links, the merchant dashboard's stat cards). Disabled buttons don't pulse, and anything inside
 // [data-no-pulse] opts out.
-const BUTTONS = "button, [role='button'], [role='menuitem'], [role='tab'], [role='option'], input[type='submit'], input[type='button'], summary";
+const BUTTONS = "button, a[data-pulse], [role='button'], [role='menuitem'], [role='tab'], [role='option'], input[type='submit'], input[type='button'], summary";
 
 export function installTapPulse() {
   if (typeof document === "undefined") return;

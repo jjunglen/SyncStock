@@ -158,7 +158,7 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
               </div>
               </div>
               {images.length > 1 && (
-                <div className="mt-3 hidden gap-2 overflow-x-auto md:flex">
+                <div data-scroll-fade className="mt-3 hidden gap-2 overflow-x-auto md:flex">
                   {images.map((src, i) => (
                     <button
                       key={src}

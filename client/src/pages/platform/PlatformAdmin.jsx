@@ -199,7 +199,7 @@ function AdminMenu() {
 
   return (
     <nav aria-label="Admin sections" className="border-t border-border">
-      <div className="mx-auto max-w-6xl flex gap-1 overflow-x-auto px-4 sm:px-6 py-2 [scrollbar-width:none]">
+      <div data-scroll-fade className="mx-auto max-w-6xl flex gap-1 overflow-x-auto px-4 sm:px-6 py-2 [scrollbar-width:none]">
         {MENU.map(({ id, label }) => (
           <button
             key={id}

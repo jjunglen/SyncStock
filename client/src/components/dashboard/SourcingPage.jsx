@@ -120,7 +120,7 @@ export default function SourcingPage() {
             </div>
 
             {showFilters && (
-              <div className="mb-4 space-y-4 rounded-xl border border-border bg-surface p-4">
+              <div className="pop-menu mb-4 space-y-4 rounded-xl border border-border bg-surface p-4">
                 <div>
                   <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-muted">Stock</p>
                   <div className="flex flex-wrap gap-2">

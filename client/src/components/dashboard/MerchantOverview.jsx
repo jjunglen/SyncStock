@@ -454,7 +454,7 @@ export default function MerchantOverview({ sample }) {
       <Panel title="Top products" sub="Most viewed in this period. Tap one to see the dashboard for it.">
         {data && !data.products.length && <p className="mt-3 text-xs text-text-muted">No product views in this period yet.</p>}
         {data && data.products.length > 0 && (
-          <div className="-mx-2 mt-3 overflow-x-auto px-2">
+          <div data-scroll-fade className="-mx-2 mt-3 overflow-x-auto px-2">
             <table className="w-full min-w-[520px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-wider text-text-muted">

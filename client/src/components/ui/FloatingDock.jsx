@@ -50,7 +50,7 @@ export default function FloatingDock({ tabs, active, onTab, filters = false, act
       {/* Desktop: a bar under the header */}
       <div
         aria-hidden={!visible}
-        className={`fixed inset-x-0 top-16 z-30 hidden border-b border-border bg-bg/90 shadow-[0_8px_24px_rgb(0_0_0/0.35)] backdrop-blur transition-all duration-200 lg:block ${
+        className={`fixed inset-x-0 top-16 z-30 hidden border-b border-border bg-bg/90 shadow-[0_1px_1px_rgb(0_0_0/0.12),0_4px_8px_rgb(0_0_0/0.12),0_12px_24px_rgb(0_0_0/0.18)] backdrop-blur transition-all duration-200 lg:block ${
           visible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
         }`}
       >
@@ -100,7 +100,7 @@ export default function FloatingDock({ tabs, active, onTab, filters = false, act
       <nav
         aria-label="Dashboard"
         aria-hidden={!visible}
-        className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-border bg-surface/95 p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.45)] backdrop-blur transition-all duration-200 lg:hidden ${
+        className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-border bg-surface/95 p-1.5 shadow-[0_1px_1px_rgb(0_0_0/0.15),0_4px_8px_rgb(0_0_0/0.15),0_16px_32px_rgb(0_0_0/0.22),0_32px_64px_rgb(0_0_0/0.18)] backdrop-blur transition-all duration-200 lg:hidden ${
           visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
         }`}
       >

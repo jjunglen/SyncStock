@@ -603,7 +603,7 @@ export default function CustomerDashboard() {
 
       <div className="pt-16">
         {/* In the phone app the dock is the tab bar, so this row is left off phones */}
-        <div className={`flex border-b border-border px-4 md:px-10 overflow-x-auto ${inApp() ? "max-lg:hidden" : ""}`}>
+        <div data-scroll-fade className={`flex border-b border-border px-4 md:px-10 overflow-x-auto ${inApp() ? "max-lg:hidden" : ""}`}>
           {TABS.filter((t) => !t.comingSoonOnly || storeInfo?.coming_soon).map((t) => (
             <button
               key={t.key}

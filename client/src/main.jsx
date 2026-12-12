@@ -5,6 +5,7 @@ import * as Sentry from "@sentry/react";
 import "./App.css"
 import App from './App.jsx'
 import { installTapPulse } from "./lib/tapPulse.js";
+import { installScrollFade } from "./lib/scrollFade.js";
 import { IN_SHOPIFY_ADMIN, SHOPIFY_ADMIN_BASE, leaveIfOutsideAdmin } from "./lib/shopifyAdmin.js";
 
 // Error alerts for the browser side. Off unless VITE_SENTRY_DSN is set
@@ -41,6 +42,7 @@ window.addEventListener("vite:preloadError", (event) => {
 
 // The admin page opened outside the Shopify admin hands over instead
 installTapPulse();
+installScrollFade();
 
 if (!leaveIfOutsideAdmin()) ReachDOM.createRoot(document.getElementById('root'), {
   // React 19 hands crashes here instead of the console

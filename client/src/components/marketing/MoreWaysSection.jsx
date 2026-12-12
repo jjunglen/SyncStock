@@ -125,7 +125,7 @@ export default function MoreWaysSection() {
             text="Add a restock-alerts banner and a floating button to your Shopify theme in a couple of clicks — no code. Shoppers land straight on your SyncStock site."
           >
             <div className="relative h-44 w-full max-w-xs overflow-hidden rounded-xl border border-border bg-white text-neutral-900">
-              <div className="flex h-6 items-center gap-1.5 border-b border-neutral-200 px-2">
+              <div className="flex h-6 items-center gap-1.5 border-b border-black/10 px-2">
                 <span className="h-1.5 w-8 rounded bg-neutral-200" />
                 <span className="h-1.5 w-5 rounded bg-neutral-200" />
               </div>

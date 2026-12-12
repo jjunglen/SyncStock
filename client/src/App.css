@@ -10,7 +10,9 @@
   /* Boxes and panels: the template's glass (white at 5% over the page) */
   --color-surface: #151517;
   --color-surface-muted: #27272a;
-  --color-border: #27272a;
+  /* Alpha borders: see-through, so an edge reads the same on the page,
+     a panel or a colored card (about the old #27272a on the page) */
+  --color-border: rgb(255 255 255 / 0.11);
   --color-text: #fafafa;
   --color-text-muted: #9f9fa9;
 
@@ -51,6 +53,19 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Strong ease-out: fast start, long soft landing. Every Tailwind
+     transition and our own animations use it */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --default-transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+
+  /* Layered shadows: a tight contact shadow plus wider soft ones, so
+     raised things look lit instead of smudged */
+  --shadow-sm: 0 1px 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.06);
+  --shadow-md: 0 1px 1px rgb(0 0 0 / 0.07), 0 2px 4px rgb(0 0 0 / 0.07), 0 6px 12px rgb(0 0 0 / 0.07);
+  --shadow-lg: 0 1px 1px rgb(0 0 0 / 0.08), 0 4px 8px rgb(0 0 0 / 0.08), 0 16px 32px rgb(0 0 0 / 0.08);
+  --shadow-xl: 0 1px 1px rgb(0 0 0 / 0.08), 0 4px 8px rgb(0 0 0 / 0.08), 0 16px 32px rgb(0 0 0 / 0.1), 0 32px 64px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 1px 1px rgb(0 0 0 / 0.1), 0 6px 12px rgb(0 0 0 / 0.1), 0 24px 48px rgb(0 0 0 / 0.14), 0 48px 96px rgb(0 0 0 / 0.16);
 }
 
 /* Light theme — only applied on the customer dashboard pages, via
@@ -59,7 +74,7 @@
   --color-bg: #f8f7f7;
   --color-surface: #ffffff;
   --color-surface-muted: #f4f4f5;
-  --color-border: #e4e4e7;
+  --color-border: rgb(9 9 11 / 0.1);
   --color-text: #09090b;
   --color-text-muted: #71717b;
   /* The template's light-mode primary: burnt orange with white text */
@@ -103,6 +118,21 @@ body {
   background-color: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
+  /* Tabular numbers: every digit the same width, so prices, counts and
+     totals line up and don't jiggle when they change */
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  /* Balanced headlines: lines of even length, no lone word on the last
+     line; paragraphs avoid a one-word last line too */
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p, li, figcaption { text-wrap: pretty; }
+
+  /* Tactile buttons: they press in a little while held down */
+  button:not(:disabled):active,
+  [role="button"]:active,
+  a[data-pulse]:active { scale: 0.96; }
 }
 
 @keyframes signal-pulse {
@@ -607,7 +637,7 @@ html {
   from { clip-path: inset(100% 0 0 0 round 12px); transform: translateY(6px); }
   to { clip-path: inset(0 0 0 0 round 0); transform: none; }
 }
-.mask-reveal { animation: mask-reveal 420ms cubic-bezier(.2,.8,.2,1); }
+.mask-reveal { animation: mask-reveal 420ms var(--ease-out); }
 
 /* Fitts's law: small icon buttons get a 44px tap area on touch screens
    without changing how they look */
@@ -618,7 +648,7 @@ html {
 
 /* Expand the same element: the card's photo grows into the product
    page's photo (view transitions, ProductTile.jsx and StoreProduct.jsx) */
-::view-transition-group(product-photo) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-group(product-photo) { animation-duration: 320ms; animation-timing-function: var(--ease-out); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -633,7 +663,7 @@ html {
 @keyframes pop-fade { from { opacity: 0; } }
 @keyframes pop-settle { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .pop-backdrop { animation: pop-fade 220ms ease-out; }
-.pop-panel { animation: pop-settle 260ms cubic-bezier(.2,.8,.2,1); }
+.pop-panel { animation: pop-settle 260ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   .pop-backdrop, .pop-panel { animation: none; }
 }
@@ -650,9 +680,15 @@ html {
 /* Drawers slide in from the side (the cart), menus drop in under their
    button (sizes, notifications, share, search suggestions) */
 @keyframes pop-slide { from { transform: translateX(24px); opacity: 0; } }
-@keyframes pop-drop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
-.pop-drawer { animation: pop-slide 260ms cubic-bezier(.2,.8,.2,1); }
-.pop-menu { animation: pop-drop 180ms cubic-bezier(.2,.8,.2,1); transform-origin: top; }
+@keyframes pop-drop { from { opacity: 0; transform: scale(.95); } }
+.pop-drawer { animation: pop-slide 260ms var(--ease-out); }
+.pop-menu { animation: pop-drop 200ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   .tap-pulse, .pop-drawer, .pop-menu { animation: none; }
 }
+
+/* Masked scroll edges (lib/scrollFade.js): a row that scrolls sideways
+   fades out at the side with more to see, instead of cutting off */
+[data-scroll-fade][data-fade="right"] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+[data-scroll-fade][data-fade="left"] { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+[data-scroll-fade][data-fade="both"] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }

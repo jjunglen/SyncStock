@@ -83,11 +83,11 @@ export default function Button({
 
   if ((to || href) && !isDisabled) {
     return to ? (
-      <Link to={to} className={classes} {...props}>
+      <Link to={to} data-pulse className={classes} {...props}>
         {content}
       </Link>
     ) : (
-      <a href={href} className={classes} {...props}>
+      <a href={href} data-pulse className={classes} {...props}>
         {content}
       </a>
     );

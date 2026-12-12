@@ -139,14 +139,14 @@ export default function ShareButton({ item, variant = "row", className = "" }) {
         <div
           role="menu"
           className={`pop-menu absolute z-30 mt-1 w-48 rounded-xl border border-border bg-card p-1 shadow-lg ${
-            row ? "bottom-full right-0 mb-1" : "left-0 top-full"
+            row ? "bottom-full right-0 mb-1 origin-bottom-right" : "left-0 top-full origin-top-left"
           }`}
         >
           <button
             type="button"
             role="menuitem"
             onClick={copy}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-text/5"
+            className="flex w-full items-center gap-2.5 rounded-[calc(1.4rem-0.25rem)] px-3 py-2 text-left text-sm hover:bg-text/5"
           >
             <SwapIcon on={copied} onIcon={<LuCheck size={16} className="text-green-600" />} offIcon={<LuLink size={16} />} />
             {copied ? "Link copied" : "Copy link"}
@@ -162,7 +162,7 @@ export default function ShareButton({ item, variant = "row", className = "" }) {
                 e.stopPropagation();
                 setOpen(false);
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-text/5"
+              className="flex w-full items-center gap-2.5 rounded-[calc(1.4rem-0.25rem)] px-3 py-2 text-sm hover:bg-text/5"
             >
               <Icon size={16} aria-hidden="true" />
               {name}

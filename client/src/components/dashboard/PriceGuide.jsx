@@ -36,7 +36,7 @@ function ConditionBlock({ condition, data }) {
         </p>
       </div>
       {data.sizes.length > 0 && (
-        <div className="mt-2 overflow-x-auto">
+        <div data-scroll-fade className="mt-2 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-text-muted">
