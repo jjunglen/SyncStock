@@ -5,6 +5,7 @@ import { productPath, formatPrice } from "../../lib/productPath.js";
 import { getSubdomain } from "../../lib/getSubdomain.js";
 import { showToast } from "../../lib/toast.js";
 import { useStoreInfo } from "../../lib/storeInfo.js";
+import SwapIcon from "../ui/SwapIcon.jsx";
 
 // Share a product with a friend. On a phone it opens the phone's own share
 // sheet (Messages, Instagram, Snapchat…); on a computer, a small menu:
@@ -127,7 +128,7 @@ export default function ShareButton({ item, variant = "row", className = "" }) {
         title="Share"
         className={
           row
-            ? `inline-flex size-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-text/5 hover:text-text ${className}`
+            ? `tap-target inline-flex size-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-text/5 hover:text-text ${className}`
             : `flex w-full items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium transition-colors hover:border-text/40 ${className}`
         }
       >
@@ -147,7 +148,7 @@ export default function ShareButton({ item, variant = "row", className = "" }) {
             onClick={copy}
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-text/5"
           >
-            {copied ? <LuCheck size={16} className="text-green-600" aria-hidden="true" /> : <LuLink size={16} aria-hidden="true" />}
+            <SwapIcon on={copied} onIcon={<LuCheck size={16} className="text-green-600" />} offIcon={<LuLink size={16} />} />
             {copied ? "Link copied" : "Copy link"}
           </button>
           {options.map(({ label: name, icon: Icon, href }) => (

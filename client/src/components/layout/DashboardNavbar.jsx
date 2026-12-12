@@ -27,6 +27,8 @@ import { useTheme } from "../../lib/theme.js";
 import { useCart } from "../../lib/cart.js";
 import { storeHomePath } from "../../lib/storeLinks.js";
 import { useStoreInfo } from "../../lib/storeInfo.js";
+import { appAwareUrl } from "../../lib/inApp.js";
+import { getSubdomain } from "../../lib/getSubdomain.js";
 
 // The sweep on the Sell button: the brand gold, and a lighter tint for
 // the hover glow
@@ -40,6 +42,18 @@ export default function DashboardNavbar() {
   // Phones and tablets: the menu drawer (components/ui/Drawer.jsx)
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+  // The other stores this shopper joined, for "Switch store" (shown only
+  // with 2 or more); loaded the first time the menu opens
+  const [myStores, setMyStores] = useState(null);
+  useEffect(() => {
+    if (!menuOpen || myStores) return;
+    api
+      .get("/auth/my-stores")
+      .then((res) => setMyStores(res.data.data || []))
+      .catch(() => setMyStores([]));
+  }, [menuOpen, myStores]);
+  const here = getSubdomain();
+  const otherStores = myStores && myStores.length > 1 ? myStores.filter((s) => s.subdomain !== here) : [];
   const storeName = store?.name || "";
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   // ?cart=open opens the cart; ?cart=checkout (back from sign-up, or
@@ -188,6 +202,15 @@ export default function DashboardNavbar() {
             </DrawerLink>
           ))}
         </DrawerSection>
+        {otherStores.length > 0 && (
+          <DrawerSection title="Switch store">
+            {otherStores.map((s) => (
+              <DrawerLink key={s.subdomain} href={appAwareUrl(s.url)} icon={LuStore} onClick={closeMenu}>
+                {s.name}
+              </DrawerLink>
+            ))}
+          </DrawerSection>
+        )}
         <DrawerSection title="More">
           <DrawerLink to={storeHomePath()} icon={LuStore} onClick={closeMenu}>
             {storeName ? `${storeName} home page` : "Store home page"}

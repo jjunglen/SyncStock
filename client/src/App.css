@@ -579,3 +579,50 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .fire-flicker.on { animation: none; }
 }
+
+/* ---- Motion and touch rules (UX tips, 2026-12-12) ----
+   Pulse to confirm: a button that just did its job (alert set, added to
+   cart, link copied) pops once with a ring going out from it. Added by
+   lib/usePulse.js for one run. */
+@keyframes confirm-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes confirm-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-live) 55%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-live) 0%, transparent); }
+}
+.pulse-confirm { animation: confirm-pop 320ms cubic-bezier(.3,1.4,.5,1), confirm-ring 600ms ease-out; }
+
+/* Crossfade icons with blur (components/ui/SwapIcon.jsx): the old icon
+   shrinks and blurs out while the new one sharpens in, in place */
+.swap-icon { position: relative; display: inline-grid; }
+.swap-icon > * { grid-area: 1 / 1; transition: opacity 200ms ease, transform 200ms ease, filter 200ms ease; }
+.swap-icon > [data-on="false"] { opacity: 0; transform: scale(.5); filter: blur(4px); }
+
+/* Reveal with masks: a photo wipes in from the bottom as it loads,
+   instead of a flat fade (CardPhotos.jsx adds it on load) */
+@keyframes mask-reveal {
+  from { clip-path: inset(100% 0 0 0 round 12px); transform: translateY(6px); }
+  to { clip-path: inset(0 0 0 0 round 0); transform: none; }
+}
+.mask-reveal { animation: mask-reveal 420ms cubic-bezier(.2,.8,.2,1); }
+
+/* Fitts's law: small icon buttons get a 44px tap area on touch screens
+   without changing how they look */
+@media (pointer: coarse) {
+  .tap-target { position: relative; }
+  .tap-target::before { content: ""; position: absolute; inset: -6px -4px; }
+}
+
+/* Expand the same element: the card's photo grows into the product
+   page's photo (view transitions, ProductTile.jsx and StoreProduct.jsx) */
+::view-transition-group(product-photo) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-confirm, .mask-reveal { animation: none; }
+  .swap-icon > * { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

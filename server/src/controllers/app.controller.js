@@ -1,7 +1,7 @@
 const { shopperVisible } = require("../services/channel.service.js");
 const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
-const { Account, User, Store, Inventory, DeviceToken } = require("../models/index.js");
+const { sequelize, Account, User, Store, Inventory, DeviceToken } = require("../models/index.js");
 const {
   signToken,
   signAppHandoffToken,
@@ -9,6 +9,7 @@ const {
 } = require("../utils/jwt.js");
 const { issuedBeforeCutoff, startSession } = require("../utils/session.js");
 const { verifyAppleIdentityToken } = require("../utils/appleSignIn.js");
+const { verifyGoogleIdToken } = require("../utils/googleSignIn.js");
 const { enabledCategories, logoUrl } = require("../utils/storeSettings.js");
 const { storeBaseUrl, safeRedirectPath } = require("../utils/storeUrl.js");
 const { ensureMembership } = require("./auth.controller.js");
@@ -108,6 +109,53 @@ const appleSignIn = async (req, res) => {
   } catch (error) {
     console.error("Apple sign-in error:", error.message);
     return res.status(500).json({ success: false, message: "Apple sign-in failed" });
+  }
+};
+
+// POST /api/app/auth/google { id_token }
+// Matches accounts the same way as the website's Google login
+// (google.auth.controller.js): by email in any capitalization, with
+// Google's id kept in auth_id.
+const googleSignIn = async (req, res) => {
+  try {
+    const claims = await verifyGoogleIdToken(req.body.id_token);
+    if (!claims) {
+      return res.status(401).json({ success: false, message: "Google sign-in couldn't be verified" });
+    }
+    const emailVerified = claims.email_verified === true || claims.email_verified === "true";
+    if (!claims.email || !emailVerified) {
+      return res.status(400).json({ success: false, message: "Google didn't share a verified email" });
+    }
+    const email = String(claims.email).toLowerCase();
+    const fullName = String(claims.name || "").trim().slice(0, 100) || null;
+    const avatarUrl = claims.picture || null;
+
+    let account = await Account.findOne({
+      where: sequelize.where(sequelize.fn("lower", sequelize.col("email")), email),
+    });
+    // Imported Google accounts carry a placeholder id ("labsync:…")
+    const placeholderId = account?.auth_id?.startsWith("labsync:");
+
+    if (!account) {
+      account = await Account.create({
+        email,
+        full_name: fullName,
+        avatar_url: avatarUrl,
+        auth_id: claims.sub,
+        email_verified: true,
+      });
+    } else if (!account.email_verified || !account.auth_id || placeholderId) {
+      await account.update({
+        email_verified: true,
+        auth_id: !account.auth_id || placeholderId ? claims.sub : account.auth_id,
+        avatar_url: account.avatar_url || avatarUrl,
+        ...(!account.full_name && fullName && { full_name: fullName }),
+      });
+    }
+    return signedIn(res, account);
+  } catch (error) {
+    console.error("App Google sign-in error:", error.message);
+    return res.status(500).json({ success: false, message: "Google sign-in failed" });
   }
 };
 
@@ -294,7 +342,10 @@ const enterStore = async (req, res) => {
     if (!link || !store || !link.jti || !markUsed(link.jti, link.exp)) {
       return res.redirect(store ? storeBaseUrl(store) : process.env.FRONTEND_URL);
     }
-    const destination = `${storeBaseUrl(store)}${safeRedirectPath(req.query.to) || "/store/dashboard"}`;
+    // ?app=1 tells the site it's inside the app (client lib/inApp.js:
+    // the dock stays out, the store switcher shows)
+    const path = safeRedirectPath(req.query.to) || "/store/dashboard";
+    const destination = `${storeBaseUrl(store)}${path}${path.includes("?") ? "&" : "?"}app=1`;
 
     const account = await Account.findByPk(link.id);
     const membership = account
@@ -343,9 +394,31 @@ const unregisterDevice = async (req, res) => {
   }
 };
 
+// GET /api/auth/my-stores (site login) — the live stores this shopper
+// belongs to, for "Switch store" in the shopper menu. Only stores they
+// joined; the menu shows it when there are 2 or more.
+const myStores = async (req, res) => {
+  try {
+    const memberships = await User.findAll({ where: { account_id: req.account.id }, attributes: ["store_id"] });
+    const ids = memberships.map((m) => m.store_id);
+    const stores = ids.length
+      ? await Store.findAll({ where: { ...LIVE, id: { [Op.in]: ids } }, order: [["name", "ASC"]] })
+      : [];
+    return res.status(200).json({
+      success: true,
+      data: stores.map((s) => ({ subdomain: s.subdomain, name: s.name, url: storeBaseUrl(s), logo_url: logoUrl(s) })),
+    });
+  } catch (error) {
+    console.error("My stores error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to load your stores" });
+  }
+};
+
 module.exports = {
+  myStores,
   login,
   appleSignIn,
+  googleSignIn,
   me,
   updateSizes,
   listStores,

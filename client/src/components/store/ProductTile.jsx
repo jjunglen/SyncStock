@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { LuArrowRight } from "react-icons/lu";
 import { productPath } from "../../lib/productPath.js";
@@ -36,7 +37,10 @@ export default function ProductTile({ item, className = "", signedIn, swipe = tr
     <>
       {signedIn !== undefined && item.shopify_product_id && <TrackButton item={item} signedIn={signedIn} variant="row" />}
       {item.shopify_product_id && <ShareButton item={item} />}
-      <span className="inline-flex size-8 items-center justify-center rounded-lg text-text-muted" aria-hidden="true">
+      {/* Just a hint that the card opens: left off phones, where the
+          whole card is the tap target and the row needs room (Hick's
+          and Fitts's laws: fewer, bigger buttons) */}
+      <span className="inline-flex size-8 items-center justify-center rounded-lg text-text-muted max-sm:hidden" aria-hidden="true">
         <LuArrowRight size={16} />
       </span>
     </>
@@ -47,6 +51,18 @@ export default function ProductTile({ item, className = "", signedIn, swipe = tr
       onClick={(e) => {
         // The name's own link handles its clicks
         if (e.defaultPrevented || e.target.closest("a")) return;
+        // Expand the same element: this card's photo grows into the
+        // product page's photo (App.css, StoreProduct.jsx). Only the
+        // tapped card carries the name, so it's unique on the page.
+        const box = e.currentTarget.querySelector("[data-photo-box]");
+        if (box && document.startViewTransition) {
+          box.style.viewTransitionName = "product-photo";
+          const state = { cardPhoto: box.querySelector("img")?.currentSrc || cardImage(item.image_url) };
+          // BrowserRouter ignores navigate's viewTransition option, so the
+          // page swap runs inside the transition here
+          document.startViewTransition(() => flushSync(() => navigate(to, { state })));
+          return;
+        }
         navigate(to);
       }}
       className={`group relative cursor-pointer overflow-hidden supports-[overflow:clip]:overflow-clip rounded-xl border border-border bg-card transition-colors hover:border-text/20 ${className}`}

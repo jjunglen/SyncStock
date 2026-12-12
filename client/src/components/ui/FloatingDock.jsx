@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuPlus, LuSlidersHorizontal, LuX } from "react-icons/lu";
+import { inApp } from "../../lib/inApp.js";
 
 // The shopper dashboard's tabs, Filters and "Track a new item", kept in
 // reach on long lists. Shown once the shopper has scrolled a screen down
@@ -35,7 +36,8 @@ export default function FloatingDock({ tabs, active, onTab, filters = false, act
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const visible = shown || open;
+  // In the phone app the dock is the app's tab bar, so it always shows
+  const visible = shown || open || inApp();
   const hiddenProps = { tabIndex: visible ? 0 : -1 };
   const badge = activeCount > 0 && (
     <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-live px-1.5 text-[11px] font-semibold text-bg">

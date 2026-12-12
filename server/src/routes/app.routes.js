@@ -5,6 +5,7 @@ const { authLimiter } = require("../middleware/rateLimit.middleware.js");
 const {
   login,
   appleSignIn,
+  googleSignIn,
   me,
   updateSizes,
   listStores,
@@ -20,6 +21,7 @@ const {
 // but sign-in and /enter needs the app's Bearer login.
 router.post("/auth/login", authLimiter, login);
 router.post("/auth/apple", authLimiter, appleSignIn);
+router.post("/auth/google", authLimiter, googleSignIn);
 router.get("/enter", enterStore);
 
 router.use(authenticateApp);

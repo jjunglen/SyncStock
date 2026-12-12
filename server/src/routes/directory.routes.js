@@ -24,7 +24,8 @@ router.get("/", publicLimiter, async (req, res) => {
       categories: enabledCategories(s),
       other_name: otherCategoryName(s),
     }));
-    res.set("Cache-Control", "public, max-age=300");
+    // Short, so a store the platform admin lists shows up within a minute
+    res.set("Cache-Control", "public, max-age=60");
     return res.status(200).json({ success: true, data });
   } catch (error) {
     console.error("Store directory error:", error.message);

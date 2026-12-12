@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LuBellPlus, LuBellRing } from "react-icons/lu";
-import Spinner from "../ui/Spinner.jsx";
+import SwapIcon from "../ui/SwapIcon.jsx";
+import usePulse from "../../lib/usePulse.js";
 import { showToast } from "../../lib/toast.js";
 import { hasSizeChoice, quickTrack, trackedMessage, trackSignupPath, useTracked } from "../../lib/quickTrack.js";
 import TrackSizesModal from "./TrackSizesModal.jsx";
@@ -23,11 +24,14 @@ export default function TrackButton({ item, signedIn, className = "", variant = 
   const isTracked = useTracked(signedIn);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
-  const tracked = isTracked(item);
+  // Doherty threshold: a one-tap track shows as done the moment it's
+  // tapped (the bell rings while the server catches up; undone if it fails)
+  const tracked = isTracked(item) || busy;
+  const pulse = usePulse(tracked);
 
   const row = variant === "row";
   const base = row
-    ? `inline-flex size-8 items-center justify-center rounded-lg border border-transparent transition-colors ${className}`
+    ? `tap-target inline-flex size-8 items-center justify-center rounded-lg border border-transparent transition-colors ${className}`
     : `inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-sm transition-colors ${className}`;
   const idle = row
     ? "text-text-muted hover:bg-text/5 hover:text-text"
@@ -79,11 +83,11 @@ export default function TrackButton({ item, signedIn, className = "", variant = 
       aria-label={label}
       aria-pressed={tracked}
       title={tracked ? "Tracking" : "Track this"}
-      className={`${base} ${
+      className={`${base} ${pulse} ${
         tracked ? (row ? "text-live hover:bg-text/5" : "track-on") : idle
       }`}
     >
-      {busy ? <Spinner size={14} /> : tracked ? <LuBellRing size={16} aria-hidden="true" /> : <LuBellPlus size={16} aria-hidden="true" />}
+      <SwapIcon on={tracked} onIcon={<LuBellRing size={16} />} offIcon={<LuBellPlus size={16} />} />
     </button>
     {picking && <TrackSizesModal item={item} onClose={() => setPicking(false)} />}
     </>

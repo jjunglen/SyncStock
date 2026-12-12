@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { LuBellRing, LuChevronRight, LuShoppingBag, LuCheck } from "react-icons/lu";
 import StoreHeader from "../../components/store/StoreHeader.jsx";
 import StoreFooter from "../../components/store/StoreFooter.jsx";
@@ -17,11 +17,12 @@ import { itemConditionLabel } from "../../lib/alertOptions.js";
 import { categoryLabel } from "../../lib/categories.js";
 import { applyPageMeta as setPageMeta } from "../../lib/pageMeta.js";
 import NotFound from "../NotFound.jsx";
-import Spinner from "../../components/ui/Spinner.jsx";
 import { showToast } from "../../lib/toast.js";
 import { hasSizeChoice, quickTrack, trackedMessage, trackSignupPath, useTracked } from "../../lib/quickTrack.js";
 import TrackSizesModal from "../../components/store/TrackSizesModal.jsx";
 import ShareButton from "../../components/store/ShareButton.jsx";
+import Pulse from "../../components/ui/Pulse.jsx";
+import SwapIcon from "../../components/ui/SwapIcon.jsx";
 import { countProductClick } from "../../lib/productClick.js";
 
 // A product's public page (/p/<id>-<name>): photos, sizes, price and
@@ -60,6 +61,9 @@ function StoreProduct({ productId }) {
   const categories = useStoreCategories();
   const signedIn = useSignedIn();
   const cart = useCart();
+  // The tapped card's photo (ProductTile.jsx), shown while the page loads
+  // so it can grow straight into place
+  const cardPhoto = useLocation().state?.cardPhoto;
 
   const [data, setData] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -118,7 +122,13 @@ function StoreProduct({ productId }) {
         <div role="status" aria-label="Loading product" className="pt-24 px-4 md:px-10 max-w-6xl mx-auto">
           <div className="h-3 w-48 mb-6 animate-pulse rounded bg-text/10" />
           <div className="grid gap-8 md:grid-cols-2" aria-hidden="true">
-            <div className="aspect-square animate-pulse rounded-2xl bg-text/5" />
+            {cardPhoto ? (
+              <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-white" style={{ viewTransitionName: "product-photo" }}>
+                <img src={cardPhoto} alt="" className="h-full w-full object-contain p-2" />
+              </div>
+            ) : (
+              <div className="aspect-square animate-pulse rounded-2xl bg-text/5" />
+            )}
             <div className="space-y-4">
               <div className="h-3 w-24 animate-pulse rounded bg-text/10" />
               <div className="h-8 w-4/5 animate-pulse rounded bg-text/10" />
@@ -228,7 +238,9 @@ function StoreProduct({ productId }) {
           <div>
             {/* Swipe between the photos (arrows on a computer); the
                 thumbnails below pick one and follow along */}
-            <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-white">
+            {/* view-transition-name: a product card's photo grows into
+                this one (ProductTile.jsx, App.css) */}
+            <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-white" style={{ viewTransitionName: "product-photo" }}>
               <CardPhotos
                 item={{ ...item, image_urls: photos }}
                 imgClassName="p-2"
@@ -289,7 +301,7 @@ function StoreProduct({ productId }) {
 
             <div className="mt-6 flex flex-col gap-3 sm:max-w-sm">
               {chosen?.in_stock ? (
-                inCart ? (
+                <Pulse on={inCart}>{inCart ? (
                   <Button to={checkoutPath(signedIn)} rel="nofollow" variant="primary" fullWidth>
                       <span className="flex items-center justify-center gap-2"><LuCheck size={16} /> In your cart · Check out ({cart.length})</span>
                     </Button>
@@ -297,24 +309,24 @@ function StoreProduct({ productId }) {
                   <Button variant="primary" fullWidth onClick={handleAdd} disabled={cartFull}>
                     <span className="flex items-center justify-center gap-2"><LuShoppingBag size={16} /> {cartFull ? `Cart full (${MAX_CART_ITEMS} items)` : "Add to cart"}</span>
                   </Button>
-                )
+                )}</Pulse>
               ) : (
                 <p className="rounded-lg bg-text/5 px-4 py-3 text-sm text-text-muted">
                   {chosen?.size ? `Size ${chosen.size} is sold out.` : "Sold out."} Get an alert and you'll hear the moment it's back.
                 </p>
               )}
               {signedIn ? (
-                <Button
+                <Pulse on={tracked}><Button
                   variant={chosen?.in_stock ? "secondary" : "primary"}
                   fullWidth
                   onClick={handleTrack}
                   disabled={tracking}
                 >
                   <span className="flex items-center justify-center gap-2">
-                    {tracking ? <Spinner size={16} /> : tracked ? <LuCheck size={16} /> : <LuBellRing size={16} />}
-                    {tracked ? "Tracking · add sizes" : "Get an alert for your size"}
+                    <SwapIcon on={tracked || tracking} onIcon={<LuCheck size={16} />} offIcon={<LuBellRing size={16} />} />
+                    {tracked || tracking ? "Tracking · add sizes" : "Get an alert for your size"}
                   </span>
-                </Button>
+                </Button></Pulse>
               ) : (
                 <Button to={trackSignupPath(trackItem)} rel="nofollow" variant={chosen?.in_stock ? "secondary" : "primary"} fullWidth>
                   <span className="flex items-center justify-center gap-2"><LuBellRing size={16} /> Get an alert for your size</span>

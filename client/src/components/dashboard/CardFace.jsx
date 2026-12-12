@@ -118,7 +118,7 @@ export default function CardFace({ item, size = "md", photo, actions, nameTo, fo
   return (
     <div className="flex h-full flex-col gap-3 p-2">
       <div className="relative shrink-0">
-        <div className="relative aspect-square overflow-hidden rounded-[0.9rem] bg-white">{photo}</div>
+        <div data-photo-box className="relative aspect-square overflow-hidden rounded-[0.9rem] bg-white">{photo}</div>
         {item.size && (
           <span
             className={`pointer-events-none absolute top-2 right-2 z-[2] rounded-[0.4rem] bg-black/70 font-medium whitespace-nowrap text-white ${SIZE_PILL[size]}`}

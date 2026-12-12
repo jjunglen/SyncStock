@@ -35,6 +35,7 @@ import { ProductSkeletonGrid } from "../../components/store/ProductSkeleton.jsx"
 import { showToast } from "../../lib/toast.js";
 import { hasSizeChoice, onTracked, quickTrack, setTrackedAlerts, trackedMessage } from "../../lib/quickTrack.js";
 import TrackSizesModal from "../../components/store/TrackSizesModal.jsx";
+import { inApp } from "../../lib/inApp.js";
 
 // short: the label in the phone dock (components/ui/FloatingDock.jsx)
 const TABS = [
@@ -460,6 +461,9 @@ export default function CustomerDashboard() {
         ]
       : null;
 
+  // In the phone app these live only in the dock's Filters sheet (one
+  // button instead of four boxes); search stays on the page
+  const inlineFilters = inApp() ? "contents max-lg:hidden" : "contents";
   const brandAndPriceFilters = (
     <>
       {filterSelect("Brand", brandFilter, changeBrand, [
@@ -594,7 +598,8 @@ export default function CustomerDashboard() {
       )}
 
       <div className="pt-16">
-        <div className="flex border-b border-border px-4 md:px-10 overflow-x-auto">
+        {/* In the phone app the dock is the tab bar, so this row is left off phones */}
+        <div className={`flex border-b border-border px-4 md:px-10 overflow-x-auto ${inApp() ? "max-lg:hidden" : ""}`}>
           {TABS.filter((t) => !t.comingSoonOnly || storeInfo?.coming_soon).map((t) => (
             <button
               key={t.key}
@@ -675,7 +680,7 @@ export default function CustomerDashboard() {
 
               <div className="flex items-center gap-3 mb-6 flex-wrap">
                 {searchBox("Search your sizes")}
-                {brandAndPriceFilters}
+                <div className={inlineFilters}>{brandAndPriceFilters}</div>
               </div>
 
               {!inStock.loading && closeMatchNote(inStock.meta)}
@@ -743,9 +748,9 @@ export default function CustomerDashboard() {
               <div className="flex items-center gap-3 mb-6 flex-wrap">
                 {searchBox("Search inventory")}
                 {sizeFilter && (
-                  <div className={`${filterWidth} ${showSwitcher ? "lg:hidden" : ""}`}>{sizeFilter}</div>
+                  <div className={`${filterWidth} ${showSwitcher ? "lg:hidden" : ""} ${inApp() ? "max-lg:hidden" : ""}`}>{sizeFilter}</div>
                 )}
-                {brandAndPriceFilters}
+                <div className={inlineFilters}>{brandAndPriceFilters}</div>
               </div>
 
               {!browse.loading && closeMatchNote(browse.meta)}

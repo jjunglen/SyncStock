@@ -2,6 +2,8 @@ import { useLocation } from "react-router-dom";
 import { LuCheck, LuShoppingBag } from "react-icons/lu";
 import { useCart, addToCart, removeFromCart, MAX_CART_ITEMS } from "../../lib/cart.js";
 import { showToast } from "../../lib/toast.js";
+import SwapIcon from "../ui/SwapIcon.jsx";
+import usePulse from "../../lib/usePulse.js";
 
 // Add to cart from a card, without opening the product: the shopper's
 // cart (lib/cart.js), checked out together from the header's cart.
@@ -31,6 +33,8 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
   const location = useLocation();
   const inCart = cart.some((i) => i.id === item.id);
   const full = !inCart && cart.length >= MAX_CART_ITEMS;
+  const pulse = usePulse(inCart);
+  const icon = <SwapIcon on={inCart} onIcon={<LuCheck size={16} />} offIcon={<LuShoppingBag size={16} />} />;
 
   const add = (e) => {
     e.preventDefault();
@@ -69,11 +73,11 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
         onClick={add}
         aria-label={label}
         title={inCart ? "In your cart (tap to remove)" : "Add to cart"}
-        className={`inline-flex shrink-0 items-center justify-center transition rounded-[calc(1.4rem-12px)] ${compact ? "size-8" : "size-9"} ${
+        className={`${pulse} inline-flex shrink-0 items-center justify-center transition rounded-[calc(1.4rem-12px)] ${compact ? "size-8" : "size-9"} ${
           inCart ? "text-live ring-1 ring-live/50 ring-inset" : "cart-cta"
         }`}
       >
-        {inCart ? <LuCheck size={16} aria-hidden="true" /> : <LuShoppingBag size={16} aria-hidden="true" />}
+        {icon}
       </button>
     );
   }
@@ -84,11 +88,11 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
         type="button"
         onClick={add}
         aria-label={label}
-        className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition ${
+        className={`${pulse} flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition ${
           inCart ? "border border-live/40 text-live" : "bg-primary text-primary-text hover:brightness-105"
         }`}
       >
-        {inCart ? <LuCheck size={16} aria-hidden="true" /> : <LuShoppingBag size={16} aria-hidden="true" />}
+        {icon}
         {inCart ? "In your cart" : "Add to cart"}
       </button>
     );
@@ -100,11 +104,11 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
       onClick={add}
       aria-label={label}
       title={inCart ? "In your cart (tap to remove)" : "Add to cart"}
-      className={`mr-1.5 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-bold transition ${compact ? "h-8 rounded-lg px-2.5 text-xs" : "h-9 rounded-xl px-3.5 text-sm"} ${
+      className={`${pulse} mr-1.5 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-bold transition ${compact ? "h-8 rounded-lg px-2.5 text-xs" : "h-9 rounded-xl px-3.5 text-sm"} ${
         iconOnlyOnPhones ? "max-sm:w-7 max-sm:px-0" : ""
       } ${inCart ? "text-live ring-1 ring-live/50 ring-inset" : "cart-cta"}`}
     >
-      {inCart ? <LuCheck size={16} aria-hidden="true" /> : <LuShoppingBag size={16} aria-hidden="true" />}
+      {icon}
       <span className={iconOnlyOnPhones ? "max-sm:hidden" : ""}>{inCart ? "In cart" : "Add to cart"}</span>
     </button>
   );

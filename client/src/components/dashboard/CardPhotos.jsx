@@ -22,6 +22,10 @@ import { cardImage } from "../../lib/cardImage.js";
 // click, so it doesn't open the product. Arrows show on hover on any
 // screen with a mouse or trackpad.
 
+// Reveal with masks: a photo wipes in as it arrives (App.css .mask-reveal).
+// Added on load, so a photo that loaded before the page was ready just shows.
+const revealOnLoad = (e) => e.currentTarget.classList.add("mask-reveal");
+
 const MAX_PHOTOS = 8;
 
 export default function CardPhotos({ item, imgClassName = "", emptyClassName = "bg-surface-muted", large = false, fullSize = false, index: shown, onIndexChange }) {
@@ -48,7 +52,7 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
   if (!photos.length) return <div className={`h-full w-full ${emptyClassName}`} />;
 
   if (photos.length === 1) {
-    return <img src={photos[0]} alt={item.product_name} loading="lazy" decoding="async" className={`h-full w-full object-contain ${imgClassName}`} />;
+    return <img src={photos[0]} alt={item.product_name} loading="lazy" decoding="async" onLoad={revealOnLoad} className={`h-full w-full object-contain ${imgClassName}`} />;
   }
 
   const onScroll = () => {
@@ -77,13 +81,25 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
         el.style.scrollSnapType = "none";
         el.style.cursor = "grabbing";
       }
-      el.scrollLeft = startLeft - dx;
+      // Rubber band past the edge: before the first photo or after the
+      // last, the strip follows the mouse at a third of the distance,
+      // then springs back on release (phones bounce on their own)
+      const wanted = startLeft - dx;
+      const max = el.scrollWidth - width;
+      const over = wanted < 0 ? wanted : wanted > max ? wanted - max : 0;
+      el.scrollLeft = Math.max(0, Math.min(max, wanted));
+      el.style.transition = "";
+      el.style.transform = over ? `translateX(${-over / 3}px)` : "";
       loadUpTo(Math.ceil(el.scrollLeft / width) + 1);
     };
     const onUp = (ev) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       if (!moved) return;
+      if (el.style.transform) {
+        el.style.transition = "transform 450ms cubic-bezier(.2,1.5,.4,1)";
+        el.style.transform = "";
+      }
       const dx = ev.clientX - startX;
       const from = Math.round(startLeft / width);
       // A short drag (a sixth of the photo) is enough to move one photo
@@ -152,6 +168,7 @@ export default function CardPhotos({ item, imgClassName = "", emptyClassName = "
               loading="lazy"
               decoding="async"
               draggable={false}
+              onLoad={revealOnLoad}
               className={`h-full w-full shrink-0 snap-center snap-always object-contain ${imgClassName}`}
             />
           ) : (
