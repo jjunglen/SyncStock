@@ -1,30 +1,98 @@
 import MerchantSidebar from "../dashboard/MerchantSidebar.jsx";
-import { DashboardBody } from "../dashboard/MerchantDashboard.jsx";
+import MerchantOverview from "../dashboard/MerchantOverview.jsx";
+import StoryStatsCard from "../dashboard/StoryStatsCard.jsx";
 import { PreviewMode } from "../../lib/previewMode.js";
 
 // The landing page hero's picture of the merchant dashboard: the real
-// sidebar and dashboard (components/dashboard), drawn with sample data so
-// it always matches the product. Sample data only — a real store's
-// numbers would expose its customers and revenue. It can't be clicked
-// (inert) and fetches nothing.
+// sidebar and dashboard (components/dashboard: MerchantOverview and the
+// story card, as in MerchantDashboard.jsx), drawn with sample data so it
+// always matches the product. Sample data only — a real store's numbers
+// would expose its customers and revenue. It can't be clicked (inert)
+// and fetches nothing.
 
 const PREVIEW_STORE = { name: "Your Store", plan: "pro", subdomain: null };
 
-const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+const DAY = 24 * 60 * 60 * 1000;
+const minutesAgo = (m) => new Date(Date.now() - m * 60 * 1000).toISOString();
+const isoDay = (offset) => new Date(Date.now() - offset * DAY).toISOString().slice(0, 10);
 
-const SOURCING = [
-  { product_key: "j4-bred", product_name: "Jordan 4 Retro Bred Reimagined", size: "10M/11.5W", demand_count: 48, currently_in_stock: false },
-  { product_key: "dunk-panda", product_name: "Nike Dunk Low Retro White Black Panda", size: "9M/10.5W", demand_count: 36, currently_in_stock: true },
-  { product_key: "nb-550", product_name: "New Balance 550 White Green", size: "11M/12.5W", demand_count: 27, currently_in_stock: false },
-  { product_key: "j1-chicago", product_name: "Jordan 1 Retro High OG Chicago Lost and Found", size: "10.5M/12W", demand_count: 22, currently_in_stock: true },
+// The same made-up numbers on every visit: a steady wave with busier
+// weekends and a slow climb, so "vs previous" reads as growth
+const wave = (i, salt) => {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+const sampleDay = (offset) => {
+  const date = new Date(Date.now() - offset * DAY);
+  const weekend = [0, 5, 6].includes(date.getDay()) ? 1.35 : 1;
+  const growth = 1 + (180 - offset) / 260;
+  const visitors = Math.round((70 + wave(offset, 1) * 40) * weekend * growth);
+  const views = Math.round(visitors * (2.6 + wave(offset, 2)));
+  const alerts = Math.round((18 + wave(offset, 3) * 30) * growth);
+  const clicks = Math.round(alerts * (0.35 + wave(offset, 4) * 0.2) + visitors * 0.08);
+  const sales = wave(offset, 5) < 0.55 ? 1 + Math.floor(wave(offset, 6) * 3) : 0;
+  return { day: isoDay(offset), visitors, views, alerts, clicks, revenue: sales * (180 + Math.round(wave(offset, 7) * 140)) };
+};
+
+const PRODUCTS = [
+  { shopify_product_id: "1", name: "Jordan 4 Retro Bred Reimagined", image_url: null, views: 1840, clicks: 212, waiting: 48, sold: 9 },
+  { shopify_product_id: "2", name: "Nike Dunk Low Retro White Black Panda", image_url: null, views: 1322, clicks: 164, waiting: 36, sold: 14 },
+  { shopify_product_id: "3", name: "Jordan 1 Retro High OG Chicago Lost and Found", image_url: null, views: 1105, clicks: 131, waiting: 22, sold: 6 },
+  { shopify_product_id: "4", name: "New Balance 550 White Green", image_url: null, views: 764, clicks: 72, waiting: 27, sold: 4 },
 ];
 
-const PURCHASES = [
-  { id: "1", product_name: "Jordan 1 Retro High OG Chicago Lost and Found", size: "10.5M/12W", purchased_at: daysAgo(0), attribution_source: "cart_tag", price_paid: "385.00" },
-  { id: "2", product_name: "adidas Yeezy Boost 350 V2 Onyx", size: "9.5M/11W", purchased_at: daysAgo(1), attribution_source: "pixel", price_paid: "240.00" },
-  { id: "3", product_name: "Nike Dunk Low Grey Fog", size: "8M/9.5W", purchased_at: daysAgo(2), attribution_source: "cart_tag", price_paid: "145.00" },
-  { id: "4", product_name: "Jordan 3 Retro White Cement Reimagined", size: "11M/12.5W", purchased_at: daysAgo(3), attribution_source: "cart_tag", price_paid: "260.00" },
+const ACTIVITY = [
+  { kind: "sale", label: "Jordan 1 Retro High OG Chicago", amount: 385, at: minutesAgo(12) },
+  { kind: "click", channel: "email", label: "Jordan 4 Retro Bred Reimagined", at: minutesAgo(26) },
+  { kind: "shopper", channel: "shopify_banner", at: minutesAgo(41) },
+  { kind: "click", channel: "story", label: "Nike Dunk Low Panda", at: minutesAgo(73) },
+  { kind: "sale", label: "adidas Yeezy Boost 350 V2 Onyx", amount: 240, at: minutesAgo(130) },
+  { kind: "click", channel: "cart", label: "New Balance 550 White Green", at: minutesAgo(190) },
+  { kind: "shopper", channel: "instore", at: minutesAgo(260) },
 ];
+
+// MerchantOverview's data (GET /api/analytics/overview) for a range
+const sample = (range) => {
+  const scale = range / 30;
+  const days = [];
+  for (let offset = range * 2 - 1; offset >= 0; offset--) days.push(sampleDay(offset));
+  const heatmap = [];
+  for (let offset = 90; offset >= 0; offset--) heatmap.push({ day: isoDay(offset), visitors: sampleDay(offset).visitors });
+  return {
+    range,
+    product: null,
+    days,
+    funnel: {
+      tracking: Math.round(1284 * Math.min(1, 0.6 + scale * 0.4)),
+      alerted: Math.round(612 * scale),
+      clicked: Math.round(241 * scale),
+      bought: Math.round(58 * scale),
+    },
+    sources: [
+      { channel: "email", clicks: Math.round(540 * scale) },
+      { channel: "buy_now", clicks: Math.round(210 * scale) },
+      { channel: "cart", clicks: Math.round(160 * scale) },
+      { channel: "story", clicks: Math.round(120 * scale) },
+    ],
+    heatmap,
+    products: PRODUCTS.map((p) => ({
+      ...p,
+      views: Math.round(p.views * scale),
+      clicks: Math.round(p.clicks * scale),
+      sold: Math.max(1, Math.round(p.sold * scale)),
+    })),
+    activity: ACTIVITY,
+  };
+};
+
+const STORIES = {
+  stories_on: true,
+  clicks: 486,
+  purchases: 11,
+  revenue: 2915,
+  conversion_rate: 11 / 486,
+  top: [],
+};
 
 // fill: the whole screen, no fade — for App Store screenshots
 export default function DashboardPreview({ fill = false }) {
@@ -39,7 +107,7 @@ export default function DashboardPreview({ fill = false }) {
       }`}
     >
       {/* The numbers are made up — say so (Shopify: only factual info) */}
-      <span className="absolute top-3 right-3 z-20 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-text-muted">
+      <span className="absolute bottom-3 right-3 z-20 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-text-muted">
         Sample data
       </span>
       {/* Fades out the cut-off bottom edge */}
@@ -48,17 +116,10 @@ export default function DashboardPreview({ fill = false }) {
       )}
       <MerchantSidebar preview={PREVIEW_STORE} />
       <div className="flex-1 min-w-0 p-4 md:p-6">
-        <DashboardBody
-          sourcing={SOURCING}
-          loadingSourcing={false}
-          productsTracked={342}
-          recentPurchases={PURCHASES}
-          loadingPurchases={false}
-          revenue={{ total_revenue: 12480 }}
-          funnel={{ tracking: 1284, notified: 612, clicked: 241, purchased: 118, notifications_sent: 8932 }}
-          customerCount={1284}
-          fromWebsite={{ from_website: 312, website_clicks: 2047 }}
-        />
+        <MerchantOverview sample={sample} />
+        <div className="mt-4">
+          <StoryStatsCard stories={STORIES} />
+        </div>
       </div>
     </div>
     </PreviewMode.Provider>

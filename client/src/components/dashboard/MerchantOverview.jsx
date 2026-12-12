@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "./PreviewLink.jsx";
 import { LuX, LuImage } from "react-icons/lu";
 import RecentActivity from "./RecentActivity.jsx";
 import api from "../../lib/api.js";
+import { usePreviewMode } from "../../lib/previewMode.js";
 
 // The merchant dashboard's overview (GET /api/analytics/overview): pick a
 // range (7, 30 or 90 days) and a number to chart. Each card shows its
@@ -10,6 +11,8 @@ import api from "../../lib/api.js";
 // per day with the previous range dashed behind it. Tapping a product in
 // Top products narrows everything to that product. Store visits and
 // product views are kept 90 days, so there's no longer range.
+// sample: (range) => data in the same shape, fetching nothing — the
+// landing page's preview (marketing/DashboardPreview.jsx)
 
 const RANGES = [7, 30, 90];
 const METRICS = [
@@ -298,15 +301,20 @@ function Num({ v, accent = false }) {
   );
 }
 
-export default function MerchantOverview() {
+export default function MerchantOverview({ sample }) {
   const [range, setRange] = useState(30);
   const [metricId, setMetricId] = useState("views");
   const [compare, setCompare] = useState(true);
   const [focus, setFocus] = useState(null); // { id, name }
-  const [data, setData] = useState(null);
+  const [fetched, setData] = useState(null);
   const [error, setError] = useState("");
+  const sampleData = useMemo(() => (sample ? sample(range) : null), [sample, range]);
+  const data = sampleData || fetched;
+  // In the landing page preview this isn't the page's own heading
+  const Heading = usePreviewMode() ? "p" : "h1";
 
   useEffect(() => {
+    if (sample) return undefined;
     let active = true;
     const params = new URLSearchParams({ range: String(range) });
     if (focus) params.set("product", focus.id);
@@ -321,7 +329,7 @@ export default function MerchantOverview() {
     return () => {
       active = false;
     };
-  }, [range, focus]);
+  }, [range, focus, sample]);
 
   const metric = METRICS.find((m) => m.id === metricId);
   const days = data?.days || [];
@@ -332,7 +340,7 @@ export default function MerchantOverview() {
     <div className={loading && data ? "opacity-60 transition-opacity" : "transition-opacity"}>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="mr-auto min-w-0">
-          <h1 className="font-display text-2xl font-semibold">Dashboard</h1>
+          <Heading className="font-display text-2xl font-semibold">Dashboard</Heading>
           <p className="mt-1 break-words text-sm text-text-muted">{focus ? focus.name : "Here's how your store is performing."}</p>
         </div>
         {focus && (

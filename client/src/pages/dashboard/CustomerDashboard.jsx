@@ -703,7 +703,7 @@ export default function CustomerDashboard() {
                         key={item.id}
                         onClick={() => setSelectedItem(item)}
                       >
-                        <ProductCard item={item} onOpen={() => setSelectedItem(item)} />
+                        <ProductCard item={item} onOpen={() => setSelectedItem(item)} share />
                       </CellToggle>
                     ))}
                   </ContainerToggle>
@@ -768,7 +768,7 @@ export default function CustomerDashboard() {
                         key={item.id}
                         onClick={() => setSelectedItem(item)}
                       >
-                        <ProductCard item={item} onOpen={() => setSelectedItem(item)} signedIn />
+                        <ProductCard item={item} onOpen={() => setSelectedItem(item)} signedIn share />
                       </CellToggle>
                     ))}
                   </ContainerToggle>

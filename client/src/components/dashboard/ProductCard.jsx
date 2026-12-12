@@ -3,6 +3,7 @@ import { LuInfo, LuX, LuArrowRight, LuExternalLink } from "react-icons/lu";
 import { useLayout } from "../ui/AnimatedToggleLayout.jsx";
 import TrackButton from "../store/TrackButton.jsx";
 import CartButton from "../store/CartButton.jsx";
+import ShareButton from "../store/ShareButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
 import CardFace from "./CardFace.jsx";
 import { useDetailsHint, dismissDetailsHint } from "../../lib/detailsHint.js";
@@ -164,11 +165,13 @@ function CardFlow({ id, still = false }) {
 // panel's "See condition" uses it
 // signedIn: adds the Track bell to the price row; in-stock items also get
 // Add to cart there (CartButton)
+// share: adds the Share button beside the bell (the shopper's dashboard on
+// a store site; not the marketing previews, which have no store to link to)
 // The card's face (photo, deal, size, name, tags, price) is CardFace.jsx,
 // shared with the public tiles.
 const SIZE_FOR = { list: "lg", "2col": "md", "4col": "sm" };
 
-export default function ProductCard({ item, onOpen, signedIn }) {
+export default function ProductCard({ item, onOpen, signedIn, share }) {
   const layout = useLayout();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const cardRef = useRef(null);
@@ -192,6 +195,7 @@ export default function ProductCard({ item, onOpen, signedIn }) {
       {/* The price row keeps just the quiet icons (Track, Details); buying
           (Buy now, Add to cart) has the line below to itself */}
       {signedIn && item.shopify_product_id && <TrackButton item={item} signedIn variant="row" className="bell-btn" />}
+      {share && item.shopify_product_id && <ShareButton item={item} className={size === "md" ? "max-sm:size-7" : ""} />}
       {hasDetails ? (
         <DetailsButton item={item} open={detailsOpen} onToggle={toggleDetails} tight={size === "md"} />
       ) : (
