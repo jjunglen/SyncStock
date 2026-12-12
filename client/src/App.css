@@ -417,6 +417,14 @@ html {
 :root[data-theme="light"] .cart-cta:hover {
   background: linear-gradient(to bottom, rgb(233 104 12 / 0.7), rgb(233 104 12 / 0.9));
 }
+/* Light theme: Add to cart in near-black, so it reads apart from the
+   orange Buy now beside it (dark theme keeps it white) */
+:root[data-theme="light"] .cart-cta {
+  background: linear-gradient(to bottom, #3f3f46, #18181b);
+}
+:root[data-theme="light"] .cart-cta:hover {
+  background: linear-gradient(to bottom, #52525b, #27272a);
+}
 
 /* A card's Details button (ProductCard.jsx) lights up under the mouse:
    white text and edge, a soft wash and glow (brand orange in light theme).

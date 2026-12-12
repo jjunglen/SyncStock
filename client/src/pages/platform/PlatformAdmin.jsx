@@ -16,6 +16,7 @@ import SyncStockMark from "../../components/ui/SyncStockMark.jsx";
 import SalesHistory from "./SalesHistory.jsx";
 import SearchMonitor from "./SearchMonitor.jsx";
 import SubdomainEditor from "./SubdomainEditor.jsx";
+import Switch from "../../components/ui/Switch.jsx";
 import { WantedItem, AllWanted } from "./WantedList.jsx";
 
 // SyncStock's own admin page: how every store is doing, and what
@@ -60,6 +61,32 @@ function storeState(store) {
 const billingLabel = (store) =>
   store.plan === "internal" || store.billing_status === "exempt" ? "Free (flagship)" : store.billing_status || "No plan";
 
+// Shows or hides the store on Joined stores (syncstock.io/stores). Only
+// live stores can appear there; the rest just keep the setting.
+function ListedSwitch({ store, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const toggle = async (value) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api.put(`/platform/stores/${store.id}/listed`, { listed: value });
+      onChanged({ app_listed: value });
+    } catch (err) {
+      setError(err.response?.data?.message || "Couldn't change it");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+      <Switch label={`Show ${store.name} on Joined stores`} checked={!!store.app_listed} disabled={busy} onChange={toggle} size="sm" />
+      <span>On Joined stores</span>
+      {error && <span className="text-danger">{error}</span>}
+    </div>
+  );
+}
+
 function StoreRow({ store, days, onChanged }) {
   const state = storeState(store);
   return (
@@ -68,6 +95,7 @@ function StoreRow({ store, days, onChanged }) {
         <div className="min-w-0">
           <p className="font-semibold truncate">{store.name}</p>
           <SubdomainEditor store={store} onChanged={(changes) => onChanged(store.id, changes)} />
+          <ListedSwitch store={store} onChanged={(changes) => onChanged(store.id, changes)} />
         </div>
         <div className="flex flex-wrap gap-1.5">
           <span className={`text-xs px-2 py-0.5 rounded-full ${state.className}`}>{state.label}</span>

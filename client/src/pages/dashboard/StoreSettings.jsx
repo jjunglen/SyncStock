@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LuSettings, LuEye, LuPalette, LuMail, LuUpload, LuHandCoins, LuCircleCheck, LuLayoutTemplate, LuExternalLink, LuSmartphone, LuInstagram, LuQrCode, LuPrinter, LuSearch, LuClock, LuFlame } from "react-icons/lu";
+import { LuSettings, LuEye, LuPalette, LuMail, LuUpload, LuHandCoins, LuCircleCheck, LuLayoutTemplate, LuExternalLink, LuInstagram, LuQrCode, LuPrinter, LuSearch, LuClock, LuFlame } from "react-icons/lu";
 import { Link } from "react-router-dom";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -629,26 +629,6 @@ export default function StoreSettings() {
                     {storyNote || "Uses the last 24 hours of new arrivals (up to 10)."}
                   </p>
                 </div>
-              </div>
-            </Section>
-
-            {/* Joined stores (syncstock.io/stores), and later the phone
-                app's store list — the same opt-in (stores.app_listed) */}
-            <Section
-              icon={LuSmartphone}
-              title="Joined stores"
-              description="List your store on syncstock.io/stores so new shoppers can find it and open your shopper site. Only your store's name, logo and categories are shown."
-            >
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-sm">List my store</span>
-                <Switch
-                  label="List my store on Joined stores"
-                  checked={!!settings.app_listed}
-                  disabled={busy === "listed"}
-                  onChange={(value) =>
-                    run("listed", () => api.put("/store/settings", { app_listed: value }), value ? "Your store is listed" : "Your store is hidden")
-                  }
-                />
               </div>
             </Section>
 

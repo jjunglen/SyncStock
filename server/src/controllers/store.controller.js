@@ -765,6 +765,9 @@ const billingCallback = async (req, res) => {
       sms_enabled: true,
       onboarding_step: "complete",
       status: "active",
+      // Paying stores show on Joined stores (syncstock.io/stores) once
+      // they're set up; only the platform admin can hide one
+      ...(!store.billing_started_at && { app_listed: true }),
     });
     await connectChannelAfterSetup(store);
     return res.redirect(inAdmin() ? adminAppUrl(store.shopify_domain) : `${process.env.FRONTEND_URL}/dashboard`);

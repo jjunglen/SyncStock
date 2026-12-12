@@ -26,7 +26,7 @@ const getOverview = async (req, res) => {
         SELECT
           s.id, s.name, s.subdomain, s.shopify_domain, s.status, s.billing_status,
           s.plan, s.shopify_app, s.onboarding_step, s.created_at, s.uninstalled_at,
-          s.billing_started_at, s.widget_clicks, s.former_subdomains,
+          s.billing_started_at, s.widget_clicks, s.former_subdomains, s.app_listed,
           (SELECT COUNT(*) FROM users u WHERE u.store_id = s.id AND u.role = 'user')::int AS customers,
           (SELECT COUNT(*) FROM users u WHERE u.store_id = s.id AND u.role = 'user' AND u.created_at >= :since)::int AS new_customers,
           (SELECT COUNT(*) FROM alerts a WHERE a.store_id = s.id AND a.active = true)::int AS active_alerts,
@@ -403,6 +403,23 @@ const changeSubdomain = async (req, res) => {
   }
 };
 
+// PUT /api/platform/stores/:id/listed { listed } — shows or hides the
+// store on Joined stores (syncstock.io/stores) and the app's store list.
+// Only SyncStock decides this; merchants don't have the setting.
+const setListed = async (req, res) => {
+  try {
+    const store = /^[0-9a-f-]{36}$/i.test(req.params.id) ? await Store.findByPk(req.params.id) : null;
+    if (!store) return res.status(404).json({ success: false, message: "Store not found" });
+    const listed = !!req.body.listed;
+    await store.update({ app_listed: listed });
+    console.log(`Platform admin ${listed ? "listed" : "hid"} store ${store.id} on Joined stores`);
+    return res.status(200).json({ success: true, data: { app_listed: listed } });
+  } catch (error) {
+    console.error("Set listed error:", error.message);
+    return res.status(500).json({ success: false, message: "Couldn't change the listing" });
+  }
+};
+
 // Samples of the team's "store installed" and "store uninstalled" emails,
 // sent to OPS_EMAIL with a real store's details (the oldest store)
 const sendTestStoreEmails = async (req, res) => {
@@ -419,4 +436,4 @@ const sendTestStoreEmails = async (req, res) => {
   }
 };
 
-module.exports = { getOverview, getDemand, getSearches, changeSubdomain, sendTestStoreEmails };
+module.exports = { getOverview, getDemand, getSearches, changeSubdomain, sendTestStoreEmails, setListed };

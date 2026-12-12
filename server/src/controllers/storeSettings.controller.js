@@ -68,7 +68,6 @@ const settingsFor = (store) => ({
   coming_soon_available: channel.isChannelStore(store),
   // Phone app store list — read-only until the app launches (the
   // settings switch shows "Coming soon")
-  app_listed: store.app_listed,
   deal_badges: store.deal_badges,
   instagram_stories: store.instagram_stories,
   story_frequency: store.story_frequency,
@@ -135,7 +134,6 @@ const updateSettings = async (req, res) => {
     if (req.body.search_indexing !== undefined) changes.search_indexing = !!req.body.search_indexing;
 
     // Listed on syncstock.io/stores (and later the phone app)
-    if (req.body.app_listed !== undefined) changes.app_listed = !!req.body.app_listed;
 
     // "Good deal" badges on product cards (dealBadge.service.js)
     if (req.body.deal_badges !== undefined) changes.deal_badges = !!req.body.deal_badges;
