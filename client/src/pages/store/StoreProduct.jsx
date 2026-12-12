@@ -21,6 +21,7 @@ import Spinner from "../../components/ui/Spinner.jsx";
 import { showToast } from "../../lib/toast.js";
 import { hasSizeChoice, quickTrack, trackedMessage, trackSignupPath, useTracked } from "../../lib/quickTrack.js";
 import TrackSizesModal from "../../components/store/TrackSizesModal.jsx";
+import ShareButton from "../../components/store/ShareButton.jsx";
 import { countProductClick } from "../../lib/productClick.js";
 
 // A product's public page (/p/<id>-<name>): photos, sizes, price and
@@ -319,6 +320,7 @@ function StoreProduct({ productId }) {
                   <span className="flex items-center justify-center gap-2"><LuBellRing size={16} /> Get an alert for your size</span>
                 </Button>
               )}
+              <ShareButton item={item} variant="full" />
               {signedIn === false && (
                 <p className="text-xs text-text-muted">
                   You'll make a free account at checkout. It also saves your sizes, so you hear about restocks and price drops by email or push.

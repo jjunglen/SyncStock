@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { LuArrowRight } from "react-icons/lu";
 import { productPath } from "../../lib/productPath.js";
 import TrackButton from "./TrackButton.jsx";
+import ShareButton from "./ShareButton.jsx";
 import CardPhotos from "../dashboard/CardPhotos.jsx";
 import CardFace from "../dashboard/CardFace.jsx";
 import { cardImage } from "../../lib/cardImage.js";
@@ -12,7 +13,7 @@ import { cardImage } from "../../lib/cardImage.js";
 // link to it, so search engines can reach every product without an account.
 // Photos swipe right on the tile (CardPhotos: the next photo loads only
 // when swiped, resized for cards). Pass signedIn (from useSignedIn) to add
-// the Track bell to the price row.
+// the Track bell to the price row. The Share button sits beside it.
 // swipe={false}: one photo, smaller text and no buttons (the home page's
 // moving strip).
 export default function ProductTile({ item, className = "", signedIn, swipe = true }) {
@@ -34,6 +35,7 @@ export default function ProductTile({ item, className = "", signedIn, swipe = tr
   const actions = swipe ? (
     <>
       {signedIn !== undefined && item.shopify_product_id && <TrackButton item={item} signedIn={signedIn} variant="row" />}
+      {item.shopify_product_id && <ShareButton item={item} />}
       <span className="inline-flex size-8 items-center justify-center rounded-lg text-text-muted" aria-hidden="true">
         <LuArrowRight size={16} />
       </span>

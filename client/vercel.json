@@ -23,6 +23,14 @@
     { "source": "/privacy", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/privacy.html" },
     { "source": "/terms", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/terms.html" },
     { "source": "/cookies", "has": [{ "type": "host", "value": "www.syncstock.io" }], "destination": "/www/cookies.html" },
+    {
+      "source": "/p/:slug",
+      "has": [
+        { "type": "host", "value": "(?<store>[a-z0-9-]+)\\.syncstock\\.io" },
+        { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|Discordbot|TelegramBot|LinkedInBot|Pinterest|SkypeUriPreview|redditbot|Snap URL Preview|Embedly|iMessage).*" }
+      ],
+      "destination": "https://api.syncstock.io/api/seo/preview?store=:store&slug=:slug"
+    },
     { "source": "/shopify", "destination": "/shopify.html" },
     { "source": "/shopify/(.*)", "destination": "/shopify.html" },
     { "source": "/((?!assets/).*)", "destination": "/app.html" }

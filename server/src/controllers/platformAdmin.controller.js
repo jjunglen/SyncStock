@@ -3,6 +3,7 @@ const { sequelize } = require("../config/database.js");
 const { PLAN } = require("../services/billing.service.js");
 const { detectBrand } = require("../utils/brand.js");
 const { Store } = require("../models/index.js");
+const { sendStoreEventEmail } = require("../services/email.service.js");
 const { isValidSubdomainFormat, subdomainTaken } = require("../utils/subdomain.js");
 
 // SyncStock's own admin page (requirePlatformAdmin): how every store is
@@ -402,4 +403,20 @@ const changeSubdomain = async (req, res) => {
   }
 };
 
-module.exports = { getOverview, getDemand, getSearches, changeSubdomain };
+// Samples of the team's "store installed" and "store uninstalled" emails,
+// sent to OPS_EMAIL with a real store's details (the oldest store)
+const sendTestStoreEmails = async (req, res) => {
+  try {
+    const store = await Store.findOne({ order: [["createdAt", "ASC"]] });
+    if (!store) return res.status(404).json({ success: false, message: "No stores to use for the sample" });
+    await sendStoreEventEmail("installed", store, { test: true });
+    await sendStoreEventEmail("uninstalled", { ...store.get({ plain: true }), status: "uninstalled" }, { test: true });
+    const to = process.env.OPS_EMAIL || "support@syncstock.io";
+    return res.status(200).json({ success: true, data: { to } });
+  } catch (error) {
+    console.error("Test store emails error:", error.message);
+    return res.status(500).json({ success: false, message: `Couldn't send: ${error.message}` });
+  }
+};
+
+module.exports = { getOverview, getDemand, getSearches, changeSubdomain, sendTestStoreEmails };

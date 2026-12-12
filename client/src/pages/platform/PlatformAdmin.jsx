@@ -209,6 +209,8 @@ export default function PlatformAdmin() {
   const [showAllWanted, setShowAllWanted] = useState(false);
   const closeAllWanted = useCallback(() => setShowAllWanted(false), []);
   const [error, setError] = useState("");
+  // The "Send test emails" button: "" | "sending" | a result message
+  const [testEmails, setTestEmails] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -229,6 +231,17 @@ export default function PlatformAdmin() {
   const totals = overview?.totals;
   const days = overview?.recent_days || 30;
   const sizeGroups = demand?.sizes ? Object.entries(demand.sizes) : [];
+
+  // Samples of the "store installed" and "store uninstalled" team emails
+  const sendTestEmails = async () => {
+    setTestEmails("sending");
+    try {
+      const res = await api.post("/platform/test-store-emails");
+      setTestEmails(`Sent both to ${res.data.data.to}`);
+    } catch (err) {
+      setTestEmails(err.response?.data?.message || "Couldn't send the test emails");
+    }
+  };
 
   const logOut = async () => {
     try {
@@ -321,7 +334,23 @@ export default function PlatformAdmin() {
                 />
               </div>
 
-              <h2 id="stores" className="font-semibold mb-3 scroll-mt-32">Stores</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 id="stores" className="font-semibold scroll-mt-32">Stores</h2>
+                <div className="flex items-center gap-3">
+                  {testEmails && testEmails !== "sending" && (
+                    <span className="text-xs text-text-muted">{testEmails}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={sendTestEmails}
+                    disabled={testEmails === "sending"}
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-text-muted hover:text-text transition-colors disabled:opacity-50"
+                  >
+                    <LuMail size={14} />
+                    {testEmails === "sending" ? "Sending..." : "Send test join/leave emails"}
+                  </button>
+                </div>
+              </div>
               <div className="rounded-xl border border-border bg-surface mb-10">
                 {overview.stores.length === 0 ? (
                   <p className="p-4 text-sm text-text-muted">No stores yet.</p>

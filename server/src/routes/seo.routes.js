@@ -3,6 +3,7 @@ const { fn, col } = require("sequelize");
 const { Store, Inventory } = require("../models/index.js");
 const { listable } = require("../controllers/inventory.controller.js");
 const { productPath } = require("../utils/productPath.js");
+const { shopperVisible } = require("../services/channel.service.js");
 
 const router = express.Router();
 
@@ -107,6 +108,61 @@ router.get("/sitemap.xml", async (req, res) => {
     console.error("Store sitemap error:", error.message);
     return res.status(500).type("text/plain").send("Sitemap unavailable");
   }
+});
+
+const htmlEscape = (s) =>
+  String(s).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&#39;", '"': "&quot;" })[c]);
+
+// GET /api/seo/preview?store=laboratory&slug=8123456789-jordan-13
+// The link preview for a shared product (photo, name, price) in Messages,
+// WhatsApp, Instagram, X and so on. The store sites are one page app, so
+// their product tags only exist once the page runs; preview bots don't run
+// it. Vercel sends just those bots here (client/vercel.json); people
+// always get the real page.
+router.get("/preview", async (req, res) => {
+  const store = await findStore(req.query.store).catch(() => null);
+  const id = String(req.query.slug || "").match(/^(\d{1,20})(?:-|$)/)?.[1];
+  let item = null;
+  if (store && id) {
+    item = await Inventory.findOne({
+      where: { store_id: store.id, shopify_product_id: id, ...shopperVisible(store) },
+      order: [["available", "DESC"]],
+    }).catch(() => null);
+  }
+  const site = store ? `https://${store.subdomain}.syncstock.io` : "https://www.syncstock.io";
+  const url = item ? site + productPath(item.shopify_product_id, item.product_name) : site + "/";
+  const price = item?.price ? ` · $${parseFloat(item.price).toFixed(0)}` : "";
+  const title = item ? `${item.product_name}${price}` : store?.name || "SyncStock";
+  const description = item
+    ? `${item.available > 0 ? "In stock" : "Sold out"} at ${store.name}. Get an alert when your size is back.`
+    : "Restock alerts for sneaker, streetwear and trading card stores.";
+  const image = item?.image_url || null;
+  const tags = [
+    ["og:type", item ? "product" : "website"],
+    ["og:site_name", store?.name || "SyncStock"],
+    ["og:title", title],
+    ["og:description", description],
+    ["og:url", url],
+    ...(image ? [["og:image", image]] : []),
+  ];
+  res.set("Cache-Control", "public, max-age=600");
+  return res.type("html").send(
+    [
+      "<!doctype html>",
+      '<html lang="en"><head><meta charset="utf-8">',
+      `<title>${htmlEscape(title)}</title>`,
+      `<meta name="description" content="${htmlEscape(description)}">`,
+      ...tags.map(([k, v]) => `<meta property="${k}" content="${htmlEscape(v)}">`),
+      `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">`,
+      `<meta name="twitter:title" content="${htmlEscape(title)}">`,
+      `<meta name="twitter:description" content="${htmlEscape(description)}">`,
+      ...(image ? [`<meta name="twitter:image" content="${htmlEscape(image)}">`] : []),
+      `<link rel="canonical" href="${htmlEscape(url)}">`,
+      "</head><body>",
+      `<p><a href="${htmlEscape(url)}">${htmlEscape(title)}</a></p>`,
+      "</body></html>",
+    ].join("\n"),
+  );
 });
 
 module.exports = router;
