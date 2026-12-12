@@ -62,11 +62,11 @@ export function AllWanted({ category, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="pop-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div
         role="dialog"
         aria-label="Everything shoppers want"
-        className="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-surface"
+        className="pop-panel relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-surface"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 shrink-0">
           <div>

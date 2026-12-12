@@ -212,8 +212,8 @@ export default function MerchantSidebar({ preview = null }) {
     <>
         {confirmSignOut && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/50" onClick={() => setConfirmSignOut(false)} aria-hidden="true" />
-            <div role="dialog" aria-modal="true" aria-labelledby="sign-out-title" className="relative w-full max-w-sm rounded-xl border border-border bg-surface p-6">
+            <div className="pop-backdrop absolute inset-0 bg-black/50" onClick={() => setConfirmSignOut(false)} aria-hidden="true" />
+            <div role="dialog" aria-modal="true" aria-labelledby="sign-out-title" className="pop-panel relative w-full max-w-sm rounded-xl border border-border bg-surface p-6">
               <h3 id="sign-out-title" className="text-base font-semibold mb-2">Sign out?</h3>
               <p className="text-sm text-text-muted mb-6">You'll need your email and password to get back into your dashboard.</p>
               <div className="flex gap-3">

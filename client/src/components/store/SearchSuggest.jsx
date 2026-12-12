@@ -112,7 +112,7 @@ export default function SearchSuggest({ value, onChange, onPickBrand, category, 
           role="listbox"
           aria-label="Suggestions"
           // At least as wide as the box, wider when it's narrow, so names fit
-          className="absolute left-0 top-full mt-1 z-30 min-w-full w-[26rem] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-xl shadow-lg py-1 max-h-[26rem] overflow-y-auto"
+          className="pop-menu absolute left-0 top-full mt-1 z-30 min-w-full w-[26rem] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-xl shadow-lg py-1 max-h-[26rem] overflow-y-auto"
         >
           {options.map((option, i) => (
             <li

@@ -8,6 +8,7 @@ import CardPhotos from "./CardPhotos.jsx";
 import CardFace from "./CardFace.jsx";
 import { useDetailsHint, dismissDetailsHint } from "../../lib/detailsHint.js";
 import { API_URL } from "../../lib/api.js";
+import usePulse from "../../lib/usePulse.js";
 
 // Clicks on the card open the product; these stay inside the card
 const keepInCard = (e) => e.stopPropagation();
@@ -111,9 +112,15 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
 // white square bag button beside it. Both sit 12px in from the card's
 // edges, so their corners are the card's (1.4rem) less 12px: the curves
 // run parallel to the card's bottom corners (as the photo's do up top).
+// It pulses on the tap ("pulse to confirm"), since the checkout opens in
+// another tab and this one would otherwise show nothing happened.
 function BuyNowButton({ item, compact }) {
+  const [tapped, setTapped] = useState(false);
+  const pulse = usePulse(tapped);
   const buy = (e) => {
     keepInCard(e);
+    setTapped(true);
+    setTimeout(() => setTapped(false), 700);
     const params = new URLSearchParams({ inventory_id: item.id });
     window.open(`${API_URL}/redirect?${params}`, "_blank");
   };
@@ -123,7 +130,7 @@ function BuyNowButton({ item, compact }) {
       onClick={buy}
       aria-label={`Buy ${item.product_name} now (opens the store's checkout in a new tab)`}
       title="Buy now: opens the store's checkout in a new tab"
-      className={`buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[calc(1.4rem-12px)] ${compact ? "h-8 text-xs" : "h-9 text-sm"}`}
+      className={`${pulse} buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[calc(1.4rem-12px)] ${compact ? "h-8 text-xs" : "h-9 text-sm"}`}
     >
       Buy now <LuExternalLink size={compact ? 13 : 15} aria-hidden="true" />
     </button>
@@ -211,7 +218,7 @@ export default function ProductCard({ item, onOpen, signedIn, share }) {
     // Fills the card's full height (a grid row is as tall as its tallest
     // card): the hidden details panel sits just below this box, so a
     // shorter box would let it peek out at the bottom
-    <div ref={cardRef} className="relative isolate h-full">
+    <div ref={cardRef} data-card={item.id} className="relative isolate h-full">
       {CARD_BACKGROUND === "glass" ? (
         <div className="card-glass" aria-hidden="true" />
       ) : (

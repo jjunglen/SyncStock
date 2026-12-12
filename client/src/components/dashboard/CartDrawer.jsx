@@ -71,11 +71,11 @@ export default function CartDrawer({ open, onClose, storeName, autoCheckout = fa
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="pop-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <aside
         role="dialog"
         aria-label="Your cart"
-        className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-surface"
+        className="pop-drawer relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-surface"
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-4 shrink-0">
           <p className="text-sm font-medium text-text">

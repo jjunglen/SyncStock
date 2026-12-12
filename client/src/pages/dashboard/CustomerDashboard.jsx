@@ -16,6 +16,7 @@ import {
 import DashboardNavbar from "../../components/layout/DashboardNavbar.jsx";
 import ProductCard from "../../components/dashboard/ProductCard.jsx";
 import ProductModal from "../../components/dashboard/ProductModal.jsx";
+import { popOpen, popClose } from "../../lib/popOut.js";
 import AlertCard from "../../components/dashboard/AlertCard.jsx";
 import AddToHomeScreen from "../../components/store/AddToHomeScreen.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -351,7 +352,10 @@ export default function CustomerDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
-  const closeModal = () => {
+  // The pop-up grows out of the card's photo and back (lib/popOut.js)
+  const openFromCard = (item) => popOpen(item.id, () => setSelectedItem(item));
+  const closeModal = () => popClose(selectedItem?.id, closeNow);
+  const closeNow = () => {
     setSelectedItem(null);
     const params = new URLSearchParams(location.search);
     params.delete("item");
@@ -706,9 +710,9 @@ export default function CustomerDashboard() {
                     {inStock.items.map((item) => (
                       <CellToggle
                         key={item.id}
-                        onClick={() => setSelectedItem(item)}
+                        onClick={() => openFromCard(item)}
                       >
-                        <ProductCard item={item} onOpen={() => setSelectedItem(item)} share />
+                        <ProductCard item={item} onOpen={() => openFromCard(item)} share />
                       </CellToggle>
                     ))}
                   </ContainerToggle>
@@ -771,9 +775,9 @@ export default function CustomerDashboard() {
                     {browse.items.map((item) => (
                       <CellToggle
                         key={item.id}
-                        onClick={() => setSelectedItem(item)}
+                        onClick={() => openFromCard(item)}
                       >
-                        <ProductCard item={item} onOpen={() => setSelectedItem(item)} signedIn share />
+                        <ProductCard item={item} onOpen={() => openFromCard(item)} signedIn share />
                       </CellToggle>
                     ))}
                   </ContainerToggle>

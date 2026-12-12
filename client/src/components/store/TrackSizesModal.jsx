@@ -104,8 +104,8 @@ export default function TrackSizesModal({ item, onClose, preselect = null }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[55] flex items-end justify-center md:items-center md:p-4" role="dialog" aria-modal="true" aria-labelledby="track-sizes-title">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-surface text-text md:max-w-md md:rounded-2xl">
+      <div className="pop-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="pop-panel relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-surface text-text md:max-w-md md:rounded-2xl">
         <div className="flex items-start gap-3 border-b border-border p-4">
           {item.image_url && (
             <img src={item.image_url} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain p-0.5" />

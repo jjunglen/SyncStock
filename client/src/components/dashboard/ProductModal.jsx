@@ -17,6 +17,8 @@ import LinePickButton from "./LinePickButton.jsx";
 import CardPhotos from "./CardPhotos.jsx";
 import { itemConditionLabel } from "../../lib/alertOptions.js";
 import { countProductClick } from "../../lib/productClick.js";
+import Pulse from "../ui/Pulse.jsx";
+import SwapIcon from "../ui/SwapIcon.jsx";
 
 
 // fromAlert: opened from an alert (email, push or the bell). The top says
@@ -62,7 +64,11 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
   const sameName = (a) => String(a.product_name || "").trim().toLowerCase() === String(item.product_name || "").trim().toLowerCase();
   const alreadyTracking = (alerts || []).some((a) => sameName(a) && (a.size || null) === (item.size || null));
 
+  // Buy now pulses on the tap (the checkout opens in another tab)
+  const [buyTapped, setBuyTapped] = useState(false);
   const handleBuyNow = () => {
+    setBuyTapped(true);
+    setTimeout(() => setBuyTapped(false), 700);
     const params = new URLSearchParams({ inventory_id: item.id });
     if (alertId) params.set("alert_id", alertId);
     window.open(
@@ -101,10 +107,10 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-4">
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="pop-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-surface border border-border rounded-2xl w-full md:max-w-4xl max-h-[calc(100dvh-1.5rem)] md:max-h-[92vh] flex flex-col z-10 overflow-hidden">
+      <div className="pop-panel relative bg-surface border border-border rounded-2xl w-full md:max-w-4xl max-h-[calc(100dvh-1.5rem)] md:max-h-[92vh] flex flex-col z-10 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <p className="text-sm font-medium text-text truncate pr-4">
             {item.product_name}
@@ -139,7 +145,7 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
                 out cropped at the sides.) */}
             <div>
               <div className="bg-white md:bg-transparent">
-              <div className="relative mx-auto aspect-square w-full max-w-[45vh] overflow-hidden bg-white md:max-w-none md:rounded-2xl md:border md:border-border">
+              <div style={{ viewTransitionName: "product-photo" }} className="relative mx-auto aspect-square w-full max-w-[45vh] overflow-hidden bg-white md:max-w-none md:rounded-2xl md:border md:border-border">
                 <CardPhotos
                   item={{ ...item, image_urls: images }}
                   imgClassName="p-2"
@@ -209,11 +215,14 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
               {isInStock ? (
                 <>
                   <div className="flex flex-col gap-3">
+                    <Pulse on={buyTapped}>
                     <Button variant="primary" fullWidth onClick={handleBuyNow}>
                       <span className="flex items-center justify-center gap-2">
                         Buy now <LuExternalLink size={16} />
                       </span>
                     </Button>
+                    </Pulse>
+                    <Pulse on={inCart}>
                     <Button
                       variant="secondary"
                       fullWidth
@@ -221,17 +230,11 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
                       onClick={() => addToCart(item)}
                     >
                       <span className="flex items-center justify-center gap-2">
-                        {inCart ? (
-                          <>
-                            <LuCheck size={16} /> In your cart
-                          </>
-                        ) : (
-                          <>
-                            <LuShoppingBag size={16} /> Add to cart
-                          </>
-                        )}
+                        <SwapIcon on={inCart} onIcon={<LuCheck size={16} />} offIcon={<LuShoppingBag size={16} />} />
+                        {inCart ? "In your cart" : "Add to cart"}
                       </span>
                     </Button>
+                    </Pulse>
                   </div>
                   <p className="text-xs text-text-muted mt-3">
                     {cartFull && !inCart

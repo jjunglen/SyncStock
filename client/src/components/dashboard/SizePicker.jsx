@@ -67,7 +67,7 @@ export default function SizePicker({ value = [], onChange, mySizes = [], categor
         <div
           role="dialog"
           aria-label="Choose sizes"
-          className="absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl"
+          className="pop-menu absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl"
         >
           <p className="text-xs text-text-muted mb-4">Pick as many sizes as you like — you'll get an alert for each.</p>
           {savedHere.length > 0 && (

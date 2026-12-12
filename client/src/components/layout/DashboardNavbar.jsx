@@ -233,10 +233,10 @@ export default function DashboardNavbar() {
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="pop-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setShowLogoutConfirm(false)}
           />
-          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-sm p-6 z-10">
+          <div className="pop-panel relative bg-surface border border-border rounded-2xl w-full max-w-sm p-6 z-10">
             <h3 className="text-base font-semibold mb-2">Sign out?</h3>
             <p className="text-sm text-text-muted mb-6">
               You'll need to log back in to see your alerts and account.

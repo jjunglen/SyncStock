@@ -145,8 +145,8 @@ export default function FloatingDock({ tabs, active, onTab, filters = false, act
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Filters">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="animate-appear relative flex max-h-[85vh] w-full flex-col rounded-t-2xl border border-border bg-surface sm:max-w-md sm:rounded-2xl">
+          <div className="pop-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="pop-panel relative flex max-h-[85vh] w-full flex-col rounded-t-2xl border border-border bg-surface sm:max-w-md sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <p className="flex items-center gap-2 text-sm font-medium">
                 <LuSlidersHorizontal size={16} aria-hidden="true" /> Filters

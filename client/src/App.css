@@ -626,3 +626,33 @@ html {
   .swap-icon > * { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* The shoe pop-up (ProductModal): "stage the focus" — the page dims in
+   behind it while the panel settles in (its photo grows out of the card's
+   with a View Transition, lib/popOut.js) */
+@keyframes pop-fade { from { opacity: 0; } }
+@keyframes pop-settle { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.pop-backdrop { animation: pop-fade 220ms ease-out; }
+.pop-panel { animation: pop-settle 260ms cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .pop-backdrop, .pop-panel { animation: none; }
+}
+
+/* Every button pulses on tap (lib/tapPulse.js): the same pop and ring as
+   .pulse-confirm, a little softer */
+@keyframes tap-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+.tap-pulse { animation: tap-pop 280ms cubic-bezier(.3,1.4,.5,1), confirm-ring 600ms ease-out; }
+
+/* Drawers slide in from the side (the cart), menus drop in under their
+   button (sizes, notifications, share, search suggestions) */
+@keyframes pop-slide { from { transform: translateX(24px); opacity: 0; } }
+@keyframes pop-drop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+.pop-drawer { animation: pop-slide 260ms cubic-bezier(.2,.8,.2,1); }
+.pop-menu { animation: pop-drop 180ms cubic-bezier(.2,.8,.2,1); transform-origin: top; }
+@media (prefers-reduced-motion: reduce) {
+  .tap-pulse, .pop-drawer, .pop-menu { animation: none; }
+}

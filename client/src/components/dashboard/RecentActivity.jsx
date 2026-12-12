@@ -152,13 +152,13 @@ function ActivityModal({ onClose }) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="pop-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="all-activity-title"
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:max-h-[85vh] sm:rounded-2xl"
+        className="pop-panel flex max-h-[90vh] w-full max-w-2xl flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:max-h-[85vh] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border p-4">
           <div className="min-w-0">

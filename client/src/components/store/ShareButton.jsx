@@ -138,7 +138,7 @@ export default function ShareButton({ item, variant = "row", className = "" }) {
       {open && (
         <div
           role="menu"
-          className={`absolute z-30 mt-1 w-48 rounded-xl border border-border bg-card p-1 shadow-lg ${
+          className={`pop-menu absolute z-30 mt-1 w-48 rounded-xl border border-border bg-card p-1 shadow-lg ${
             row ? "bottom-full right-0 mb-1" : "left-0 top-full"
           }`}
         >

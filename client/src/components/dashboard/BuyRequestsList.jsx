@@ -33,8 +33,8 @@ function Lightbox({ photo, onClose }) {
   if (!photo) return null;
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-label="Photo">
-      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
-      <div className="relative z-10 max-h-full max-w-3xl w-full">
+      <div className="pop-backdrop absolute inset-0 bg-black/80" onClick={onClose} />
+      <div className="pop-panel relative z-10 max-h-full max-w-3xl w-full">
         <button type="button" onClick={onClose} aria-label="Close photo" className="absolute -top-10 right-0 text-white p-2">
           <LuX size={22} />
         </button>

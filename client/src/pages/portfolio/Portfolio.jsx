@@ -167,7 +167,7 @@ function Lightbox({ screen, onClose }) {
   }, [onClose]);
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-8"
+      className="pop-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-8"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
