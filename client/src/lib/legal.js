@@ -3,10 +3,10 @@
 // starting draft, not legal advice. mailingAddress is left out of the
 // pages while empty; add one when there's a business address.
 export const LEGAL = {
-  // Who legally runs Syncstock. Until the LLC is formed, that's JP as a
-  // sole proprietor — change to "Syncstock LLC" once it's registered.
-  company: "John Paul Junglen, doing business as Syncstock",
-  brand: "Syncstock",
+  // Who legally runs SyncStock. Until the LLC is formed, that's JP as a
+  // sole proprietor — change to "SyncStock LLC" once it's registered.
+  company: "John Paul Junglen, doing business as SyncStock",
+  brand: "SyncStock",
   site: "syncstock.io",
   contactEmail: "hello@syncstock.io",
   mailingAddress: "",

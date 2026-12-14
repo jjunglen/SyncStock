@@ -56,7 +56,7 @@ export default function StoreHeader({ storeName: nameFromPage }) {
     <header className="fixed top-0 left-0 w-full z-40 bg-bg/90 backdrop-blur border-b border-border">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link to={storeHomePath()} className="flex min-w-0 items-center gap-2" aria-label={`${storeName} home`}>
-          <StoreBrandMark name={storeName} logoUrl={store?.logo_url} subtitle="Powered by Syncstock" />
+          <StoreBrandMark name={storeName} logoUrl={store?.logo_url} subtitle="Powered by SyncStock" />
         </Link>
         {onAuthPage ? (
           <Button variant="ghost" size="sm" onClick={goBack}>
@@ -172,7 +172,7 @@ export default function StoreHeader({ storeName: nameFromPage }) {
           How alerts work
         </DrawerLink>
         <DrawerLink href={`${SITE}/stores`} icon={LuStore} onClick={closeMenu}>
-          More stores on Syncstock
+          More stores on SyncStock
         </DrawerLink>
       </DrawerSection>
     </Drawer>

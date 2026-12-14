@@ -2,7 +2,7 @@ const { Store } = require("../models/index.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 
 // "Add to Home Screen" for a store's shopper site: the app gets the
-// store's own name and logo ("The Laboratory DTX"), not Syncstock's.
+// store's own name and logo ("The Laboratory DTX"), not SyncStock's.
 // The site points its <link rel="manifest"> here (client lib/appManifest.js).
 
 const SUBDOMAIN_RE = /^[a-z0-9-]{1,63}$/;

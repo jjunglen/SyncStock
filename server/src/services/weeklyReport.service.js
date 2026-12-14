@@ -66,7 +66,7 @@ const sendWeeklyReport = async (store) => {
   for (const admin of admins) {
     if (!admin.Account?.email) continue;
     await sendStoreEmail({
-      fromName: "Syncstock",
+      fromName: "SyncStock",
       to: admin.Account.email,
       subject: `Most wanted at ${store.name} this week: ${rows[0].product_name}`,
       html: renderEmail({

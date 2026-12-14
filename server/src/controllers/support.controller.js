@@ -27,7 +27,7 @@ const checkMessage = (message, walkthrough) => {
 };
 
 const walkthroughLines = (times) => [
-  "Wants a walkthrough (about 15 minutes, by video call).",
+  "Wants a walkthrough (30 minutes on Zoom).",
   `Times that suit them: ${oneLine(times, 300) || "(not given)"}`,
   "Reply with a time and a call link to book it.",
   "",

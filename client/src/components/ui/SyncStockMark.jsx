@@ -24,7 +24,7 @@ export function SyncStockLogo({ size = 24, className = "" }) {
   return (
     <span className={`flex items-center gap-2 text-text ${className}`}>
       <SyncStockMark size={size} />
-      <span className="font-display font-semibold text-sm tracking-tight">Syncstock</span>
+      <span className="font-display font-semibold text-sm tracking-tight">SyncStock</span>
     </span>
   );
 }

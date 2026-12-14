@@ -102,7 +102,7 @@ const redactCustomer = async (store, email) => {
   });
 };
 
-// customers/data_request — what Syncstock holds about a shopper at this
+// customers/data_request — what SyncStock holds about a shopper at this
 // store, for the merchant to pass on
 const collectCustomerData = async (store, email) => {
   const purchases = await Purchase.findAll({

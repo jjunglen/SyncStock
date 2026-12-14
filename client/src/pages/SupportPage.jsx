@@ -17,7 +17,7 @@ import { SUPPORT_EMAIL, WALKTHROUGH_URL } from "../lib/support.js";
 // Same keys as the server (support.controller.js CONTACT_TOPICS)
 const TOPICS = [
   { key: "question", label: "A question before signing up", hint: "How it works, pricing, whether it fits your store" },
-  { key: "walkthrough", label: "A walkthrough", hint: "15 minutes on a video call, using your own store" },
+  { key: "walkthrough", label: "A walkthrough", hint: "30 minutes on Zoom, using your own store" },
   { key: "store", label: "Help with my store", hint: "You already use SyncStock" },
   { key: "billing", label: "Billing", hint: "Your plan, trial or a charge" },
   { key: "other", label: "Something else", hint: "Partnerships, press, anything" },
@@ -47,6 +47,8 @@ export default function SupportPage() {
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const walkthrough = topic === "walkthrough";
+  // A walkthrough is booked on the calendar page, not through the form
+  const booking = walkthrough && Boolean(WALKTHROUGH_URL);
   const set = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     setError("");
@@ -172,16 +174,33 @@ export default function SupportPage() {
                       in your dashboard — it sends your store's details with your message.
                     </p>
                   )}
-                  {walkthrough && WALKTHROUGH_URL && (
-                    <p className="mt-3 text-sm text-text-muted">
-                      Or skip the back and forth:{" "}
-                      <a href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer" className="text-text underline underline-offset-4">
-                        pick a time on our calendar
-                      </a>
-                      .
-                    </p>
-                  )}
                 </Step>
+
+                {/* With a booking page, a walkthrough is booked there:
+                    Calendly asks for their name and email itself */}
+                {booking && (
+                  <div className="border-t border-border pt-6">
+                    <p className="font-display text-lg font-semibold">Pick a time that suits you</p>
+                    <p className="mt-2 max-w-lg text-text-muted">
+                      Choose a slot on our calendar. You'll get a confirmation email with the Zoom link, and it lands on
+                      our calendar right away.
+                    </p>
+                    <Button
+                      href={WALKTHROUGH_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="primary"
+                      size="lg"
+                      className="mt-5"
+                      suffix={<LuArrowUpRight size={16} aria-hidden="true" />}
+                    >
+                      Pick a time
+                    </Button>
+                  </div>
+                )}
+
+                {!booking && (
+                <>
 
                 <Step n="2" title="About you">
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -267,6 +286,8 @@ export default function SupportPage() {
                     <p className="text-sm text-text-muted">We'll reply by email.</p>
                   )}
                 </div>
+                </>
+                )}
               </form>
             )}
 

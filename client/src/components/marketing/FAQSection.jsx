@@ -5,12 +5,12 @@ import Section from "./Section.jsx";
 // <details> instead of a Radix accordion, so no extra dependencies
 const FAQS = [
   {
-    q: "How does Syncstock connect to my store?",
-    a: "You approve the Syncstock app in Shopify. Your whole catalog syncs right away, and new listings, stock changes, and price changes keep flowing in on their own.",
+    q: "How does SyncStock connect to my store?",
+    a: "You approve the SyncStock app in Shopify. Your whole catalog syncs right away, and new listings, stock changes, and price changes keep flowing in on their own.",
   },
   {
     q: "What do my shoppers see?",
-    a: "Your own storefront on a Syncstock subdomain with your store's name. Shoppers sign up with email or Google, pick their sizes, browse what's in stock, and set alerts on anything sold out.",
+    a: "Your own storefront on a SyncStock subdomain with your store's name. Shoppers sign up with email or Google, pick their sizes, browse what's in stock, and set alerts on anything sold out.",
   },
   {
     q: "How do shoppers get notified?",

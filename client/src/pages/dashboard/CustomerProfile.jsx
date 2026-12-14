@@ -361,7 +361,7 @@ export default function CustomerProfile() {
                 {/* Consent wording carriers and TCPA expect at opt-in */}
                 <p className="text-xs text-text-muted">
                   By verifying your number, you agree to receive automated
-                  restock alert texts from this store via Syncstock. How often
+                  restock alert texts from this store via SyncStock. How often
                   depends on your alerts. Msg & data rates may apply. Reply STOP
                   to opt out, HELP for help. See our{" "}
                   <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-text">

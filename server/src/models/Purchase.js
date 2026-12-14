@@ -1,8 +1,8 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../config/database.js");
 
-// One row per purchased ITEM that a Syncstock click led to. Only sales
-// with proof count: the order carried Syncstock's cart tag, or the
+// One row per purchased ITEM that a SyncStock click led to. Only sales
+// with proof count: the order carried SyncStock's cart tag, or the
 // store's web pixel saw the checkout in the browser that clicked
 // (attribution.service.js). An email match alone never counts.
 const Purchase = sequelize.define(

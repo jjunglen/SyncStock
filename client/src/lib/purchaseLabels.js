@@ -3,7 +3,7 @@
 
 // How the sale was proven
 const SOURCE_LABELS = {
-  cart_tag: "Syncstock checkout",
+  cart_tag: "SyncStock checkout",
   pixel: "Buy it now",
   utm: "Return visit",
   // A "Buy now" link from an alert LabSync sent before the move to SyncStock
@@ -23,7 +23,7 @@ export const purchaseBadges = (p) => {
   if (p.match_type === "product") badges.push({ label: "Assisted · other size", tone: "muted" });
   // Another item the shopper added to the same SyncStock checkout
   if (p.match_type === "basket") badges.push({ label: "Assisted · same order", tone: "muted" });
-  badges.push({ label: SOURCE_LABELS[p.attribution_source] || "Syncstock checkout", tone: "live" });
+  badges.push({ label: SOURCE_LABELS[p.attribution_source] || "SyncStock checkout", tone: "live" });
   return badges;
 };
 

@@ -5,10 +5,10 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data.json();
   } catch {
-    payload = { title: "Syncstock", body: event.data.text() };
+    payload = { title: "SyncStock", body: event.data.text() };
   }
 
-  const title = payload.title || "Syncstock";
+  const title = payload.title || "SyncStock";
   const options = {
     body: payload.body || "",
     // PNG: Android doesn't show SVG notification icons

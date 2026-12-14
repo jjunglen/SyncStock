@@ -272,7 +272,7 @@ app.use("/api/seo", require("./src/routes/seo.routes.js"));
 app.use("/api/stories", require("./src/routes/stories.routes.js"));
 
 app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok", message: "Syncstock API is running" });
+  res.status(200).json({ status: "ok", message: "SyncStock API is running" });
 });
 
 app.use((req, res) => {
@@ -304,7 +304,7 @@ const startServer = async () => {
     await sequelize.sync({ force: false });
     console.log("Models synced");
     app.listen(PORT, () => {
-      console.log(`Syncstock server running on http://localhost:${PORT}`);
+      console.log(`SyncStock server running on http://localhost:${PORT}`);
     });
   } catch (err) {
     console.error("Failed to start server:", err.message);

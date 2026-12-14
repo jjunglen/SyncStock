@@ -3,9 +3,9 @@ import { API_URL } from "./api.js";
 
 // On a store's shopper site, "Add to Home Screen" installs the store's
 // own app: its name and logo (server controllers/appManifest.controller.js)
-// instead of Syncstock's. Android reads the manifest; iPhone reads the
+// instead of SyncStock's. Android reads the manifest; iPhone reads the
 // apple-touch-icon and apple-mobile-web-app-title tags (index.html has
-// Syncstock's as the default).
+// SyncStock's as the default).
 const API = API_URL;
 
 const setHead = (selector, create, attr, value) => {

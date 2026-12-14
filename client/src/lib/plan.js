@@ -1,4 +1,4 @@
-// The one Syncstock plan — shown on the landing page and /pricing
+// The one SyncStock plan — shown on the landing page and /pricing
 export const PLAN = {
   name: "Pro",
   price: 50,

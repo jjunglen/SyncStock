@@ -133,11 +133,11 @@ const backfillInventory = async (store) => {
   }
 };
 
-// Private beta: only stores already on Syncstock (The Laboratory) can
+// Private beta: only stores already on SyncStock (The Laboratory) can
 // connect, plus any listed in BETA_SHOP_DOMAINS (comma-separated
 // x.myshopify.com). MERCHANT_SIGNUPS_OPEN=true opens it to everyone.
 const BETA_CLOSED_MESSAGE =
-  "Syncstock is in private beta. Email hello@syncstock.io to get your store on the list.";
+  "SyncStock is in private beta. Email hello@syncstock.io to get your store on the list.";
 
 // A bare x.myshopify.com domain — nothing else may reach our token requests
 const isShopDomain = (shop) => typeof shop === "string" && /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
@@ -300,7 +300,7 @@ const startOAuth = (res, shop, appKey, extraScopes = []) => {
   return res.redirect(installUrl);
 };
 
-// Turns on the Syncstock web pixel for this store — the extension in
+// Turns on the SyncStock web pixel for this store — the extension in
 // shopify-app/extensions/syncstock-pixel. It needs the write_pixels and
 // read_customer_events scopes and a deployed app version that includes
 // the extension. Without it, sales still count through the cart tag, so

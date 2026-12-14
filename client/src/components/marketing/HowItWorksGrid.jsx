@@ -100,7 +100,7 @@ return (
         </div>
         <h2 className="text-base font-bold mb-1">No signup friction for returning shoppers</h2>
         <p className="text-text-muted text-sm">
-            If a customer already has a Syncstock account, they can start setting alerts on your store instantly — no new signup required.
+            If a customer already has a SyncStock account, they can start setting alerts on your store instantly — no new signup required.
         </p>
         </BentoItem>
 

@@ -33,7 +33,7 @@ import { ProductSkeletonGrid } from "../components/store/ProductSkeleton.jsx";
 const FAQS = [
   {
     q: "Is it free?",
-    a: "Yes, always free for shoppers. The store pays for Syncstock, not you.",
+    a: "Yes, always free for shoppers. The store pays for SyncStock, not you.",
   },
   {
     q: "Do I need an account?",

@@ -57,7 +57,7 @@ export default function PurchasesPage() {
           <h1 className="font-display text-2xl font-semibold">Purchases</h1>
         </div>
         <p className="text-text-muted text-sm mb-8">
-          Items bought after a shopper clicked a Syncstock alert, by month, most recent first.
+          Items bought after a shopper clicked a SyncStock alert, by month, most recent first.
         </p>
 
         {loading ? (

@@ -56,7 +56,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-text-muted">© {new Date().getFullYear()} Syncstock. All rights reserved.</p>
+          <p className="text-xs text-text-muted">© {new Date().getFullYear()} SyncStock. All rights reserved.</p>
           <nav className="flex gap-2 text-xs text-text-muted">
             <Link to="/privacy" className="px-1 py-2 hover:text-text transition-colors">Privacy</Link>
             <Link to="/terms" className="px-1 py-2 hover:text-text transition-colors">Terms</Link>

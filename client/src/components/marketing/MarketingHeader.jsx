@@ -31,7 +31,7 @@ export default function MarketingHeader() {
     <>
       <header className="w-full z-40 fixed top-0 left-0 bg-bg/90 backdrop-blur border-b border-border">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link to="/" aria-label="Syncstock home">
+          <Link to="/" aria-label="SyncStock home">
             <SyncStockLogo size={26} />
           </Link>
 
@@ -72,7 +72,7 @@ export default function MarketingHeader() {
       <Drawer
         open={menuOpen}
         onClose={closeMenu}
-        title="Syncstock"
+        title="SyncStock"
         footer={
           <div className="flex flex-col gap-2">
             <Button to="/onboarding" variant="primary" fullWidth onClick={closeMenu}>

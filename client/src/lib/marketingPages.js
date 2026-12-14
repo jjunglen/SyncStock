@@ -22,7 +22,7 @@ export const MARKETING = {
   },
   "/support": {
     title: "Support — SyncStock",
-    description: "Questions about SyncStock, a 15-minute walkthrough, or help with your store. A real person replies, usually within a day.",
+    description: "Questions about SyncStock, a 30-minute walkthrough, or help with your store. A real person replies, usually within a day.",
   },
   "/stores": {
     title: "Joined Stores — Shop Restock Alerts on SyncStock",

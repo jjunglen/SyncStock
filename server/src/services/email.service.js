@@ -6,7 +6,7 @@ const { unsubscribeUrl } = require("../utils/unsubscribe.js");
 const { logoUrl } = require("../utils/storeSettings.js");
 const { signedLinker, buyLinker } = require("../utils/emailLink.js");
 
-// A store's branding for its emails: its logo. Buttons are Syncstock
+// A store's branding for its emails: its logo. Buttons are SyncStock
 // brand orange for every store (services/emailLayout.js).
 const brandFor = (store) => ({
   logoUrl: logoUrl(store),
@@ -302,7 +302,7 @@ const sendPasswordResetEmail = async ({
     return;
   }
 
-  const fromName = store?.name || "Syncstock";
+  const fromName = store?.name || "SyncStock";
   const fromEmail =
     store?.notification_from_email || process.env.RESEND_FROM_EMAIL;
   const ignoreNote = "If you didn't request this, you can safely ignore this email.";
@@ -337,16 +337,16 @@ const sendPasswordResetEmail = async ({
   });
 };
 
-// Sent right after an email/password signup. Merchants get Syncstock
+// Sent right after an email/password signup. Merchants get SyncStock
 // branding; shoppers get the store they signed up with.
 const sendVerificationEmail = async ({ store, account, verifyUrl, merchant = false }) => {
   if (!resend) {
     console.warn("Skipping email - Resend not configured");
     return;
   }
-  const fromName = merchant ? "Syncstock" : store?.name || "Syncstock";
+  const fromName = merchant ? "SyncStock" : store?.name || "SyncStock";
   const fromEmail = (!merchant && store?.notification_from_email) || process.env.RESEND_FROM_EMAIL;
-  const where = merchant ? "Syncstock" : escapeHtml(fromName);
+  const where = merchant ? "SyncStock" : escapeHtml(fromName);
 
   const { error } = await resend.emails.send({
     from: `${fromName} <${fromEmail}>`,
@@ -360,7 +360,7 @@ const sendVerificationEmail = async ({ store, account, verifyUrl, merchant = fal
       logoUrl: merchant ? null : brandFor(store).logoUrl,
       footer: "If you didn't sign up, you can ignore this email.",
     }),
-    text: `Confirm this is your email to finish setting up your ${merchant ? "Syncstock" : fromName} account:
+    text: `Confirm this is your email to finish setting up your ${merchant ? "SyncStock" : fromName} account:
 ${verifyUrl}
 
 This link expires in 24 hours. If you didn't sign up, you can ignore this email.`,
@@ -386,7 +386,7 @@ const sendStoreEmail = async ({ fromName, to, subject, html, text, attachments }
   if (error) throw new Error(error.message || "Email failed");
 };
 
-// Internal notices for the Syncstock team (e.g. Shopify data requests).
+// Internal notices for the SyncStock team (e.g. Shopify data requests).
 // Plain text, to OPS_EMAIL (default support@syncstock.io).
 //   replyTo — answering the email goes there (e.g. the merchant who asked)
 const sendOpsEmail = async ({ subject, text, html, replyTo }) => {
@@ -395,7 +395,7 @@ const sendOpsEmail = async ({ subject, text, html, replyTo }) => {
     return;
   }
   const { error } = await resend.emails.send({
-    from: `Syncstock <${process.env.RESEND_FROM_EMAIL}>`,
+    from: `SyncStock <${process.env.RESEND_FROM_EMAIL}>`,
     to: process.env.OPS_EMAIL || "support@syncstock.io",
     subject,
     text,

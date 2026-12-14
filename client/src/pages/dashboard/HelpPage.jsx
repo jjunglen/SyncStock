@@ -7,9 +7,11 @@ import Spinner from "../../components/ui/Spinner.jsx";
 import api from "../../lib/api.js";
 import { SUPPORT_EMAIL, WALKTHROUGH_URL } from "../../lib/support.js";
 
-// Same keys as the server (support.controller.js TOPICS)
+// Same keys as the server (support.controller.js TOPICS). With a booking
+// page, walkthroughs are booked there (the card above the form), so the
+// form doesn't offer them.
 const TOPICS = [
-  ["walkthrough", "Book a walkthrough"],
+  ...(WALKTHROUGH_URL ? [] : [["walkthrough", "Book a walkthrough"]]),
   ["setup", "Getting set up"],
   ["alerts", "Alerts and notifications"],
   ["inventory", "Shopify sync and inventory"],
@@ -121,7 +123,7 @@ export default function HelpPage() {
           Questions, problems or ideas — send them here and we'll reply by email, usually within a day.
         </p>
 
-        {/* A 15-minute call to get set up. With a booking page they pick a
+        {/* A 30-minute call to get set up. With a booking page they pick a
             time there; without one, the form below asks for times. */}
         <div className="rounded-xl border border-border bg-surface p-5 sm:p-6 mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -131,13 +133,13 @@ export default function HelpPage() {
             <div>
               <h2 className="font-semibold">Book a walkthrough</h2>
               <p className="text-sm text-text-muted">
-                A 15-minute video call to set up your store and answer questions.
+                A 30-minute Zoom call to set up your store and answer questions.
               </p>
             </div>
           </div>
           {WALKTHROUGH_URL ? (
-            <Button href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer" variant="secondary" className="shrink-0">
-              Pick a time <LuExternalLink size={14} aria-hidden="true" />
+            <Button href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer" variant="secondary" className="shrink-0" suffix={<LuExternalLink size={14} aria-hidden="true" />}>
+              Pick a time
             </Button>
           ) : (
             <Button

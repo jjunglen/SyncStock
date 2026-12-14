@@ -2,7 +2,7 @@ const { Store } = require("../models/index.js");
 const { recordPixelCheckout, UUID_RE } = require("../services/attribution.service.js");
 
 // POST /api/pixel/checkout — sent by the store's web pixel when a
-// checkout completes in a browser that came from a Syncstock click.
+// checkout completes in a browser that came from a SyncStock click.
 // Body (text/plain JSON, so the browser skips a CORS preflight):
 //   { shop: "x.myshopify.com", order_id: "123" | "gid://…/123", click_ids: [uuid] }
 // Nothing here is trusted for money: the claim only says which click to

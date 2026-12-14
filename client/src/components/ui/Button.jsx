@@ -72,7 +72,10 @@ export default function Button({
     <>
       {loading ? <Spinner size={size === "lg" ? 20 : 14} /> : prefix}
       {!iconOnly && children && (
-        <span className="overflow-hidden whitespace-nowrap text-ellipsis">
+        // An icon in the text stays on the same line (base styles make
+        // icons blocks, which wrapped "Pick a time ↗" onto two lines);
+        // icons beside the text belong in prefix/suffix
+        <span className="overflow-hidden whitespace-nowrap text-ellipsis [&>svg]:inline-block [&>svg]:align-[-0.125em]">
           {children}
         </span>
       )}

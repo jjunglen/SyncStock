@@ -6,7 +6,7 @@ const { parseVariantTitle } = require("../utils/parseVariantTitle.js");
 const sizeFromTitle = (title) => (title ? parseVariantTitle(String(title)).size || null : null);
 const { shopifyGraphql, gid } = require("../utils/shopifyGraphql.js");
 
-// Sales only count with proof that a Syncstock click led to them:
+// Sales only count with proof that a SyncStock click led to them:
 //   cart_tag — the order carries syncstock_click_id, which our "Buy now"
 //              cart link puts on the Shopify cart (redirect.controller.js).
 //              It rides along while the shopper browses, as long as they

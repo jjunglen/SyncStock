@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getSubdomain } from "./getSubdomain.js";
 
-// The shopper's Syncstock cart: items they want to check out together.
+// The shopper's SyncStock cart: items they want to check out together.
 // Kept in this browser per store; at checkout the server rechecks stock
 // and hands everything to Shopify as one cart (redirect.controller.js).
 export const MAX_CART_ITEMS = 10;

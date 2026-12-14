@@ -141,7 +141,7 @@ const handleProductDelete = async (req, res) => {
   }
 };
 
-// Only sales with proof of a Syncstock click count — see
+// Only sales with proof of a SyncStock click count — see
 // attribution.service.js. The web pixel may report the same order too;
 // whichever arrives second completes the match.
 const handleOrderCreate = async (req, res) => {

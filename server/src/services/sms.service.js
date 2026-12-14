@@ -24,7 +24,7 @@ const sendVerificationCode = async (phoneNumber, code) => {
   await client.messages.create({
     to: phoneNumber,
     from: process.env.TWILIO_PHONE_NUMBER,
-    body: `Your Syncstock verification code is ${code}. It expires in 10 minutes.`,
+    body: `Your SyncStock verification code is ${code}. It expires in 10 minutes.`,
   });
 };
 

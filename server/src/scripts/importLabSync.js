@@ -4,7 +4,7 @@ require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 const { Sequelize, Op } = require("sequelize");
 const { sequelize, Store, Account, User, Alert } = require("../models/index.js");
 
-// One-time move of LabSync's shoppers into Syncstock as shoppers of The
+// One-time move of LabSync's shoppers into SyncStock as shoppers of The
 // Laboratory DTX (laboratory.syncstock.io). LabSync is only READ, never
 // changed. Safe to re-run: people and alerts already moved are skipped.
 //
@@ -12,11 +12,11 @@ const { sequelize, Store, Account, User, Alert } = require("../models/index.js")
 //   - account: email (as typed), name, photo, saved sizes, email verified
 //     - password users keep their password (same bcrypt format)
 //     - Google-only users get a placeholder id; their first Google
-//       sign-in on Syncstock links it (google.auth.controller.js)
+//       sign-in on SyncStock links it (google.auth.controller.js)
 //   - store membership: email / in-app / "any size match" settings
 //   - active alerts: shoe, size, condition, max price, StockX ids
-// Someone who already has a Syncstock account keeps their login and
-// Syncstock settings; their LabSync sizes and alerts are added.
+// Someone who already has a SyncStock account keeps their login and
+// SyncStock settings; their LabSync sizes and alerts are added.
 // Push subscriptions can't move (tied to LabSync's website).
 //
 // Usage:
@@ -165,7 +165,7 @@ const run = async () => {
 
   console.log(APPLY ? "\nIMPORTED:" : "\nDRY RUN — nothing written. Would import:");
   console.table(totals);
-  if (existingEmails.length) console.log("Already on Syncstock (merged, login unchanged):", existingEmails.join(", "));
+  if (existingEmails.length) console.log("Already on SyncStock (merged, login unchanged):", existingEmails.join(", "));
   if (!APPLY) console.log("\nRe-run with --apply to import.");
   await labsync.close();
   process.exit(totals.errors ? 1 : 0);

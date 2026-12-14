@@ -343,7 +343,7 @@ export default function OnboardingSteps() {
                   <div className="space-y-2">
                     <p className="text-xs text-text-muted pb-1">
                       Billed through Shopify on your regular invoice. Cancel anytime by
-                      uninstalling Syncstock.
+                      uninstalling SyncStock.
                     </p>
                     {PLAN.features.slice(0, 4).map((f) => (
                       <div key={f} className="flex items-start gap-2">

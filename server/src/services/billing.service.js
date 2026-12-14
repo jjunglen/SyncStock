@@ -7,7 +7,7 @@ const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
 // Shopify confirms it's ACTIVE. Changes after that (cancelled, payment
 // problems) arrive on the app_subscriptions/update webhook.
 const PLAN = {
-  name: "Syncstock Pro",
+  name: "SyncStock Pro",
   price: 50,
   // Only the first subscription gets a trial — reinstalling doesn't
   // restart it

@@ -100,7 +100,7 @@ export default function DashboardPreview({ fill = false }) {
     <PreviewMode.Provider value={true}>
     <div
       role="img"
-      aria-label="Preview of the Syncstock merchant dashboard with sample data"
+      aria-label="Preview of the SyncStock merchant dashboard with sample data"
       inert
       className={`relative flex w-full overflow-hidden text-left text-text bg-bg select-none ${
         fill ? "h-screen" : "max-h-[560px] md:max-h-[880px]"

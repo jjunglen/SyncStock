@@ -13,7 +13,7 @@ const APP_STORE_URL =
   import.meta.env.VITE_SHOPIFY_APP_STORE_URL || "https://apps.shopify.com/search?q=syncstock";
 
 const ERRORS = {
-  beta: "Syncstock is in private beta. Email hello@syncstock.io to get your store on the list.",
+  beta: "SyncStock is in private beta. Email hello@syncstock.io to get your store on the list.",
   connect_failed: "Connecting your store didn't finish. Install SyncStock from Shopify again to retry.",
 };
 

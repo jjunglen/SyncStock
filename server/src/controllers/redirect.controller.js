@@ -19,7 +19,7 @@ const { salesCreditParam } = require("../services/channel.service.js");
 const utmFor = (clickId) =>
   `utm_source=syncstock&utm_medium=alert&utm_campaign=restock&utm_content=${clickId}`;
 
-// Most items one Syncstock cart can hand to Shopify at once
+// Most items one SyncStock cart can hand to Shopify at once
 const MAX_CART_ITEMS = 10;
 
 const trackRedirect = async (req, res) => {

@@ -1,4 +1,4 @@
-// Shared HTML layout for every email Syncstock sends.
+// Shared HTML layout for every email SyncStock sends.
 //
 // Contrast-inverting theme: readers whose device is in LIGHT mode get the
 // dark template; readers in DARK mode get the light one. The dark colors
@@ -27,7 +27,7 @@ const LIGHT = {
   muted: "#52525b",
 };
 
-// Syncstock brand: Launch UI's light-mode orange, the button fill (white
+// SyncStock brand: Launch UI's light-mode orange, the button fill (white
 // text on it) and small text on both email themes
 const ACCENT = "#e9680c";
 const ACCENT_TEXT = "#e9680c";
@@ -51,7 +51,7 @@ const lightOverrides = (prefix) => `
 `;
 
 // brand: the store's colors ({ color, text } — see brandFor in
-// email.service.js); without one, Syncstock's blue
+// email.service.js); without one, SyncStock's blue
 const button = (href, label, brand) => `
   <a href="${escapeHtml(href)}" style="display: inline-block; background: ${brand?.color || ACCENT}; color: ${brand?.text || "#fafafa"}; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">${escapeHtml(label)}</a>`;
 

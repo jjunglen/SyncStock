@@ -12,7 +12,7 @@ import { safeRedirect } from "../lib/safeRedirect.js";
 // /email-verification — shown right after an email/password signup (and
 // when a link fails). Shoppers and merchants both land here:
 //   ?email=…      where the link was sent (for "resend")
-//   ?type=merchant  merchant onboarding (Syncstock header, merchant login)
+//   ?type=merchant  merchant onboarding (SyncStock header, merchant login)
 //   ?status=invalid|error  the verification link didn't work
 //   ?redirect=…   shopper's page to return to after verifying
 export default function EmailVerification() {

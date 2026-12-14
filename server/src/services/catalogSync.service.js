@@ -8,11 +8,11 @@ const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
 const { descriptionFromHtml } = require("../utils/productDescription.js");
 const { isChannelStore, publishedProductIds } = require("./channel.service.js");
 
-// Loads a store's whole Shopify catalog into Syncstock's inventory.
+// Loads a store's whole Shopify catalog into SyncStock's inventory.
 // Used when a store connects, and nightly as a safety net for product
 // webhooks Shopify failed to deliver (it stops retrying after 48 hours).
 //
-// removeMissing: pairs in Syncstock but no longer in Shopify (sold and
+// removeMissing: pairs in SyncStock but no longer in Shopify (sold and
 // deleted, e.g. by Copyt, while a delete webhook was missed) are taken
 // off sale. Only done after reading EVERY page successfully — a partial
 // read must never mark the rest of the catalog as gone.

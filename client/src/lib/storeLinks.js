@@ -6,7 +6,7 @@ import { getSubdomain } from "./getSubdomain.js";
 // (canonical) address search engines index — never a duplicate.
 
 // The store's home page: "/" on <store>.syncstock.io (its canonical
-// address). Locally there's no subdomain and "/" is Syncstock's own
+// address). Locally there's no subdomain and "/" is SyncStock's own
 // home, so the dev store's home is "/store".
 export const storeHomePath = () => (getSubdomain() ? "/" : "/store");
 

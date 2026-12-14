@@ -6,7 +6,7 @@ import { storeHomePath, useStoreCategories, categoryPath } from "../../lib/store
 
 // Bottom of a store's public pages (home, Browse, products, not found):
 // every category, the shopper's account, the legal pages, and the way to
-// other stores on Syncstock. Legal pages and other stores are on
+// other stores on SyncStock. Legal pages and other stores are on
 // www.syncstock.io (their one address). Real links, so shoppers and search engines
 // can reach every part of the site from any page.
 const SITE = "https://www.syncstock.io";
@@ -92,7 +92,7 @@ export default function StoreFooter({ storeName: nameFromPage }) {
           <h2 className="font-semibold mb-3">About</h2>
           <ul className="flex flex-col">
             <li>
-              <a href={`${SITE}/stores`} className={linkClass}>More stores on Syncstock</a>
+              <a href={`${SITE}/stores`} className={linkClass}>More stores on SyncStock</a>
             </li>
             <li>
               <a href={`${SITE}/privacy`} className={linkClass}>Privacy Policy</a>
@@ -110,7 +110,7 @@ export default function StoreFooter({ storeName: nameFromPage }) {
         <p className="max-w-6xl mx-auto px-4 py-4 text-xs text-text-muted">
           Restock alerts powered by{" "}
           <a href={SITE} className="hover:text-text underline-offset-2 hover:underline">
-            Syncstock
+            SyncStock
           </a>
         </p>
       </div>

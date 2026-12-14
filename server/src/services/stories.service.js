@@ -254,7 +254,7 @@ const sendStoriesEmail = async (store, { from, to, recipients, items: given, lim
 
   for (const r of recipients) {
     await sendStoreEmail({
-      fromName: "Syncstock",
+      fromName: "SyncStock",
       to: r.email,
       subject: `${count} new arrival ${plural} for Instagram — ${dayLabel(to, store.story_frequency === "batch")}`,
       html: renderEmail({

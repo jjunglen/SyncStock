@@ -43,7 +43,7 @@ const handleComplianceWebhook = async (req, res) => {
     if (topic === "customers/data_request") {
       const data = await collectCustomerData(store, email);
       // Shopify expects the merchant to get this to the shopper within
-      // 30 days — it goes to Syncstock support to send on
+      // 30 days — it goes to SyncStock support to send on
       await sendOpsEmail({
         subject: `Data request: ${store.name} customer ${email || payload.customer?.id}`,
         text: [
@@ -75,7 +75,7 @@ const handleComplianceWebhook = async (req, res) => {
   }
 };
 
-// app/uninstalled — the merchant removed Syncstock in Shopify. Their
+// app/uninstalled — the merchant removed SyncStock in Shopify. Their
 // token stops working right away, so the store goes offline (shopper
 // site shows "not found", no alerts). Data stays until shop/redact 48
 // hours later, so reinstalling in that window picks up where they were.

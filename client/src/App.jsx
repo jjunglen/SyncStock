@@ -113,7 +113,7 @@ function App() {
 
   // On the shopper site (a store subdomain, or locally the /store pages),
   // Add to Home Screen installs the store's app (its name and logo).
-  // Every store uses Syncstock's colors (no per-store brand color).
+  // Every store uses SyncStock's colors (no per-store brand color).
   const storePages =
     !!subdomain || (import.meta.env.DEV && !!import.meta.env.VITE_DEV_STORE && pathname.startsWith("/store"));
 

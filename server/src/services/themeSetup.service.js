@@ -151,7 +151,7 @@ const emailThemeChange = async (store, status, lost) => {
   for (const admin of admins) {
     if (!admin.Account?.email) continue;
     await sendStoreEmail({
-      fromName: "Syncstock",
+      fromName: "SyncStock",
       to: admin.Account.email,
       subject: `Your new theme is missing SyncStock's restock alerts ${buttonLost ? "button" : "section"}`,
       html: renderEmail({

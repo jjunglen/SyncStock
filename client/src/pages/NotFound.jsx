@@ -21,9 +21,9 @@ export default function NotFound() {
         { to: "/store/signup", label: "Get restock alerts" },
       ]
     : [
-        { to: "/", label: "Syncstock home" },
+        { to: "/", label: "SyncStock home" },
         { to: "/pricing", label: "Pricing" },
-        { to: "/stores", label: "Stores on Syncstock" },
+        { to: "/stores", label: "Stores on SyncStock" },
         ...USE_CASES.map((p) => ({ to: p.path, label: p.navLabel })),
       ];
 

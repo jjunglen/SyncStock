@@ -57,7 +57,7 @@ export default function WelcomeSupportCard() {
             Welcome to SyncStock — we're here to help
           </h2>
           <p className="mt-1 text-sm text-text-muted">
-            Questions while you get set up? A real person replies, usually within a day. Or book a 15-minute
+            Questions while you get set up? A real person replies, usually within a day. Or book a 30-minute
             walkthrough and we'll set it up together.
           </p>
         </div>
@@ -67,8 +67,8 @@ export default function WelcomeSupportCard() {
           Ask a question
         </Button>
         {WALKTHROUGH_URL ? (
-          <Button href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
-            Book a walkthrough <LuExternalLink size={13} aria-hidden="true" />
+          <Button href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm" suffix={<LuExternalLink size={13} aria-hidden="true" />}>
+            Book a walkthrough
           </Button>
         ) : (
           <Button to="/help?topic=walkthrough" variant="secondary" size="sm">
