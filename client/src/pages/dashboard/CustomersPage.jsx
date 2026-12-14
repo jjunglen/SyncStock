@@ -78,15 +78,15 @@ export default function CustomersPage() {
               {customers.map((c, idx) => (
                 <div
                   key={c.id}
-                  className={`flex items-center justify-between px-5 py-4 ${idx !== customers.length - 1 ? "border-b border-border" : ""}`}
+                  className={`flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 ${idx !== customers.length - 1 ? "border-b border-border" : ""}`}
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium">{c.full_name || "—"}</p>
-                    <p className="text-xs text-text-muted">{c.email}</p>
+                    <p className="text-xs text-text-muted break-all">{c.email}</p>
                   </div>
 
                   {confirmingId === c.id ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <span className="text-xs text-text-muted">Remove?</span>
                       <button onClick={() => handleRemove(c.id)} className="text-xs text-danger font-medium">Confirm</button>
                       <button onClick={() => setConfirmingId(null)} className="text-xs text-text-muted">Cancel</button>

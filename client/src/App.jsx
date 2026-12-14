@@ -27,6 +27,8 @@ const SourcingPage = lazy(() => import("./components/dashboard/SourcingPage.jsx"
 const PurchasesPage = lazy(() => import("./pages/dashboard/PurchasesPage.jsx"));
 const AccountSettings = lazy(() => import("./pages/dashboard/AccountSettings.jsx"));
 const CustomersPage = lazy(() => import("./pages/dashboard/CustomersPage.jsx"));
+const HelpPage = lazy(() => import("./pages/dashboard/HelpPage.jsx"));
+const SupportPage = lazy(() => import("./pages/SupportPage.jsx"));
 const StoreSettings = lazy(() => import("./pages/dashboard/StoreSettings.jsx"));
 const SizeSettings = lazy(() => import("./pages/dashboard/SizeSettings.jsx"));
 const InStoreSignPage = lazy(() => import("./pages/dashboard/InStoreSignPage.jsx"));
@@ -165,6 +167,7 @@ function App() {
       {/* Joined stores, and the "Built for" pages (lib/useCases.js) */}
       <Route path="/stores" element={<StoresPage />} />
       <Route path="/about" element={<AboutPage />} />
+      <Route path="/support" element={<SupportPage />} />
       <Route path="/for/:kind" element={<UseCasePage />} />
       <Route path="/login" element={
         <div className="min-h-screen bg-bg">
@@ -195,6 +198,7 @@ function App() {
       <Route path="/purchases" element={<ProtectedRoute requireMerchant><PurchasesPage /></ProtectedRoute>} />
       <Route path="/account" element={<ProtectedRoute requireMerchant><AccountSettings /></ProtectedRoute>} />
       <Route path="/customers" element={<ProtectedRoute requireMerchant><CustomersPage /></ProtectedRoute>} />
+      <Route path="/help" element={<ProtectedRoute requireMerchant><HelpPage /></ProtectedRoute>} />
       <Route path="/prices" element={<ProtectedRoute requireMerchant><StorePricingPage /></ProtectedRoute>} />
       {/* Old link: Price check is now the Pricing page's StockX tab */}
       <Route path="/price-check" element={<Navigate to="/prices?tab=stockx" replace />} />

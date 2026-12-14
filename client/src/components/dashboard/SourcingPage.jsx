@@ -188,16 +188,16 @@ export default function SourcingPage() {
             {shown.map((item, idx) => (
               <div
                 key={`${item.product_key}-${item.size}`}
-                className={`flex items-center justify-between px-5 py-4 ${idx !== shown.length - 1 ? "border-b border-border" : ""}`}
+                className={`flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${idx !== shown.length - 1 ? "border-b border-border" : ""}`}
               >
-                <div className="flex items-center gap-4">
-                  <span className="text-text-muted text-sm w-7">{item.rank}</span>
-                  <div>
+                <div className="flex min-w-0 items-center gap-4">
+                  <span className="text-text-muted text-sm w-7 shrink-0">{item.rank}</span>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium">{item.product_name}</p>
                     <p className="text-xs text-text-muted">{item.size || "One size"}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 pl-11 sm:shrink-0 sm:pl-0">
                   {item.currently_in_stock ? (
                     <span className="text-xs bg-live/10 text-live px-2 py-0.5 rounded-full">
                       In stock
@@ -207,7 +207,7 @@ export default function SourcingPage() {
                       Not in stock
                     </span>
                   )}
-                  <span className="text-sm font-semibold">
+                  <span className="ml-auto whitespace-nowrap text-sm font-semibold sm:ml-0">
                     {item.demand_count} waiting
                   </span>
                 </div>

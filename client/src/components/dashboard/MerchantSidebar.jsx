@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
 import {
   LuLayoutDashboard,
@@ -16,6 +16,7 @@ import {
   LuChevronsRight,
   LuHandCoins,
   LuMenu,
+  LuLifeBuoy,
 } from "react-icons/lu";
 import SyncStockMark from "../ui/SyncStockMark.jsx";
 import BetaBadge from "../ui/BetaBadge.jsx";
@@ -70,6 +71,8 @@ const NAV_ITEMS = [
   },
   // The "other" category's name and size chart (SizeSettings.jsx)
   { key: "size-settings", label: "Size settings", icon: LuRuler, to: "/size-settings" },
+  // Questions and problems, emailed to the team (HelpPage.jsx)
+  { key: "help", label: "Help", icon: LuLifeBuoy, to: "/help" },
 ];
 
 // Under the store name: the store's real plan and billing state
@@ -151,6 +154,27 @@ function NavOption({ item, isSelected, onClick, open }) {
         </span>
       )}
     </button>
+  );
+}
+
+// "Questions?" — a way to the Help page that's always in view
+function HelpCard({ onClick }) {
+  return (
+    <div className="rounded-xl border border-border bg-bg/60 p-3">
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-text">
+        <LuLifeBuoy size={15} aria-hidden="true" />
+        Questions?
+      </p>
+      <p className="mt-0.5 text-xs text-text-muted">A real person replies, usually within a day.</p>
+      <Link
+        to="/help"
+        onClick={onClick}
+        data-pulse
+        className="mt-2.5 flex h-8 items-center justify-center rounded-lg border border-border bg-surface text-xs font-medium text-text transition-colors hover:bg-text/5"
+      >
+        Get help
+      </Link>
+    </div>
   );
 }
 
@@ -284,6 +308,11 @@ export default function MerchantSidebar({ preview = null }) {
               ),
             )}
           </DrawerSection>
+          {location.pathname !== "/help" && (
+            <div className="px-1 pb-2">
+              <HelpCard onClick={closeMenu} />
+            </div>
+          )}
           {canSignOut && (
             <DrawerSection title="Account">
               <DrawerButton
@@ -347,6 +376,14 @@ export default function MerchantSidebar({ preview = null }) {
       </div>
 
       {signOutDialog}
+
+      {/* Help card above "Hide" — only when there's room under the menu
+          (tall enough screens), and not on the Help page itself */}
+      {open && !preview && location.pathname !== "/help" && (
+        <div className="absolute inset-x-2 bottom-[4.5rem] hidden [@media(min-height:880px)]:block">
+          <HelpCard />
+        </div>
+      )}
 
       {!isMobile && !preview && (
       <button

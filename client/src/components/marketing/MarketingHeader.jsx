@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LuMenu, LuSparkles, LuTag, LuStore, LuFootprints, LuShirt, LuLayers, LuUsers } from "react-icons/lu";
+import { LuMenu, LuSparkles, LuTag, LuStore, LuFootprints, LuShirt, LuLayers, LuUsers, LuLifeBuoy } from "react-icons/lu";
 import Button from "../ui/Button.jsx";
 import { SyncStockLogo } from "../ui/SyncStockMark.jsx";
 import Drawer, { DrawerSection, DrawerLink } from "../ui/Drawer.jsx";
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { title: "Pricing", href: "/pricing", icon: LuTag },
   { title: "Joined stores", href: "/stores", icon: LuStore },
   { title: "About", href: "/about", icon: LuUsers },
+  { title: "Support", href: "/support", icon: LuLifeBuoy },
 ];
 
 // An icon for each "Built for" page (lib/useCases.js)

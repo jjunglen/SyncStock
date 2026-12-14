@@ -10,6 +10,7 @@ const QUICK_LINKS = [
   { label: "Pricing", href: "/pricing" },
   { label: "Joined stores", href: "/stores" },
   { label: "About us", href: "/about" },
+  { label: "Support", href: "/support" },
   { label: "Install on Shopify", href: "/onboarding" },
   { label: "Sign in", href: "/login" },
 ];

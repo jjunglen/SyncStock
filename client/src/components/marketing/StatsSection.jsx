@@ -16,9 +16,10 @@ const STATS = [
 export default function StatsSection() {
   return (
     <Section>
-      <div className="mx-auto max-w-5xl grid grid-cols-2 gap-12 sm:grid-cols-4">
+      <div className="mx-auto max-w-5xl grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-4 sm:gap-12">
+        {/* Phones: each stat centered in its column; from sm up, left-aligned */}
         {STATS.map((s) => (
-          <div key={s.label} className="flex flex-col items-start gap-3 text-left">
+          <div key={s.label} className="flex flex-col items-center gap-3 text-center sm:items-start sm:text-left">
             <p className="text-sm font-semibold text-text-muted">{s.label}</p>
             <div className="flex items-baseline gap-2">
               <span className="font-display bg-linear-to-r from-text to-text-muted bg-clip-text text-4xl font-medium text-transparent sm:text-5xl md:text-6xl">

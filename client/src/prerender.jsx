@@ -10,6 +10,7 @@ import Landing from "./pages/Landing.jsx";
 import PricingPage from "./pages/Pricing.jsx";
 import StoresPage from "./pages/StoresPage.jsx";
 import AboutPage from "./pages/AboutPage.jsx";
+import SupportPage from "./pages/SupportPage.jsx";
 import UseCasePage from "./pages/UseCasePage.jsx";
 import Privacy from "./pages/legal/Privacy.jsx";
 import Terms from "./pages/legal/Terms.jsx";
@@ -27,6 +28,7 @@ export const render = (path, data = {}) =>
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/stores" element={<StoresPage initialStores={data.stores || null} />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/support" element={<SupportPage />} />
         <Route path="/for/:kind" element={<UseCasePage />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />

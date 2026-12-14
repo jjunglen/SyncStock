@@ -24,6 +24,7 @@ import {
 } from "react-icons/lu";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
 import ThemeSetupBanner from "./ThemeSetupBanner.jsx";
+import WelcomeSupportCard from "./WelcomeSupportCard.jsx";
 import StoryStatsCard from "./StoryStatsCard.jsx";
 import MerchantOverview from "./MerchantOverview.jsx";
 import api from "../../lib/api.js";
@@ -68,6 +69,7 @@ export default function MerchantDashboard() {
       <MerchantSidebar />
 
       <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-auto">
+        <WelcomeSupportCard />
         <ThemeSetupBanner />
         <MerchantOverview />
         <div className="mt-4">
@@ -287,7 +289,7 @@ export function DashboardBody({
                       <LuFootprints size={16} className="text-neutral-300" aria-hidden="true" />
                     )}
                   </div>
-                  <p className="text-sm font-medium truncate">{p.product_name}</p>
+                  <p className="text-sm font-medium break-words">{p.product_name}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   {/* Viewed but nothing to buy — worth restocking */}
@@ -326,21 +328,26 @@ export function DashboardBody({
         ) : (
           <div className="space-y-1">
             {recentPurchases.map((p) => (
-              <Link to="/purchases" key={p.id} className={ROW_LINK}>
-                <div>
+              <Link
+                to="/purchases"
+                key={p.id}
+                className={`${ROW_LINK} max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5`}
+              >
+                <div className="min-w-0">
                   <p className="text-sm font-medium">{p.product_name}</p>
                   <p className="text-xs text-text-muted">
                     {p.size} · {new Date(p.purchased_at).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                {/* Phones: badges and price wrap on their own line under the name */}
+                <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:flex-nowrap sm:gap-3">
                   {/* How it was proven, refunds, assisted (lib/purchaseLabels.js) */}
                   {purchaseBadges(p).map((b) => (
-                    <span key={b.label} className={`text-xs px-2 py-0.5 rounded-full ${BADGE_CLASSES[b.tone]}`}>
+                    <span key={b.label} className={`whitespace-nowrap text-xs px-2 py-0.5 rounded-full ${BADGE_CLASSES[b.tone]}`}>
                       {b.label}
                     </span>
                   ))}
-                  <span className="text-sm font-semibold">
+                  <span className="ml-auto whitespace-nowrap text-sm font-semibold sm:ml-0">
                     {isRefunded(p) && (
                       <span className="mr-1.5 text-xs font-normal text-text-muted line-through">{money(p.price_paid)}</span>
                     )}

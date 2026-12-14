@@ -960,6 +960,8 @@ const getMyStore = (req, res) =>
       plan: req.store.plan,
       status: req.store.status,
       billing_status: req.store.billing_status,
+      // For the dashboard's welcome card (first 30 days)
+      created_at: req.store.createdAt,
     },
   });
 

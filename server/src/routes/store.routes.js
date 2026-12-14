@@ -96,6 +96,13 @@ router.get("/shopify/allow-themes", ...admin, allowThemeAccess);
 router.get("/size-settings", ...admin, require("../controllers/sizeSettings.controller.js").getSizeSettings);
 router.put("/size-settings", ...admin, require("../controllers/sizeSettings.controller.js").updateSizeSettings);
 router.put("/settings", ...admin, updateSettings);
+// A question from the merchant dashboard's Help page, emailed to the team
+router.post(
+  "/support",
+  require("../middleware/rateLimit.middleware.js").supportLimiter,
+  ...admin,
+  require("../controllers/support.controller.js").submitSupportRequest
+);
 // Coming soon drop times (merchant)
 router.get("/coming-soon", ...admin, require("../controllers/comingSoon.controller.js").getComingSoonDrops);
 router.put("/coming-soon", ...admin, require("../controllers/comingSoon.controller.js").setDropTimes);

@@ -388,7 +388,8 @@ const sendStoreEmail = async ({ fromName, to, subject, html, text, attachments }
 
 // Internal notices for the Syncstock team (e.g. Shopify data requests).
 // Plain text, to OPS_EMAIL (default support@syncstock.io).
-const sendOpsEmail = async ({ subject, text, html }) => {
+//   replyTo — answering the email goes there (e.g. the merchant who asked)
+const sendOpsEmail = async ({ subject, text, html, replyTo }) => {
   if (!resend) {
     console.warn(`Skipping ops email (Resend not configured): ${subject}`);
     return;
@@ -399,6 +400,7 @@ const sendOpsEmail = async ({ subject, text, html }) => {
     subject,
     text,
     ...(html && { html }),
+    ...(replyTo && { replyTo }),
   });
   if (error) throw new Error(error.message || "Ops email failed");
 };

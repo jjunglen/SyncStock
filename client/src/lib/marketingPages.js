@@ -20,6 +20,10 @@ export const MARKETING = {
     title: "About SyncStock — Built by a Sneaker Shop, for Sneaker Shops",
     description: "How SyncStock started on the floor of a Dallas sneaker shop, what we stand for, and the team behind it.",
   },
+  "/support": {
+    title: "Support — SyncStock",
+    description: "Questions about SyncStock, a 15-minute walkthrough, or help with your store. A real person replies, usually within a day.",
+  },
   "/stores": {
     title: "Joined Stores — Shop Restock Alerts on SyncStock",
     description: "Sneaker, streetwear and trading card stores on SyncStock. Pick a store, save your sizes, and get an alert the moment what you want is back.",

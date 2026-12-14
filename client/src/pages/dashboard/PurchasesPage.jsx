@@ -97,7 +97,7 @@ export default function PurchasesPage() {
                       {rows.map((p, idx) => (
                         <div
                           key={p.id}
-                          className={`flex items-center justify-between gap-3 px-5 py-4 ${idx !== rows.length - 1 ? "border-b border-border" : ""}`}
+                          className={`flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${idx !== rows.length - 1 ? "border-b border-border" : ""}`}
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium">{p.product_name}</p>
@@ -107,13 +107,14 @@ export default function PurchasesPage() {
                                 .join(" · ")}
                             </p>
                           </div>
-                          <div className="flex items-center gap-3 shrink-0">
+                          {/* Phones: badges and price wrap on their own line under the name */}
+                          <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:flex-nowrap sm:gap-3">
                             {purchaseBadges(p).map((b) => (
-                              <span key={b.label} className={`text-xs px-2 py-0.5 rounded-full ${BADGE_CLASSES[b.tone]}`}>
+                              <span key={b.label} className={`whitespace-nowrap text-xs px-2 py-0.5 rounded-full ${BADGE_CLASSES[b.tone]}`}>
                                 {b.label}
                               </span>
                             ))}
-                            <span className="text-sm font-semibold">
+                            <span className="ml-auto whitespace-nowrap text-sm font-semibold sm:ml-0">
                               {isRefunded(p) && (
                                 <span className="mr-1.5 text-xs font-normal text-text-muted line-through">
                                   ${parseFloat(p.price_paid).toFixed(2)}

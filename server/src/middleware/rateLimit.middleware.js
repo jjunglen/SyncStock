@@ -50,4 +50,13 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { authLimiter, publicLimiter, suggestLimiter, apiLimiter };
+// Support requests from the merchant dashboard — each one emails the team
+const supportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { success: false, message: "That's a lot of requests in a short time. Please email support@syncstock.io instead." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = { authLimiter, publicLimiter, suggestLimiter, apiLimiter, supportLimiter };
