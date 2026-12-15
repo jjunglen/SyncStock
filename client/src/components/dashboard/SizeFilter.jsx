@@ -74,7 +74,7 @@ export default function SizeFilter({ value, onChange, sizes, mySizes = [] }) {
         <div
           role="dialog"
           aria-label="Choose sizes"
-          className={`pop-menu absolute ${alignRight ? "right-0 origin-top-right" : "left-0 origin-top-left"} top-full z-30 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] max-h-[26rem] overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:z-50 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[75dvh] max-sm:origin-bottom`}
+          className={`pop-menu absolute ${alignRight ? "right-0 origin-top-right" : "left-0 origin-top-left"} top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] max-h-[26rem] overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[75dvh] max-sm:origin-bottom`}
         >
           <div className="flex items-center justify-between gap-3 mb-3">
             <p className="text-xs text-text-muted">Pick one or more sizes</p>

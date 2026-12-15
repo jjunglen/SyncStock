@@ -625,7 +625,7 @@ export default function CustomerDashboard() {
 
         <div className="px-4 md:px-10 py-6 max-w-6xl mx-auto lg:flex lg:gap-8">
           {showSwitcher && (
-            <aside className="hidden lg:flex flex-col gap-6 w-48 shrink-0 lg:sticky lg:top-36 lg:self-start">
+            <aside className="hidden lg:flex flex-col gap-6 w-48 shrink-0 lg:sticky lg:top-36 lg:z-40 lg:self-start">
               {categorySwitch(true)}
               {tab === "browse" && sizeFilter && (
                 <div>
