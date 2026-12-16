@@ -73,7 +73,7 @@ export default function CartButton({ item, variant = "icon", iconOnlyOnPhones = 
         onClick={add}
         aria-label={label}
         title={inCart ? "In your cart (tap to remove)" : "Add to cart"}
-        className={`${pulse} inline-flex shrink-0 items-center justify-center transition rounded-[calc(1.4rem-12px)] ${compact ? "size-8" : "size-9"} ${
+        className={`${pulse} inline-flex shrink-0 items-center justify-center transition rounded-[0.75rem] ${compact ? "size-9" : "size-10"} ${
           inCart ? "text-live ring-1 ring-live/50 ring-inset" : "cart-cta"
         }`}
       >

@@ -109,9 +109,7 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
 // now (/api/redirect), so the tap shows in the merchant's activity and a
 // sale gets credited. Its tap stays on the button (doesn't open the
 // product). Brand orange (App.css .buy-now-cta), with Add to cart as a
-// white square bag button beside it. Both sit 12px in from the card's
-// edges, so their corners are the card's (1.4rem) less 12px: the curves
-// run parallel to the card's bottom corners (as the photo's do up top).
+// white square bag button beside it, both beside the price (CardFace).
 // It pulses on the tap ("pulse to confirm"), since the checkout opens in
 // another tab and this one would otherwise show nothing happened.
 function BuyNowButton({ item, compact }) {
@@ -130,7 +128,7 @@ function BuyNowButton({ item, compact }) {
       onClick={buy}
       aria-label={`Buy ${item.product_name} now (opens the store's checkout in a new tab)`}
       title="Buy now: opens the store's checkout in a new tab"
-      className={`${pulse} buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[calc(1.4rem-12px)] ${compact ? "h-8 text-xs" : "h-9 text-sm"}`}
+      className={`${pulse} buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[0.75rem] ${compact ? "h-9 text-xs" : "h-10 text-sm"}`}
     >
       Buy now <LuExternalLink size={compact ? 13 : 15} aria-hidden="true" />
     </button>
