@@ -695,8 +695,9 @@ html {
 
 /* The product card flip (ProductCard.jsx flipCard): the card's cell turns
    a quarter away, its face is swapped edge-on, then it turns the last
-   quarter back. --flip-dir: 1 to the back, -1 to the front (the other way
-   round). Animations beat Framer Motion's inline transform on the cell. */
+   quarter back. --flip-dir 1 (both ways): the side you press (Details
+   and the X are on the right) pushes away and the left side comes up
+   toward you, like pressing down on that edge; -1 turns it the other way. Animations beat Framer Motion's inline transform on the cell. */
 @keyframes card-flip-out {
   from { transform: perspective(1200px) rotateY(0deg); }
   to { transform: perspective(1200px) rotateY(calc(90deg * var(--flip-dir, 1))); }

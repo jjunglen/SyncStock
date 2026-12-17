@@ -61,7 +61,7 @@ function DetailsButton({ item, open, onToggle, tight }) {
 // onOpen: "See condition" opens the full product (condition, notes, sizes)
 function DetailsPanel({ item, open, onClose, onOpen }) {
   return (
-    <div onClick={keepInCard} className="absolute inset-0 z-10 flex flex-col bg-neutral-950/95 text-white">
+    <div onClick={keepInCard} className="@container absolute inset-0 z-10 flex flex-col bg-neutral-950/95 text-white">
       <div className="flex items-start justify-between gap-2 px-3 pt-3 pb-2 border-b border-white/10">
         <p className="text-xs font-semibold leading-tight line-clamp-2">{item.product_name}</p>
         <button
@@ -82,9 +82,11 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
       </p>
       {/* Buy now on the left (in stock only), See condition on the right.
           Both sit 14px in from the card's edges, so their corners are the
-          card's (1.4rem) less 14px: the curves run parallel to the card's */}
+          card's (1.4rem) less 14px: the curves run parallel to the card's.
+          On narrow cards (2 across on a phone: under 17rem) they stack,
+          each the full width, so neither gets squeezed or cut off */}
       {(onOpen || item.available > 0) && (
-        <div className="flex items-center gap-2 border-t border-white/10 p-3.5">
+        <div className="flex flex-col gap-2 border-t border-white/10 p-3.5 [&>*]:w-full @[17rem]:flex-row @[17rem]:items-center @[17rem]:[&>*]:w-auto">
           {item.available > 0 && <BuyNowButton item={item} inPanel tabIndex={open ? 0 : -1} />}
           {onOpen && (
           <button
@@ -94,7 +96,7 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
               onOpen();
             }}
             tabIndex={open ? 0 : -1}
-            className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-[calc(1.4rem-14px)] px-3.5 text-sm font-medium text-white hover:bg-white/10"
+            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(1.4rem-14px)] border border-white/15 px-3.5 text-sm font-medium text-white hover:bg-white/10 @[17rem]:ml-auto @[17rem]:border-transparent"
           >
             See condition <LuArrowRight size={15} aria-hidden="true" />
           </button>
@@ -229,7 +231,7 @@ export default function ProductCard({ item, onOpen, signedIn, share }) {
     if (turning.current) return;
     turning.current = true;
     if (open) window.dispatchEvent(new CustomEvent(FLIP_EVENT, { detail: item.id }));
-    flipCard(cardRef.current?.parentElement, () => setDetailsOpen(open), open ? 1 : -1).finally(() => {
+    flipCard(cardRef.current?.parentElement, () => setDetailsOpen(open), 1).finally(() => {
       turning.current = false;
     });
   };
