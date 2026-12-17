@@ -6,8 +6,15 @@ const LayoutContext = React.createContext("2col");
 
 const LAYOUT_CONFIGS = [
   // Square photos, one per row: centered and capped on wider screens
-  // (tablets, computers) so each photo fills its card without getting huge
-  { mode: "list", className: "flex flex-col space-y-3 w-full md:max-w-xl md:mx-auto", label: "List view" },
+  // (tablets, computers) so each photo fills its card without getting huge.
+  // The cap also follows the window's height, so a whole card (photo plus
+  // name, price and buttons, about 16rem with the header) fits on a laptop
+  // screen
+  {
+    mode: "list",
+    className: "flex flex-col space-y-3 w-full md:max-w-[min(30rem,calc(100svh-16rem))] md:min-w-80 md:mx-auto",
+    label: "List view",
+  },
   { mode: "2col", className: "grid grid-cols-2 gap-4", label: "2 column" },
   {
     mode: "4col",
