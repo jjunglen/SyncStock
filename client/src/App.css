@@ -692,3 +692,28 @@ html {
 [data-scroll-fade][data-fade="right"] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 [data-scroll-fade][data-fade="left"] { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
 [data-scroll-fade][data-fade="both"] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+
+/* The product card flip (ProductCard.jsx flipCard): the card's cell turns
+   a quarter away, its face is swapped edge-on, then it turns the last
+   quarter back. --flip-dir: 1 to the back, -1 to the front (the other way
+   round). Animations beat Framer Motion's inline transform on the cell. */
+@keyframes card-flip-out {
+  from { transform: perspective(1200px) rotateY(0deg); }
+  to { transform: perspective(1200px) rotateY(calc(90deg * var(--flip-dir, 1))); }
+}
+@keyframes card-flip-in {
+  from { transform: perspective(1200px) rotateY(calc(-90deg * var(--flip-dir, 1))); }
+  to { transform: perspective(1200px) rotateY(0deg); }
+}
+.flip-out { animation: card-flip-out 200ms cubic-bezier(.55, 0, .75, .4) forwards; }
+.flip-in { animation: card-flip-in 280ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes card-fade-out { to { opacity: 0; } }
+@keyframes card-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .flip-out { animation: card-fade-out 120ms ease forwards; }
+  .flip-in { animation: card-fade-in 160ms ease both; }
+}
+
+/* Pull to refresh (components/ui/PullToRefresh.jsx): the page itself
+   doesn't bounce or reload while the shopper pulls down from the top */
+html:has([data-pull-refresh]) { overscroll-behavior-y: contain; }

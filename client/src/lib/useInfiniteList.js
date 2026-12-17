@@ -6,7 +6,8 @@ import api from "./api.js";
 // batch; when it changes for page 1 (a new search, filter or category),
 // the list starts over. startPage: the first batch to show (a ?page= link).
 //   items, meta (last answer's), loading (first batch), loadingMore,
-//   hasMore, page, loadMore(), refresh() — refetches what's loaded, quietly
+//   hasMore, page, loadMore(), refresh() — refetches what's loaded, quietly;
+//   its promise gives how many items weren't in the list before
 const REFRESH_PAGES = 4; // a background refresh rechecks the first few batches
 
 const cancelled = (err) => err?.name === "CanceledError" || err?.code === "ERR_CANCELED";
@@ -76,23 +77,29 @@ export default function useInfiniteList(urlFor, { enabled = true, startPage = 1,
 
   // Background refresh: the first batches again, the rest kept as they are
   const refresh = useCallback(() => {
-    if (!ready || loadingMore) return;
+    if (!ready || loadingMore) return Promise.resolve(0);
     const listKey = state.key;
+    const known = new Set(state.items.map((i) => i.id));
     const { urlFor: url, startPage: first } = latest.current;
     const pages = [];
     for (let p = first; p <= Math.min(state.page, first + REFRESH_PAGES - 1); p++) pages.push(p);
-    Promise.all(pages.map((p) => api.get(url(p))))
-      .then((answers) =>
+    return Promise.all(pages.map((p) => api.get(url(p))))
+      .then((answers) => {
+        const added = answers.reduce(
+          (n, res) => n + (res.data.data || []).filter((i) => !known.has(i.id)).length,
+          0,
+        );
         setState((s) => {
           if (s.key !== listKey) return s;
           const fresh = answers.reduce((all, res) => merge(all, res.data.data || []), []);
           const perPage = answers[0]?.data.meta?.limit || fresh.length;
           const rest = s.items.slice(pages.length * perPage);
           return { ...s, items: merge(fresh, rest), meta: answers[answers.length - 1]?.data.meta || s.meta };
-        }),
-      )
-      .catch(() => {});
-  }, [ready, loadingMore, state.key, state.page]);
+        });
+        return added;
+      })
+      .catch(() => 0);
+  }, [ready, loadingMore, state.key, state.page, state.items]);
 
   return {
     items: ready ? state.items : [],

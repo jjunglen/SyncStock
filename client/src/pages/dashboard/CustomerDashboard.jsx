@@ -29,6 +29,7 @@ import { CATEGORY_META, SIZES_BY_CATEGORY, SIZELESS_CATEGORIES, BETA_CATEGORIES,
 import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import SizeFilter from "../../components/dashboard/SizeFilter.jsx";
 import BackToTop from "../../components/ui/BackToTop.jsx";
+import PullToRefresh from "../../components/ui/PullToRefresh.jsx";
 import FloatingDock from "../../components/ui/FloatingDock.jsx";
 import LoadMore from "../../components/ui/LoadMore.jsx";
 import useInfiniteList from "../../lib/useInfiniteList.js";
@@ -306,6 +307,19 @@ export default function CustomerDashboard() {
     };
   }, []);
 
+  // Pull to refresh (at the top of the page): check the list on screen
+  // for new stock now, and say what turned up
+  const pageRef = useRef(null);
+  const pullRefresh = async () => {
+    loadAlerts();
+    const list = tab === "instock" ? inStock : tab === "browse" ? browse : null;
+    if (!list) return;
+    const added = await list.refresh();
+    showToast({
+      message: added ? `${added} new ${added === 1 ? "listing" : "listings"}` : "You're up to date",
+    });
+  };
+
   // "Need a different size?" in the popup opens that size's listing
   const openItem = (id) => {
     api
@@ -558,6 +572,7 @@ export default function CustomerDashboard() {
     <div className="min-h-screen bg-bg text-text pb-20">
       <DashboardNavbar />
       <BackToTop aboveDock />
+      <PullToRefresh onRefresh={pullRefresh} targetRef={pageRef} />
       {/* The tabs, Filters (In stock and Browse inventory) and Track a new
           item, kept in reach once the list has scrolled a screen down: a
           bar under the header on desktop, a dock at the bottom on phones */}
@@ -601,7 +616,8 @@ export default function CustomerDashboard() {
         />
       )}
 
-      <div className="pt-16">
+      {/* The page under the header: it comes down with a pull to refresh */}
+      <div ref={pageRef} className="pt-16">
         {/* In the phone app the dock is the tab bar, so this row is left off phones */}
         <div data-scroll-fade className={`flex border-b border-border px-4 md:px-10 overflow-x-auto ${inApp() ? "max-lg:hidden" : ""}`}>
           {TABS.filter((t) => !t.comingSoonOnly || storeInfo?.coming_soon).map((t) => (

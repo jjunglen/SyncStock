@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { LuInfo, LuX, LuArrowRight, LuExternalLink } from "react-icons/lu";
 import { useLayout } from "../ui/AnimatedToggleLayout.jsx";
 import TrackButton from "../store/TrackButton.jsx";
@@ -53,19 +54,14 @@ function DetailsButton({ item, open, onToggle, tight }) {
   );
 }
 
-// Slides up over the card with the product's description from Shopify.
+// The back of the card (the card flips over to show it: flipCard below):
+// the product's description from Shopify. Only built while it's showing.
 // Always white text on a dark panel (in both themes): fixed colors also
 // keep older iPhone/iPad Safari from drawing dark text on a dark panel.
 // onOpen: "See condition" opens the full product (condition, notes, sizes)
 function DetailsPanel({ item, open, onClose, onOpen }) {
   return (
-    <div
-      onClick={keepInCard}
-      aria-hidden={!open}
-      className={`absolute inset-0 z-10 flex flex-col bg-neutral-950/95 backdrop-blur-sm text-white transition-transform duration-300 ease-out ${
-        open ? "translate-y-0" : "translate-y-full pointer-events-none"
-      }`}
-    >
+    <div onClick={keepInCard} className="absolute inset-0 z-10 flex flex-col bg-neutral-950/95 text-white">
       <div className="flex items-start justify-between gap-2 px-3 pt-3 pb-2 border-b border-white/10">
         <p className="text-xs font-semibold leading-tight line-clamp-2">{item.product_name}</p>
         <button
@@ -84,20 +80,25 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
       <p className="flex-1 overflow-y-auto px-3 py-2.5 text-sm leading-relaxed whitespace-pre-line">
         {item.description}
       </p>
-      {onOpen && (
-        <div className="flex justify-end border-t border-white/10 px-3 py-2">
+      {/* Buy now on the left (in stock only), See condition on the right.
+          Both sit 14px in from the card's edges, so their corners are the
+          card's (1.4rem) less 14px: the curves run parallel to the card's */}
+      {(onOpen || item.available > 0) && (
+        <div className="flex items-center gap-2 border-t border-white/10 p-3.5">
+          {item.available > 0 && <BuyNowButton item={item} inPanel tabIndex={open ? 0 : -1} />}
+          {onOpen && (
           <button
             type="button"
             onClick={(e) => {
               keepInCard(e);
-              onClose();
               onOpen();
             }}
             tabIndex={open ? 0 : -1}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 -mr-1 text-sm font-medium text-white hover:bg-white/10"
+            className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-[calc(1.4rem-14px)] px-3.5 text-sm font-medium text-white hover:bg-white/10"
           >
             See condition <LuArrowRight size={15} aria-hidden="true" />
           </button>
+          )}
         </div>
       )}
     </div>
@@ -112,7 +113,8 @@ function DetailsPanel({ item, open, onClose, onOpen }) {
 // white square bag button beside it, both beside the price (CardFace).
 // It pulses on the tap ("pulse to confirm"), since the checkout opens in
 // another tab and this one would otherwise show nothing happened.
-function BuyNowButton({ item, compact }) {
+// inPanel: the smaller, fixed-width version in the Details panel's footer
+function BuyNowButton({ item, compact, inPanel, tabIndex }) {
   const [tapped, setTapped] = useState(false);
   const pulse = usePulse(tapped);
   const buy = (e) => {
@@ -128,7 +130,10 @@ function BuyNowButton({ item, compact }) {
       onClick={buy}
       aria-label={`Buy ${item.product_name} now (opens the store's checkout in a new tab)`}
       title="Buy now: opens the store's checkout in a new tab"
-      className={`${pulse} buy-now-cta flex min-w-0 flex-1 items-center justify-center gap-1.5 font-bold rounded-[0.75rem] ${compact ? "h-9 text-xs" : "h-10 text-sm"}`}
+      tabIndex={tabIndex}
+      className={`${pulse} buy-now-cta flex items-center justify-center gap-1.5 font-bold ${
+        inPanel ? "h-10 flex-none rounded-[calc(1.4rem-14px)] px-5 text-sm" : `min-w-0 flex-1 rounded-[0.75rem] ${compact ? "h-9 text-xs" : "h-10 text-sm"}`
+      }`}
     >
       Buy now <LuExternalLink size={compact ? 13 : 15} aria-hidden="true" />
     </button>
@@ -172,6 +177,42 @@ function CardFlow({ id, still = false }) {
 // Add to cart there (CartButton)
 // share: adds the Share button beside the bell (the shopper's dashboard on
 // a store site; not the marketing previews, which have no store to link to)
+// The card flip (Details, and back): the whole card (its cell: frame,
+// border and all) turns a quarter away (App.css .flip-out), the face is
+// swapped while it's edge-on, and it turns the last quarter back
+// (.flip-in). Two flat half-turns, not a two-sided 3D card: no
+// backface-visibility (older iPhone Safari let the front show through,
+// mirrored), only the turning card gets a 3D layer (50 of them ran iPhone
+// Safari out of memory), and it ends flat, so the text stays sharp. CSS
+// animations win over the inline transform Framer Motion sets on the
+// cell. Reduce Motion: a quick fade instead (App.css).
+const FLIP_EVENT = "syncstock:card-flip";
+function playOnce(el, cls, ms) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      el.removeEventListener("animationend", onEnd);
+      resolve();
+    };
+    const onEnd = (e) => e.target === el && finish();
+    el.addEventListener("animationend", onEnd);
+    el.classList.add(cls);
+    // In case the animation never runs (a card scrolled out of view)
+    setTimeout(finish, ms + 100);
+  });
+}
+async function flipCard(cell, swap, dir) {
+  if (!cell) return swap();
+  cell.style.setProperty("--flip-dir", dir);
+  await playOnce(cell, "flip-out", 200);
+  flushSync(swap);
+  cell.classList.remove("flip-out");
+  await playOnce(cell, "flip-in", 280);
+  cell.classList.remove("flip-in");
+}
+
 // The card's face (photo, deal, size, name, tags, price) is CardFace.jsx,
 // shared with the public tiles.
 const SIZE_FOR = { list: "lg", "2col": "md", "4col": "sm" };
@@ -180,13 +221,36 @@ export default function ProductCard({ item, onOpen, signedIn, share }) {
   const layout = useLayout();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const cardRef = useRef(null);
+  const turning = useRef(false);
+
+  // Flip to the back (Details) or the front. The card's cell (CellToggle)
+  // is what turns, so the frame turns with it.
+  const flipTo = (open) => {
+    if (turning.current) return;
+    turning.current = true;
+    if (open) window.dispatchEvent(new CustomEvent(FLIP_EVENT, { detail: item.id }));
+    flipCard(cardRef.current?.parentElement, () => setDetailsOpen(open), open ? 1 : -1).finally(() => {
+      turning.current = false;
+    });
+  };
+  // One card flipped at a time: another card opening its Details turns
+  // this one back
+  const flipBack = useRef(null);
+  useEffect(() => {
+    flipBack.current = () => detailsOpen && flipTo(false);
+  });
+  useEffect(() => {
+    const onFlip = (e) => e.detail !== item.id && flipBack.current();
+    window.addEventListener(FLIP_EVENT, onFlip);
+    return () => window.removeEventListener(FLIP_EVENT, onFlip);
+  }, [item.id]);
 
   // Details covers the whole card: if the card's top has scrolled up under
   // the header, glide it back into view (just below the 64px header) so
-  // the panel reads from the start
+  // the back reads from the start
   const toggleDetails = () => {
     const opening = !detailsOpen;
-    setDetailsOpen(opening);
+    flipTo(opening);
     const top = cardRef.current?.getBoundingClientRect().top;
     if (opening && top != null && top < 76) {
       window.scrollBy({ top: top - 80, behavior: "smooth" });
@@ -214,14 +278,16 @@ export default function ProductCard({ item, onOpen, signedIn, share }) {
 
   return (
     // Fills the card's full height (a grid row is as tall as its tallest
-    // card): the hidden details panel sits just below this box, so a
-    // shorter box would let it peek out at the bottom
+    // card), so the back covers all of it
     <div ref={cardRef} data-card={item.id} className="relative isolate h-full">
       {CARD_BACKGROUND === "glass" ? (
         <div className="card-glass" aria-hidden="true" />
       ) : (
         <CardFlow id={item.id} still={CARD_BACKGROUND === "liquid"} />
       )}
+      {/* The front stays in place (hidden) under the back, holding the
+          card's height */}
+      <div className={`h-full ${detailsOpen ? "invisible" : ""}`}>
       <CardFace
         item={item}
         size={size}
@@ -236,7 +302,20 @@ export default function ProductCard({ item, onOpen, signedIn, share }) {
           )
         }
       />
-      {hasDetails && <DetailsPanel item={item} open={detailsOpen} onClose={() => setDetailsOpen(false)} onOpen={onOpen} />}
+      </div>
+      {hasDetails && detailsOpen && (
+        <DetailsPanel
+          item={item}
+          open
+          onClose={() => flipTo(false)}
+          onOpen={onOpen && (() => {
+            // Straight to the product: the card is simply face up again
+            // behind it
+            setDetailsOpen(false);
+            onOpen();
+          })}
+        />
+      )}
     </div>
   );
 }
