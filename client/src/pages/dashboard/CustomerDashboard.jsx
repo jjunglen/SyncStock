@@ -12,6 +12,7 @@ import {
   LuBell,
   LuPlus,
   LuClock,
+  LuX,
 } from "react-icons/lu";
 import DashboardNavbar from "../../components/layout/DashboardNavbar.jsx";
 import ProductCard from "../../components/dashboard/ProductCard.jsx";
@@ -31,6 +32,7 @@ import SizeFilter from "../../components/dashboard/SizeFilter.jsx";
 import BackToTop from "../../components/ui/BackToTop.jsx";
 import PullToRefresh from "../../components/ui/PullToRefresh.jsx";
 import FloatingDock from "../../components/ui/FloatingDock.jsx";
+import NumberFlow from "@number-flow/react";
 import LoadMore from "../../components/ui/LoadMore.jsx";
 import useInfiniteList from "../../lib/useInfiniteList.js";
 import { ProductSkeletonGrid } from "../../components/store/ProductSkeleton.jsx";
@@ -192,10 +194,15 @@ export default function CustomerDashboard() {
   const changeSort = (value) => {
     setSort(value);
   };
+  // Clear filters: everything that narrows the list (brand, condition,
+  // price, sizes, the search and a chosen sort), back to the full list
   const clearFilters = () => {
     changeBrand("");
     changePrice("");
     changeCondition("");
+    setSelectedSizes([]);
+    setBrowseQuery("");
+    setSort("");
   };
 
   useEffect(() => {
@@ -400,6 +407,26 @@ export default function CustomerDashboard() {
   // stays in view as the list scrolls) and as a full-width row under the
   // tabs on phones. 6px around and between the choices; their corner is
   // the box's (1.4rem) minus its 1px border and that 6px.
+  // Each category's count: the one on screen follows the filters (the
+  // list's own total, so no extra requests); the others show what they
+  // hold, since switching category starts its filters over. NumberFlow
+  // rolls the digits up or down as it changes.
+  const shownList = tab === "instock" ? inStock : tab === "browse" ? browse : null;
+  // The list's total, kept while a new filter loads (the list clears its
+  // answer meanwhile), so the numbers roll straight from old to new
+  // instead of blanking or jumping through the unfiltered count
+  const totalKey = `${tab}|${category}`;
+  const liveTotal = shownList?.meta?.total;
+  const [lastTotal, setLastTotal] = useState({ key: null, total: null });
+  if (liveTotal != null && (lastTotal.key !== totalKey || lastTotal.total !== liveTotal)) {
+    setLastTotal({ key: totalKey, total: liveTotal });
+  }
+  const listTotal = lastTotal.key === totalKey ? lastTotal.total : null;
+  const categoryCount = (c) => {
+    if (c.key === category && listTotal != null) return listTotal;
+    return tab === "instock" && c.in_your_sizes != null ? c.in_your_sizes : c.count;
+  };
+
   const categorySwitch = (vertical) => (
     <div
       role="tablist"
@@ -422,9 +449,11 @@ export default function CustomerDashboard() {
             {categoryLabel(c.key, c.name)}
             {BETA_CATEGORIES.includes(c.key) && <BetaBadge size="xs" />}
           </span>
-          {vertical && (
-            <span className={`text-xs ${category === c.key ? "text-primary-text/70" : "text-text-muted"}`}>{tab === "instock" && c.in_your_sizes != null ? c.in_your_sizes : c.count}</span>
-          )}
+          {/* The count: at the right in the desktop column, beside the
+              name in the phone row and the Filters sheet */}
+          <span className={`flex-none text-xs tabular-nums ${category === c.key ? "text-primary-text/70" : "text-text-muted"}`}>
+            <NumberFlow value={categoryCount(c)} />
+          </span>
         </button>
       ))}
     </div>
@@ -499,15 +528,23 @@ export default function CustomerDashboard() {
         PRICE_RANGES.map((r) => ({ value: r.key, label: r.label })),
       )}
       {filterSelect("Sort", !debouncedQuery && sort === "newest" ? "" : sort, changeSort, sortOptions(!!debouncedQuery))}
-      {filtersActive && (
-        <button
-          onClick={clearFilters}
-          className="text-sm text-text-muted hover:text-text underline whitespace-nowrap"
-        >
-          Clear filters
-        </button>
-      )}
     </>
+  );
+
+  // Anything narrowing the list on this tab (sizes only pick on Browse;
+  // "newest" is the default sort)
+  const anyFilter =
+    filtersActive || !!browseQuery || (tab === "browse" && selectedSizes.length > 0) || (!!sort && sort !== "newest");
+  // A real button at the end of the filter row (the Filters sheet has its
+  // own, beside Show results)
+  const clearButton = anyFilter && (
+    <button
+      type="button"
+      onClick={clearFilters}
+      className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border px-4 py-2.5 text-sm text-text transition-colors hover:bg-text/10 ${inApp() ? "max-lg:hidden" : ""}`}
+    >
+      <LuX size={14} aria-hidden="true" /> Clear filters
+    </button>
   );
 
   // One search box for both tabs (it keeps its text when switching)
@@ -591,6 +628,7 @@ export default function CustomerDashboard() {
           (tab === "browse" && selectedSizes.length ? 1 : 0)
         }
         trackTo={category !== "trading_cards" ? `/store/track?category=${category}` : null}
+        onClear={anyFilter ? clearFilters : null}
       >
         {showSwitcher && categorySwitch(false)}
         {searchBox(tab === "instock" ? "Search your sizes" : "Search inventory")}
@@ -701,6 +739,7 @@ export default function CustomerDashboard() {
               <div className="flex items-center gap-3 mb-6 flex-wrap">
                 {searchBox("Search your sizes")}
                 <div className={inlineFilters}>{brandAndPriceFilters}</div>
+                {clearButton}
               </div>
 
               {!inStock.loading && closeMatchNote(inStock.meta)}
@@ -748,10 +787,12 @@ export default function CustomerDashboard() {
                   </div>
                   <div>
                     <p className="text-base font-medium">Browse inventory</p>
-                    <p className="text-xs text-text-muted">
-                      {browse.meta
-                        ? `${browse.meta.total} in stock right now`
-                        : ""}
+                    <p className="text-xs text-text-muted tabular-nums">
+                      {listTotal != null && (
+                        <>
+                          <NumberFlow value={listTotal} /> in stock right now
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -771,6 +812,7 @@ export default function CustomerDashboard() {
                   <div className={`${filterWidth} ${showSwitcher ? "lg:hidden" : ""} ${inApp() ? "max-lg:hidden" : ""}`}>{sizeFilter}</div>
                 )}
                 <div className={inlineFilters}>{brandAndPriceFilters}</div>
+                {clearButton}
               </div>
 
               {!browse.loading && closeMatchNote(browse.meta)}

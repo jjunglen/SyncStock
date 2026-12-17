@@ -13,8 +13,10 @@ import { inApp } from "../../lib/inApp.js";
 // sheet from the bottom on phones, a centered box on wider screens.
 //   tabs: [{ key, label, short, icon }]; active: the tab on screen
 //   onTab(key); filters: whether this tab has filters; activeCount: how
-//   many are on (a badge); trackTo: where Track goes (none hides it)
-export default function FloatingDock({ tabs, active, onTab, filters = false, activeCount = 0, trackTo, children }) {
+//   many are on (a badge); trackTo: where Track goes (none hides it);
+//   onClear: clears every filter (a Clear button beside Show results; none
+//   hides it)
+export default function FloatingDock({ tabs, active, onTab, filters = false, activeCount = 0, trackTo, onClear, children }) {
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -159,8 +161,17 @@ export default function FloatingDock({ tabs, active, onTab, filters = false, act
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5 [&>*]:w-full [&>*]:min-w-0 [&>*]:flex-none">
               {children}
             </div>
-            <div className="border-t border-border p-4">
-              <button type="button" onClick={() => setOpen(false)} className="btn-primary w-full rounded-xl py-3 text-sm font-semibold">
+            <div className="flex gap-3 border-t border-border p-4">
+              {onClear && (
+                <button
+                  type="button"
+                  onClick={onClear}
+                  className="flex flex-none items-center gap-1.5 rounded-xl border border-border px-4 py-3 text-sm font-medium text-text transition-colors hover:bg-text/10"
+                >
+                  <LuX size={14} aria-hidden="true" /> Clear filters
+                </button>
+              )}
+              <button type="button" onClick={() => setOpen(false)} className="btn-primary flex-1 rounded-xl py-3 text-sm font-semibold">
                 Show results
               </button>
             </div>
