@@ -26,7 +26,9 @@ const KNOWN_APP = /^\/(dashboard|sourcing|purchases|customers|prices|price-check
 // notFound: the page-not-found screen is showing
 export default function Seo({ notFound = false }) {
   const { pathname, search } = useLocation();
-  const subdomain = getSubdomain();
+  // The store's subdomain, or the dev store when running locally (same
+  // rule as App.jsx's onStoreSite)
+  const subdomain = getSubdomain() || (import.meta.env.DEV ? import.meta.env.VITE_DEV_STORE || null : null);
 
   useEffect(() => {
     const path = pathname.replace(/\/+$/, "") || "/";
