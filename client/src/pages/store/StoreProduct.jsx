@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { LuBellRing, LuChevronRight, LuShoppingBag, LuCheck } from "react-icons/lu";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { LuBellRing, LuChevronRight, LuShoppingBag, LuCheck, LuX } from "react-icons/lu";
 import StoreHeader from "../../components/store/StoreHeader.jsx";
 import StoreFooter from "../../components/store/StoreFooter.jsx";
 import { storeHomePath, useStoreCategories, categoryPath } from "../../lib/storeLinks.js";
@@ -24,6 +24,7 @@ import ShareButton from "../../components/store/ShareButton.jsx";
 import Pulse from "../../components/ui/Pulse.jsx";
 import SwapIcon from "../../components/ui/SwapIcon.jsx";
 import { countProductClick } from "../../lib/productClick.js";
+import { collapseToCard } from "../../lib/photoCollapse.js";
 
 // A product's public page (/p/<id>-<name>): photos, sizes, price and
 // details, open to everyone and to search engines. Anyone can add to the
@@ -64,6 +65,16 @@ function StoreProduct({ productId }) {
   // The tapped card's photo (ProductTile.jsx), shown while the page loads
   // so it can grow straight into place
   const cardPhoto = useLocation().state?.cardPhoto;
+  const navigate = useNavigate();
+  // Close (the X on the photo): back to the page the shopper came from (the
+  // store's home or a list, where they were); opened straight from a link
+  // or a search result, there's nothing to go back to, so the store's home.
+  // The photo shrinks back into its card on the way (lib/photoCollapse.js)
+  const close = () =>
+    collapseToCard(productId, () => {
+      if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+      else navigate(storeHomePath());
+    });
 
   const [data, setData] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -250,6 +261,15 @@ function StoreProduct({ productId }) {
                 index={photo}
                 onIndexChange={setPhoto}
               />
+              <button
+                type="button"
+                onClick={close}
+                aria-label="Close"
+                title="Close"
+                className="absolute right-3 top-3 z-10 flex size-10 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-900 shadow-sm backdrop-blur transition-colors hover:bg-white"
+              >
+                <LuX size={20} aria-hidden="true" />
+              </button>
             </div>
             {photos.length > 1 && (
               <div data-scroll-fade className="mt-3 flex gap-2 overflow-x-auto">

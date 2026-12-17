@@ -19,6 +19,8 @@ import { SIZES_BY_CATEGORY, BETA_CATEGORIES, categoryLabel } from "../../lib/cat
 import LoadMore from "../../components/ui/LoadMore.jsx";
 import useInfiniteList from "../../lib/useInfiniteList.js";
 import BackToTop from "../../components/ui/BackToTop.jsx";
+import NumberFlow from "@number-flow/react";
+import { ContainerToggle } from "../../components/ui/AnimatedToggleLayout.jsx";
 
 // The store's public catalog (/browse): everything in stock, no account
 // needed. Every filter lives in the address (?category=&q=&size=), so
@@ -154,6 +156,14 @@ export default function StoreBrowse() {
   const loading = categories === null || list.loading;
   const items = list.items;
   const meta = list.meta;
+  // The total for this category, kept while a new filter loads (the list
+  // clears its answer meanwhile), so the numbers roll straight from old to
+  // new (NumberFlow) instead of blanking or jumping
+  const [lastTotal, setLastTotal] = useState({ category: null, total: null });
+  if (meta && category && (lastTotal.category !== category || lastTotal.total !== meta.total)) {
+    setLastTotal({ category, total: meta.total });
+  }
+  const total = lastTotal.category === category ? lastTotal.total : null;
 
   const storeName = store?.name || "this store";
   const sizes = SIZES_BY_CATEGORY[category] || [];
@@ -202,7 +212,13 @@ export default function StoreBrowse() {
                 : `Shop ${storeName}`}
             </h1>
             <p className="mt-2 text-sm text-text-muted">
-              {meta && category ? `${meta.total} in stock right now` : "Everything in stock right now"}
+              {total != null ? (
+                <>
+                  <NumberFlow value={total} /> in stock right now
+                </>
+              ) : (
+                "Everything in stock right now"
+              )}
             </p>
           </div>
           {signedIn === false && (
@@ -228,7 +244,11 @@ export default function StoreBrowse() {
               >
                 {categoryLabel(c.key, c.name)}
                 {BETA_CATEGORIES.includes(c.key) && <BetaBadge size="xs" />}
-                <span className={`text-xs ${category === c.key ? "text-primary-text/70" : "text-text-muted"}`}>{c.count}</span>
+                {/* The category on screen follows the filters; the others show
+                    all they hold (a category link starts without filters) */}
+                <span className={`text-xs tabular-nums ${category === c.key ? "text-primary-text/70" : "text-text-muted"}`}>
+                  <NumberFlow value={category === c.key && total != null ? total : c.count} />
+                </span>
               </Link>
             ))}
             {store?.coming_soon && (
@@ -363,11 +383,13 @@ export default function StoreBrowse() {
                 </Link>
               </p>
             )}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {/* List view / 2 column / 4 column (computers), the same toggle
+                and the same remembered pick as the shopper dashboard */}
+            <ContainerToggle>
               {items.map((item) => (
                 <ProductTile key={item.id} item={item} signedIn={signedIn} />
               ))}
-            </div>
+            </ContainerToggle>
 
             {list.hasMore && <LoadMore onMore={list.loadMore} loading={list.loadingMore} to={pageLink(list.page + 1)} />}
           </>

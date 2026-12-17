@@ -21,7 +21,9 @@ import {
   LuCircleHelp,
   LuStore,
   LuClock,
+  LuLogOut,
 } from "react-icons/lu";
+import api from "../../lib/api.js";
 
 const SITE = "https://www.syncstock.io";
 
@@ -132,6 +134,27 @@ export default function StoreHeader({ storeName: nameFromPage }) {
               Log in
             </Button>
           </div>
+        ) : signedIn === true ? (
+          // Signed in: sign out from the menu too (the store's own pages
+          // had no way out, only the dashboard's menu). A full reload
+          // after, so every part of the page forgets the account
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={async () => {
+              closeMenu();
+              try {
+                await api.post("/auth/logout");
+              } catch (err) {
+                console.error("Logout failed:", err);
+              }
+              window.location.assign(home);
+            }}
+          >
+            <span className="flex items-center justify-center gap-2">
+              <LuLogOut size={16} aria-hidden="true" /> Sign out
+            </span>
+          </Button>
         ) : null
       }
     >

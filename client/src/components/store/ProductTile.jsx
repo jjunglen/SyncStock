@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { LuArrowRight } from "react-icons/lu";
@@ -7,6 +8,8 @@ import ShareButton from "./ShareButton.jsx";
 import CardPhotos from "../dashboard/CardPhotos.jsx";
 import CardFace from "../dashboard/CardFace.jsx";
 import { cardImage } from "../../lib/cardImage.js";
+import { useLayout } from "../ui/AnimatedToggleLayout.jsx";
+import { isCollapseTarget } from "../../lib/photoCollapse.js";
 
 // A product on the store's public pages (home, Browse, more like this):
 // the same face as the signed-in cards (components/dashboard/CardFace.jsx).
@@ -16,9 +19,23 @@ import { cardImage } from "../../lib/cardImage.js";
 // when swiped, resized for cards). Pass signedIn (from useSignedIn) to add
 // the Track bell to the price row. The Share button sits beside it.
 // swipe={false}: one photo, smaller text and no buttons (the home page's
-// moving strip).
+// moving strip). Inside a List / 2 column toggle (Browse: ContainerToggle)
+// List view gets the big card face, like the dashboard's.
 export default function ProductTile({ item, className = "", signedIn, swipe = true }) {
   const navigate = useNavigate();
+  const layout = useLayout();
+  // Back from this product's page with its X: this card's photo is where
+  // the page's photo shrinks back to (lib/photoCollapse.js). Swipe cards
+  // only: the home page's moving strip repeats its cards, and a name can
+  // only be on one element
+  const tileRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!swipe || !isCollapseTarget(item.shopify_product_id)) return;
+    const box = tileRef.current?.querySelector("[data-photo-box]");
+    if (!box) return;
+    box.style.viewTransitionName = "product-photo";
+    box.dataset.collapseTarget = "";
+  }, [swipe, item.shopify_product_id]);
   const to = productPath(item);
 
   const photo = swipe ? (
@@ -48,6 +65,7 @@ export default function ProductTile({ item, className = "", signedIn, swipe = tr
 
   return (
     <div
+      ref={tileRef}
       onClick={(e) => {
         // The name's own link handles its clicks
         if (e.defaultPrevented || e.target.closest("a")) return;
@@ -67,7 +85,7 @@ export default function ProductTile({ item, className = "", signedIn, swipe = tr
       }}
       className={`group relative cursor-pointer overflow-hidden supports-[overflow:clip]:overflow-clip rounded-xl border border-border bg-card transition-colors hover:border-text/20 ${className}`}
     >
-      <CardFace item={item} size={swipe ? "md" : "sm"} photo={photo} actions={actions} nameTo={to} />
+      <CardFace item={item} size={!swipe ? "sm" : layout === "list" ? "lg" : "md"} photo={photo} actions={actions} nameTo={to} />
     </div>
   );
 }
