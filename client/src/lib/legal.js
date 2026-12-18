@@ -3,14 +3,14 @@
 // starting draft, not legal advice. mailingAddress is left out of the
 // pages while empty; add one when there's a business address.
 export const LEGAL = {
-  // Who legally runs SyncStock. Until the LLC is formed, that's JP as a
-  // sole proprietor — change to "SyncStock LLC" once it's registered.
-  company: "John Paul Junglen, doing business as SyncStock",
+  // Who legally runs SyncStock. Must match the IRS letter exactly: Twilio
+  // checks these pages against it for text alerts.
+  company: "SyncStock LLC",
   brand: "SyncStock",
   site: "syncstock.io",
   contactEmail: "hello@syncstock.io",
   mailingAddress: "",
   apiHost: "Railway",
   governingLaw: "Texas",
-  effectiveDate: "October 2, 2026",
+  effectiveDate: "December 18, 2026",
 };

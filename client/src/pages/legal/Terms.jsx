@@ -56,11 +56,15 @@ export default function Terms() {
 
       <h2>Text messages</h2>
       <p>
-        If you add and verify a phone number and turn on text alerts, we'll
-        text you about restocks you're tracking. How often depends on your
-        alerts. Message and data rates may apply. Reply STOP to stop texts at
-        any time, or HELP for help. Carriers aren't responsible for delayed
-        or undelivered messages.
+        If you agree to text alerts and verify your phone number,{" "}
+        {LEGAL.company} will send you recurring automated {LEGAL.brand} texts
+        about restocks, new arrivals and price drops that match your alerts
+        and sizes, plus a code to verify your number. Text alerts are
+        optional, and you don't need them to buy anything or use{" "}
+        {LEGAL.brand}. Message frequency varies with your alerts. Message and
+        data rates may apply. Reply STOP to stop all {LEGAL.brand} texts at
+        any time, or HELP for help, or email {mail}. Carriers aren't
+        responsible for delayed or undelivered messages.
       </p>
 
       <h2>For merchants</h2>

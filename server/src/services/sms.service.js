@@ -50,29 +50,31 @@ const isPriceDrop = (item) =>
 const dollars = (price) => "$" + parseFloat(price).toFixed(2).replace(/\.00$/, "");
 
 // What hit, in one line. in_size (digest.service.js) is set only when the
-// item matched a size the shopper chose.
-const headline = (items) => {
+// item matched a size the shopper chose. Texts open with SyncStock, the
+// business the number is registered to (Twilio checks), then name the store.
+const headline = (items, store) => {
   const name = plain(items[0].product_name) || "An item you want";
   const inSize = items.every((i) => i.in_size) ? " in your size" : "";
+  const at = ` at ${plain(store.name)}`;
   if (items.length === 1) {
     return isPriceDrop(items[0])
-      ? `${name} dropped to ${dollars(items[0].price)}${inSize}.`
-      : `${name} is in stock${inSize}.`;
+      ? `${name} dropped to ${dollars(items[0].price)}${inSize}${at}.`
+      : `${name} is in stock${inSize}${at}.`;
   }
   if (items.some(isPriceDrop)) {
-    return `${items.length} matches for you${inSize}, including ${name}.`;
+    return `${items.length} matches${inSize}${at}, like ${name}.`;
   }
   const noun = items.every((i) => i.category === "sneakers") ? "pairs" : "items";
-  return `${items.length} new ${noun}${inSize}, including ${name}.`;
+  return `${items.length} new ${noun}${inSize}${at}, like ${name}.`;
 };
 
 const digestText = ({ store, items }) => {
   const link = `${storeBaseUrl(store)}/store/dashboard`.replace(/^https?:\/\//, "");
-  return `${plain(store.name)}: ${headline(items)}\n\n${link}\n\nReply STOP to opt out`;
+  return `SyncStock: ${headline(items, store)}\n\n${link}\n\nReply STOP to opt out`;
 };
 
 const welcomeText = (store) =>
-  `${plain(store?.name) || "SyncStock"}: You are set for restock texts. How often depends on your alerts. Msg & data rates may apply. Reply HELP for help, STOP to opt out.`;
+  `SyncStock: You're set for text alerts${store ? ` from ${plain(store.name)}` : ""}. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.`;
 
 const sendVerificationCode = (phoneNumber, code) =>
   sendText(phoneNumber, `Your SyncStock verification code is ${code}. It expires in 10 minutes.`);

@@ -149,6 +149,12 @@ export default function Privacy() {
         up with, as described above, and we may disclose information if the
         law requires it or to protect the rights and safety of our users.
       </p>
+      {/* Twilio requires this sentence word for word (toll-free verification) */}
+      <p>
+        All the above categories exclude text messaging originator opt-in
+        data and consent; this information won't be shared with any third
+        parties. Twilio handles phone numbers only to deliver our texts.
+      </p>
 
       <h2>How long we keep it</h2>
       <p>

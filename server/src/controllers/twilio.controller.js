@@ -22,6 +22,13 @@ const sendPhoneVerification = async (req, res) => {
       });
     }
 
+    if (req.body.sms_consent !== true) {
+      return res.status(400).json({
+        success: false,
+        message: "Check the box to agree to texts first",
+      });
+    }
+
     const code = crypto.randomInt(100000, 999999).toString();
     const expires = new Date(Date.now() + 10 * 60 * 1000);
 

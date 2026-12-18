@@ -64,6 +64,8 @@ export default function CustomerProfile() {
   const [phoneSubmitting, setPhoneSubmitting] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [phoneMessage, setPhoneMessage] = useState("");
+  // Agreeing to texts: always starts unchecked (a carrier rule)
+  const [smsConsent, setSmsConsent] = useState(false);
 
   useEffect(() => {
     api
@@ -127,7 +129,7 @@ export default function CustomerProfile() {
     setPhoneError("");
     setPhoneMessage("");
     try {
-      const res = await api.post("/phone/send-code", { phone_number: phoneInput });
+      const res = await api.post("/phone/send-code", { phone_number: phoneInput, sms_consent: smsConsent });
       // Server returns the number in +1XXXXXXXXXX form
       setPhoneInput(res.data.phone_number || phoneInput);
       setPhoneStep("codeSent");
@@ -287,10 +289,10 @@ export default function CustomerProfile() {
           <div className="rounded-xl border border-border bg-surface p-6 mt-6">
             <div className="flex items-center gap-2 mb-1">
               <LuPhone size={16} className="text-text-muted" />
-              <p className="text-sm font-semibold">Phone number</p>
+              <p className="text-sm font-semibold">Text alerts</p>
             </div>
             <p className="text-xs text-text-muted mb-4">
-              For text alerts, verified once per number
+              Optional. Add your mobile number to get a text when your alerts hit.
             </p>
 
             {phoneVerified ? (
@@ -304,6 +306,7 @@ export default function CustomerProfile() {
                   onClick={() => {
                     setPhoneVerified(false);
                     setPhoneInput("");
+                    setSmsConsent(false);
                   }}
                   className="text-xs text-text-muted hover:text-text underline"
                 >
@@ -347,6 +350,8 @@ export default function CustomerProfile() {
               <div className="space-y-3">
                 <input
                   type="tel"
+                  autoComplete="tel"
+                  aria-label="Mobile number"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   placeholder="+1 555 123 4567"
@@ -358,14 +363,27 @@ export default function CustomerProfile() {
                 {phoneMessage && (
                   <p className="text-live text-xs">{phoneMessage}</p>
                 )}
-                {/* Consent wording carriers and TCPA expect at opt-in */}
+                {/* Consent wording Twilio checks at opt-in (toll-free
+                    verification). Links sit outside the label so tapping
+                    one doesn't tick the box. */}
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={smsConsent}
+                    onChange={(e) => setSmsConsent(e.target.checked)}
+                    className="mt-0.5 size-5 shrink-0 accent-primary"
+                  />
+                  <span className="text-xs text-text-muted">
+                    I agree to receive recurring automated texts from SyncStock
+                    about restocks, new arrivals and price drops at the stores
+                    I follow. Message frequency varies. Message and data rates
+                    may apply. Reply HELP for help or STOP to opt out.
+                  </span>
+                </label>
                 <p className="text-xs text-text-muted">
-                  By verifying your number, you agree to receive automated
-                  restock alert texts from this store via SyncStock. How often
-                  depends on your alerts. Msg & data rates may apply. Reply STOP
-                  to opt out, HELP for help. See our{" "}
+                  Not required to buy anything. Read our{" "}
                   <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-text">
-                    Terms
+                    Terms of Service
                   </a>{" "}
                   and{" "}
                   <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-text">
@@ -376,7 +394,7 @@ export default function CustomerProfile() {
                 <Button
                   type="button"
                   variant="primary"
-                  disabled={phoneSubmitting || !phoneInput}
+                  disabled={phoneSubmitting || !phoneInput || !smsConsent}
                   onClick={handleSendCode}
                 >
                   {phoneSubmitting ? (
