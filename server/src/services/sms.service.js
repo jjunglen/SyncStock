@@ -16,7 +16,7 @@ if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
   console.warn("Twilio not configured — SMS sending will be disabled");
 }
 
-const sendVerificationCode = async (phoneNumber, code) => {
+const sendText = async (phoneNumber, body) => {
   if (!client) {
     console.warn("Skipped SMS — Twilio not configured");
     return;
@@ -24,26 +24,63 @@ const sendVerificationCode = async (phoneNumber, code) => {
   await client.messages.create({
     to: phoneNumber,
     from: process.env.TWILIO_PHONE_NUMBER,
-    body: `Your SyncStock verification code is ${code}. It expires in 10 minutes.`,
+    body,
   });
 };
 
-const sendDigestText = async ({ phoneNumber, store, items }) => {
-  if (!client) {
-    console.warn("Skipped SMS — Twilio not configured");
-    return;
+// Plain characters only: one curly quote, long dash or emoji makes the
+// whole text bill per 70 characters instead of 160
+const plain = (text) => {
+  const raw = String(text || "").trim();
+  const cleaned = raw
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .normalize("NFD")
+    .replace(/[^\x20-\x7e]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || raw;
+};
+
+const isPriceDrop = (item) =>
+  item.compare_at_price && item.price &&
+  parseFloat(item.price) < parseFloat(item.compare_at_price);
+
+const dollars = (price) => "$" + parseFloat(price).toFixed(2).replace(/\.00$/, "");
+
+// What hit, in one line. in_size (digest.service.js) is set only when the
+// item matched a size the shopper chose.
+const headline = (items) => {
+  const name = plain(items[0].product_name) || "An item you want";
+  const inSize = items.every((i) => i.in_size) ? " in your size" : "";
+  if (items.length === 1) {
+    return isPriceDrop(items[0])
+      ? `${name} dropped to ${dollars(items[0].price)}${inSize}.`
+      : `${name} is in stock${inSize}.`;
   }
-  const names = items
-    .slice(0, 2)
-    .map((i) => i.product_name)
-    .join(", ");
-  const remaining = items.length > 2 ? ` +${items.length - 2} more` : "";
-
-  await client.messages.create({
-    to: phoneNumber,
-    from: process.env.TWILIO_PHONE_NUMBER,
-    body: `${store.name}: ${names}${remaining} just went live in your size. See it at ${storeBaseUrl(store)}/store/dashboard — Reply STOP to opt out, HELP for help.`,
-  });
+  if (items.some(isPriceDrop)) {
+    return `${items.length} matches for you${inSize}, including ${name}.`;
+  }
+  const noun = items.every((i) => i.category === "sneakers") ? "pairs" : "items";
+  return `${items.length} new ${noun}${inSize}, including ${name}.`;
 };
 
-module.exports = { sendVerificationCode, sendDigestText };
+const digestText = ({ store, items }) => {
+  const link = `${storeBaseUrl(store)}/store/dashboard`.replace(/^https?:\/\//, "");
+  return `${plain(store.name)}: ${headline(items)}\n\n${link}\n\nReply STOP to opt out`;
+};
+
+const welcomeText = (store) =>
+  `${plain(store?.name) || "SyncStock"}: You are set for restock texts. How often depends on your alerts. Msg & data rates may apply. Reply HELP for help, STOP to opt out.`;
+
+const sendVerificationCode = (phoneNumber, code) =>
+  sendText(phoneNumber, `Your SyncStock verification code is ${code}. It expires in 10 minutes.`);
+
+const sendDigestText = ({ phoneNumber, store, items }) =>
+  sendText(phoneNumber, digestText({ store, items }));
+
+// Sent once, right after a shopper verifies their number
+const sendWelcomeText = ({ phoneNumber, store }) => sendText(phoneNumber, welcomeText(store));
+
+module.exports = { sendVerificationCode, sendDigestText, sendWelcomeText, digestText, welcomeText };

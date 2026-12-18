@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { authenticateAccount, requireFullLogin } = require("../middleware/auth.middleware.js");
+const { attachStoreIfPresent } = require("../middleware/tenant.middleware.js");
 const { authLimiter } = require("../middleware/rateLimit.middleware.js");
 const { sendPhoneVerification, verifyPhone } = require("../controllers/twilio.controller.js");
 const { smsEnabledGlobally } = require("../utils/storeSettings.js");
@@ -19,6 +20,7 @@ router.use((req, res, next) =>
 // pumping fraud), and verify guards a 6-digit code against guessing
 // Adding a phone number needs a full login, not an alert-email link
 router.post("/send-code", authLimiter, requireFullLogin, sendPhoneVerification);
-router.post("/verify", authLimiter, requireFullLogin, verifyPhone);
+// The welcome text names the store they signed up on
+router.post("/verify", authLimiter, requireFullLogin, attachStoreIfPresent, verifyPhone);
 
 module.exports = router;

@@ -149,9 +149,17 @@ const deliverDigest = async (storeId, userId, queuedItems) => {
     const alertIds = [...new Set(items.map((i) => i.alert_id).filter(Boolean))];
     const alerts = await Alert.findAll({
       where: { id: alertIds },
-      attributes: ["id", "notify_email", "notify_inapp"],
+      attributes: ["id", "notify_email", "notify_inapp", "size"],
     });
     const alertsById = new Map(alerts.map((a) => [a.id, a]));
+    // Whether a text can say "in your size": shoes and clothing that
+    // matched a saved size, or an alert for one size
+    items.forEach((item) => {
+      item.in_size =
+        ["sneakers", "clothing"].includes(item.category) &&
+        !!item.size &&
+        (!item.alert_id || !!alertsById.get(item.alert_id)?.size);
+    });
     // The shopper's Email / In-app switches are master switches (and what
     // the unsubscribe link turns off); within them, saved alerts use their
     // own settings and size matches need size alerts on
@@ -213,6 +221,7 @@ const withCurrentProduct = (pending, inventoryById) =>
       return {
         ...p.get({ plain: true }),
         product_name: current.product_name,
+        category: current.category,
         size: current.size,
         price: current.price,
         compare_at_price: current.compare_at_price,
@@ -240,7 +249,7 @@ const flushSettledBatches = async () => {
   const inventory = await Inventory.findAll({
     where: { id: inventoryIds },
     attributes: [
-      "id", "product_name", "size", "price", "compare_at_price",
+      "id", "product_name", "category", "size", "price", "compare_at_price",
       "image_url", "available", "last_synced_at",
     ],
   });

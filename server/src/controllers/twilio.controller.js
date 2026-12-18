@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { sendVerificationCode } = require("../services/sms.service.js");
+const { sendVerificationCode, sendWelcomeText } = require("../services/sms.service.js");
 
 // Twilio needs E.164 (+15551234567). Accepts "+1 (555) 123-4567",
 // "555-123-4567" (assumed US), etc. Returns null if it can't be a number.
@@ -66,6 +66,10 @@ const verifyPhone = async (req, res) => {
       phone_verification_code: null,
       phone_verification_expires: null,
     });
+
+    await sendWelcomeText({ phoneNumber: req.account.phone_number, store: req.store }).catch((err) =>
+      console.error("Send welcome text error:", err.message),
+    );
 
     return res
       .status(200)
