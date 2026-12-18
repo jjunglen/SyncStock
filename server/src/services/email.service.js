@@ -1,6 +1,6 @@
 require("dotenv").config();
 const { Resend } = require("resend");
-const { renderEmail, productCard, itemRow, button, escapeHtml } = require("./emailLayout.js");
+const { businessLine, renderEmail, productCard, itemRow, button, escapeHtml } = require("./emailLayout.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { unsubscribeUrl } = require("../utils/unsubscribe.js");
 const { logoUrl } = require("../utils/storeSettings.js");
@@ -161,6 +161,7 @@ const plainText = ({ greetingText, intro, parts, both, ctaHref, footer, unsubscr
     "",
     footer,
     `Unsubscribe from alert emails: ${unsubscribeHref}`,
+    ...(businessLine() ? ["", businessLine()] : []),
   ].join("\n");
 
 // emailId: the AlertEmail row the digest records once this is sent
@@ -281,7 +282,7 @@ const sendDropReminderEmail = async ({ store, account, membershipId, item, when,
       unsubscribeHref,
       logoUrl: brand.logoUrl,
     }),
-    text: [`Hi${account.full_name ? ` ${account.full_name}` : ""},`, "", introText, details, "", link, "", `Unsubscribe: ${unsubscribeHref}`]
+    text: [`Hi${account.full_name ? ` ${account.full_name}` : ""},`, "", introText, details, "", link, "", `Unsubscribe: ${unsubscribeHref}`, ...(businessLine() ? ["", businessLine()] : [])]
       .join("\n"),
     headers: {
       "List-Unsubscribe": `<${unsubscribeHref}>`,

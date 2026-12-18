@@ -55,6 +55,14 @@ const lightOverrides = (prefix) => `
 const button = (href, label, brand) => `
   <a href="${escapeHtml(href)}" style="display: inline-block; background: ${brand?.color || ACCENT}; color: ${brand?.text || "#fafafa"}; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">${escapeHtml(label)}</a>`;
 
+// "SyncStock LLC, <mailing address>" at the bottom of alert emails (US
+// email law, CAN-SPAM, wants a postal address). Set BUSINESS_ADDRESS on
+// Railway; left out while it's empty.
+const businessLine = () => {
+  const address = (process.env.BUSINESS_ADDRESS || "").trim();
+  return address ? `SyncStock LLC, ${address}` : "";
+};
+
 // preheader: the preview line inboxes show next to the subject
 // unsubscribeHref: adds a visible "Unsubscribe" link after the footer
 // logoUrl: the store's logo, on a white tile above the heading
@@ -91,7 +99,9 @@ const renderEmail = ({ preheader = "", heading, intro, bodyHtml = "", footer, un
                 footer
                   ? `<p class="ss-muted ss-rule" style="margin: 24px 0 0; padding-top: 16px; border-top: 1px solid ${DARK.border}; font-size: 12px; line-height: 1.5; color: ${DARK.muted};">${footer}${
                       unsubscribeHref
-                        ? ` <a href="${escapeHtml(unsubscribeHref)}" class="ss-muted" style="color: ${DARK.muted}; text-decoration: underline;">Unsubscribe</a>`
+                        ? ` <a href="${escapeHtml(unsubscribeHref)}" class="ss-muted" style="color: ${DARK.muted}; text-decoration: underline;">Unsubscribe</a>${
+                            businessLine() ? `<br /><br />${escapeHtml(businessLine())}` : ""
+                          }`
                         : ""
                     }</p>`
                   : ""
@@ -159,4 +169,4 @@ const itemRow = ({ name, details, imageUrl, href, buyHref }) => `
     </tr>
   </table>`;
 
-module.exports = { renderEmail, productCard, itemRow, button, escapeHtml };
+module.exports = { businessLine, renderEmail, productCard, itemRow, button, escapeHtml };
