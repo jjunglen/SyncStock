@@ -14,6 +14,7 @@ import { getSubdomain, isPortfolioHost } from "./lib/getSubdomain.js";
 import Seo from "./components/Seo.jsx";
 import { getStoreInfo, readCachedStoreInfo } from "./lib/storeInfo.js";
 import { useAppUpdate } from "./lib/appUpdate.js";
+import { isLookPage, newLook } from "./look/gate.js";
 
 // Pages load when opened, so the landing pages download fast
 const ChannelHome = lazy(() => import("./pages/shopify/ChannelHome.jsx"));
@@ -52,6 +53,9 @@ const StoreBrowse = lazy(() => import("./pages/store/StoreBrowse.jsx"));
 const StoreProduct = lazy(() => import("./pages/store/StoreProduct.jsx"));
 const StoreComingSoon = lazy(() => import("./pages/store/StoreComingSoon.jsx"));
 const UseCasePage = lazy(() => import("./pages/UseCasePage.jsx"));
+// The new look of a store's shopper site, behind a private link for now
+// (look/gate.js)
+const Look = lazy(() => import("./look/Look.jsx"));
 // Dev only: App Store screenshot compositions (never in the live build)
 const AppStoreShots = import.meta.env.DEV ? lazy(() => import("./pages/dev/AppStoreShots.jsx")) : null;
 // John Paul's portfolio: the whole site on jape.syncstock.io, and
@@ -93,8 +97,10 @@ function App() {
   useAppUpdate();
 
   const navType = useNavigationType();
+  // Drawn by the new look, which does its own scrolling
+  const look = newLook() && !portfolioHost && isLookPage(pathname);
   useEffect(() => {
-    if (navType === "POP") return;
+    if (navType === "POP" || look) return;
     if (!hash) {
       window.scrollTo(0, 0);
       return;
@@ -110,7 +116,7 @@ function App() {
       }
     }, 100);
     return () => clearInterval(timer);
-  }, [pathname, hash, navType]);
+  }, [pathname, hash, navType, look]);
 
   // On the shopper site (a store subdomain, or locally the /store pages),
   // Add to Home Screen installs the store's app (its name and logo).
@@ -129,7 +135,7 @@ function App() {
   // browser is idle, so tapping Browse, a product or the dashboard doesn't
   // show a blank screen while that page downloads
   useEffect(() => {
-    if (!onStoreSite) return;
+    if (!onStoreSite || newLook()) return;
     const preload = () => {
       import("./pages/store/StoreBrowse.jsx");
       import("./pages/store/StoreProduct.jsx");
@@ -147,11 +153,13 @@ function App() {
     {!portfolioHost && <Seo />}
     {/* Pages load on demand; while one does, a page-colored screen (with
         the store's header on a store's site, so it never goes blank) */}
-    <Suspense fallback={<div className="min-h-screen bg-bg">{onStoreSite && <StoreHeader />}</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-bg">{onStoreSite && !look && <StoreHeader />}</div>}>
     {portfolioHost ? (
       <Routes>
         <Route path="/*" element={<Portfolio />} />
       </Routes>
+    ) : look ? (
+      <Look />
     ) : (
     <Routes>
       {/* Opening the app in the Shopify admin starts at the channel page */}

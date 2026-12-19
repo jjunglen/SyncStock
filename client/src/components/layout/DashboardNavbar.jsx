@@ -29,13 +29,19 @@ import { storeHomePath } from "../../lib/storeLinks.js";
 import { useStoreInfo } from "../../lib/storeInfo.js";
 import { appAwareUrl } from "../../lib/inApp.js";
 import { getSubdomain } from "../../lib/getSubdomain.js";
+import { newLook } from "../../look/gate.js";
 
 // The sweep on the Sell button: the brand gold, and a lighter tint for
 // the hover glow
 const SWEEP = "#fdba72";
 const SWEEP_SOFT = "#fed7aa";
 
+// The new look draws its own header around these pages (look/Look.jsx)
 export default function DashboardNavbar() {
+  return newLook() ? null : <Navbar />;
+}
+
+function Navbar() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const store = useStoreInfo();

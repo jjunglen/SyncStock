@@ -27,6 +27,13 @@ router.get("/", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, ge
 // Browsing is public (the store's /browse and /p/ pages, open to search
 // engines too); alerts, sizes and anything personal need an account
 router.get("/search", publicLimiter, resolveStoreFromSubdomain, attachCategoryFold, searchInventory);
+// Everything in stock in one slim list (the new look of the shopper site)
+router.get(
+  "/catalog",
+  publicLimiter,
+  resolveStoreFromSubdomain, attachCategoryFold,
+  require("../controllers/catalog.controller.js").getCatalog,
+);
 // Suggestions under the search box while typing
 router.get("/suggest", suggestLimiter, resolveStoreFromSubdomain, attachCategoryFold, suggestSearch);
 // The store's Coming soon page (when the merchant turned it on)

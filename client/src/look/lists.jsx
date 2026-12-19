@@ -1,0 +1,750 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { LuBell, LuCheck, LuChevronDown, LuChevronLeft, LuChevronRight, LuFlame, LuGrid2X2, LuMenu, LuSearch, LuSlidersHorizontal, LuSquare, LuX } from "react-icons/lu";
+import api from "../lib/api.js";
+import { cardImage } from "../lib/cardImage.js";
+import { searchAlertPath } from "../lib/searchAlert.js";
+import { POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickPicks, readSearch } from "./engine.js";
+import { NO_FILTERS, listPath, readFilters } from "./address.js";
+import { COUNTING, readPlace, savePlace } from "./data.js";
+import { sizeLabel, sizeOrder } from "./items.js";
+import { Cards, Choice, Empty, Sheet, Switch } from "./parts.jsx";
+import { money, useLook } from "./shared.js";
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const WEEK = 7 * DAY;
+const KINDS = [["shoe", "Shoes"], ["kid", "Kids"], ["cloth", "Clothing"]];
+const SIZE_WORD = { shoe: "Shoe size", kid: "Kids' shoe size", cloth: "Clothing size" };
+const TINTS = ["#f6c9c2", "#bfe3d4", "#c6d4ff", "#f7e0a3", "#dccdf5", "#d9dce2"];
+
+// ================================================================ Home
+// What landed, in their size. The size dial stays on top as they scroll.
+export function Home() {
+  const { items, now, kind, setKind, dial, setDial, mySizes, isMine, women, openSheet, go, cartCount, profile } = useLook();
+  const kinds = KINDS.filter(([k]) => items.some((i) => i.kind === k) && (k !== "kid" || mySizes.some((z) => /[CYK]$/.test(z)) || kind === "kid"));
+  const here = useMemo(() => items.filter((i) => i.kind === kind), [items, kind]);
+
+  // The dial: every size in stock, plus theirs. More than one saved size
+  // gets its own stop, "Mine".
+  const own = mySizes.filter((z) => here.some((i) => i.size === z) || (kind === "shoe" ? /M\//.test(z) : kind === "cloth" ? /^[A-Z/]+$/.test(z) && !/M\//.test(z) : false));
+  const sizes = useMemo(() => {
+    const all = new Set(here.map((i) => i.size).filter((z) => z && (kind !== "shoe" || /^\d{1,2}(\.5)?M\b/.test(z))));
+    own.forEach((z) => all.add(z));
+    // "9M/10.5W" and "9M" are one stop: the dial goes by the number
+    const byLabel = new Map();
+    for (const z of [...all].sort((a, b) => sizeOrder(a) - sizeOrder(b))) if (!byLabel.has(sizeLabel(z))) byLabel.set(sizeLabel(z), z);
+    return [...byLabel.values()];
+    // own comes from the same three
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [here, kind, mySizes]);
+  const saved = dial[kind];
+  const pick = saved !== undefined && (saved === "all" || (saved === "mine" && own.length > 1) || sizes.includes(saved)) ? saved : own.length > 1 ? "mine" : own[0] || "all";
+  const fits = (i) => (pick === "all" ? true : pick === "mine" ? isMine(i) : sizeLabel(i.size) === sizeLabel(pick));
+  const inSize = pick === "all" ? "every size" : pick === "mine" ? "your sizes" : `size ${sizeLabel(pick, women)}`;
+
+  const mine = here.filter((i) => now - i.at < WEEK && fits(i));
+  const sections = [
+    { title: "Just landed", items: mine.filter((i) => now - i.at < HOUR) },
+    { title: "Today", key: "today", items: mine.filter((i) => now - i.at >= HOUR && now - i.at < DAY), all: items.filter((i) => now - i.at < DAY).length },
+    { title: "Earlier this week", key: "week", items: mine.filter((i) => now - i.at >= DAY), all: items.filter((i) => now - i.at >= DAY && now - i.at < WEEK).length },
+  ];
+  const lead = sections.find((s) => s.items.length);
+  const stops = [["all", "All"], ...(own.length > 1 ? [["mine", "Mine"]] : []), ...sizes.map((z) => [z, sizeLabel(z, women)])];
+
+  const sizeWord = kind === "shoe" ? `${women ? "Women's" : "Men's"} shoe size` : SIZE_WORD[kind];
+  // Every size on one screen, for jumping from one end to the other
+  const everySize = () => openSheet({ type: "everysize", title: sizeWord, stops, value: pick });
+
+  return (
+    <>
+      {kinds.length > 1 && <Choice className="k-kinds" label="Shoes or clothing" options={kinds} value={kind} onChange={setKind} />}
+      <button type="button" className="k-dial-label" aria-haspopup="dialog" aria-label={`${sizeWord}, see every size`} onClick={everySize}>{sizeWord}<LuChevronDown aria-hidden="true" /></button>
+      <Dial key={kind} stops={stops} value={pick} onChange={(z) => setDial(kind, z)} onAgain={everySize}>
+        {kinds.length > 1 ? (
+          <div className="k-bub">
+            {kinds.map(([k, t]) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{t}</button>
+            ))}
+          </div>
+        ) : <span />}
+        <button type="button" className="k-bub k-bub-menu" aria-haspopup="dialog" aria-label={`Menu, ${cartCount} in your cart`} onClick={() => openSheet({ type: "menu" })}>
+          <LuMenu />
+          {cartCount > 0 && <em>{cartCount}</em>}
+        </button>
+      </Dial>
+      {profile && !mySizes.length && (
+        <div className="k-tip">
+          <p><b>What's your size?</b><br />Save it and this page opens on what fits you.</p>
+          <button type="button" onClick={() => openSheet({ type: "sizes" })}>Add sizes</button>
+        </div>
+      )}
+      {!lead && (
+        <Empty>
+          <p>Nothing new in {inSize} this week. We'll tell you the second something lands.</p>
+          <button type="button" className="k-go" onClick={() => go(listPath({ ...NO_FILTERS, kind }))}>See everything in stock</button>
+        </Empty>
+      )}
+      {sections.map((s) => {
+        if (!s.items.length && !s.all) return null;
+        return (
+          <section key={s.title} aria-label={s.title}>
+            <div className="k-when">
+              <h2 className="k-num">{s.title}</h2>
+              {s.key && s.all ? (
+                <button type="button" className="k-link" onClick={() => openSheet({ type: "drops", when: s.key })}>Browse all {s.all}</button>
+              ) : <span className="k-mute">{s.items.length} in {inSize}</span>}
+            </div>
+            {s.items.length ? (
+              <Cards items={s.items} listKey={`${kind}${pick}${s.title}`} wideFirst={s === lead} showSize={pick === "all" || pick === "mine"} />
+            ) : lead && <p className="k-mute k-none">Nothing in {inSize}.</p>}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+// A row of sizes that picks the one it stops on. Pinned to the top, and
+// smaller, once the page scrolls; its box keeps its height so nothing jumps.
+// A computer has room for every size at once, so there it's a plain row.
+function Dial({ stops, value, onChange, onAgain, children }) {
+  const row = useRef(null);
+  const bar = useRef(null);
+  const spot = useRef(null);
+  const timer = useRef(0);
+  const moving = useRef(false);
+  const [stuck, setStuck] = useState(false);
+
+  const center = (smooth) => {
+    const r = row.current;
+    const b = r?.querySelector("[aria-pressed=true]");
+    if (!b) return;
+    moving.current = true;
+    r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: smooth ? "smooth" : "auto" });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => (moving.current = false), smooth ? 450 : 80);
+  };
+  const first = useRef(true);
+  useEffect(() => {
+    center(!first.current);
+    first.current = false;
+  }, [value, stops.length]);
+  useEffect(() => {
+    const again = () => center(false);
+    document.fonts?.ready.then(again);
+    window.addEventListener("resize", again);
+    return () => window.removeEventListener("resize", again);
+  }, []);
+
+  useEffect(() => {
+    const check = () => {
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k-top")) || 0;
+      setStuck(spot.current ? spot.current.getBoundingClientRect().top < top - 18 : false);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
+
+  // Stopped: whichever size is in the middle
+  const settle = () => {
+    const r = row.current;
+    if (!r || moving.current) return;
+    const mid = r.getBoundingClientRect().left + r.clientWidth / 2;
+    const far = (b) => {
+      const x = b.getBoundingClientRect();
+      return Math.abs(x.left + x.width / 2 - mid);
+    };
+    const b = [...r.children].reduce((a, c) => (far(c) < far(a) ? c : a));
+    if (b.dataset.z !== value) choose(b.dataset.z);
+  };
+  const onScroll = () => {
+    if (moving.current || drag.current) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(settle, 130);
+  };
+  // A mouse can't swipe: drag the row, or step with the arrows beside it
+  const drag = useRef(null);
+  const down = (e) => {
+    const slides = row.current.scrollWidth > row.current.clientWidth + 1;
+    if (slides && e.pointerType === "mouse" && e.button === 0) drag.current = { x: e.clientX, left: row.current.scrollLeft, moved: false };
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) > 5) {
+      d.moved = true;
+      row.current.setPointerCapture(e.pointerId);
+      row.current.style.scrollSnapType = "none";
+    }
+    if (d.moved) row.current.scrollLeft = d.left - dx;
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    dragged.current = true;
+    setTimeout(() => (dragged.current = false), 0);
+    moving.current = false;
+    settle();
+    center(true);
+    setTimeout(() => row.current && (row.current.style.scrollSnapType = ""), 460);
+  };
+  const dragged = useRef(false);
+  const at = stops.findIndex(([z]) => z === value);
+  const step = (by) => stops[at + by] && choose(stops[at + by][0]);
+  // A new size starts at its newest pair, with the dial still on top
+  const choose = (z) => {
+    onChange(z);
+    if (stuck && spot.current) {
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k-top")) || 0;
+      window.scrollTo({ top: window.scrollY + spot.current.getBoundingClientRect().top - top + 20, behavior: "auto" });
+    }
+  };
+
+  // Swiping sideways on a Magic Mouse or trackpad. The sliding row scrolls by
+  // itself; where every size fits, the swipe walks through them. Up and down
+  // still scrolls the page.
+  const swipe = useRef(null);
+  useEffect(() => {
+    swipe.current = { at, go: (i) => choose(stops[i][0]), last: stops.length - 1 };
+  });
+  useEffect(() => {
+    const el = bar.current;
+    let sum = 0;
+    let idle = 0;
+    const onWheel = (e) => {
+      const r = row.current;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || r.scrollWidth > r.clientWidth + 1) return;
+      e.preventDefault(); // or the browser takes the swipe as Back
+      clearTimeout(idle);
+      idle = setTimeout(() => (sum = 0), 180);
+      sum += e.deltaMode === 1 ? e.deltaX * 30 : e.deltaX;
+      const by = Math.trunc(sum / 45);
+      if (!by) return;
+      sum -= by * 45;
+      const s = swipe.current;
+      const to = Math.max(0, Math.min(s.last, s.at + by));
+      if (to === s.at) return;
+      s.at = to;
+      s.go(to);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      clearTimeout(idle);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, []);
+
+  return (
+    <>
+      <div ref={spot} />
+      <div ref={bar} className={`k-dialbar ${stuck ? "k-stuck" : ""}`}>
+        <div ref={row} className="k-dial" role="group" aria-label="Size" onScroll={onScroll} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => dragged.current && e.stopPropagation()}>
+          {stops.map(([z, label]) => (
+            <button key={z} type="button" data-z={z} aria-pressed={z === value} className={String(label).length > 3 ? "k-long" : ""} onClick={() => (z === value ? onAgain() : choose(z))}>{label}</button>
+          ))}
+        </div>
+        <button type="button" className="k-step k-step-back" aria-label="Smaller size" disabled={at <= 0} onClick={() => step(-1)}><LuChevronLeft /></button>
+        <button type="button" className="k-step k-step-on" aria-label="Bigger size" disabled={at >= stops.length - 1} onClick={() => step(1)}><LuChevronRight /></button>
+        <div className="k-bubs">{children}</div>
+      </div>
+    </>
+  );
+}
+
+export function EverySizeSheet({ title, stops, value, onClose }) {
+  const { kind, setDial, mySizes } = useLook();
+  const pick = (z) => {
+    setDial(kind, z);
+    onClose();
+    window.scrollTo(0, 0);
+  };
+  return (
+    <Sheet title={title} note="Tap one to see what's new in it" onClose={onClose}>
+      <div className="k-sizes k-sizes-big">
+        {stops.map(([z, label]) => <button key={z} type="button" aria-pressed={z === value} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => pick(z)}>{label}</button>)}
+      </div>
+    </Sheet>
+  );
+}
+
+// Everything that dropped today, or earlier this week, in every size
+export function DropsSheet({ when, onClose }) {
+  const { items, now, kind, isMine } = useLook();
+  const all = items.filter((i) => (when === "today" ? now - i.at < DAY : now - i.at >= DAY && now - i.at < WEEK));
+  const tabs = KINDS.filter(([k]) => all.some((i) => i.kind === k));
+  const [tab, setTab] = useState(tabs.some(([k]) => k === kind) ? kind : tabs[0]?.[0]);
+  const list = all.filter((i) => i.kind === tab);
+  const yes = list.filter(isMine);
+  const no = list.filter((i) => !isMine(i));
+  return (
+    <Sheet title={when === "today" ? "Dropped today" : "Earlier this week"} note={`${all.length} ${all.length === 1 ? "drop" : "drops"} in every size`} onClose={onClose} kind="tall" wide>
+      {tabs.length > 1 && <Choice label="Kind" options={tabs} value={tab} onChange={setTab} />}
+      {yes.length > 0 && (
+        <>
+          <h3 className="k-by">Your size</h3>
+          <Cards items={yes} listKey={`mine${tab}`} />
+        </>
+      )}
+      {yes.length > 0 && no.length > 0 && <h3 className="k-by">Other sizes</h3>}
+      <Cards items={no} listKey={`rest${tab}`} />
+    </Sheet>
+  );
+}
+
+// ================================================================ Shop
+const brandTiles = (items) => {
+  const by = new Map();
+  for (const i of items) if (i.brand) by.set(i.brand, [...(by.get(i.brand) || []), i]);
+  return [...by]
+    .map(([brand, l]) => {
+      const wear = l.filter((i) => i.kind === "cloth").length > l.length / 2;
+      // The face of the brand: its newest shoe, or its dearest piece
+      const face = wear ? l.reduce((a, i) => (i.price > a.price ? i : a)) : l.find((i) => i.kind === "shoe") || l[0];
+      return { brand, n: l.length, wear, face };
+    })
+    .sort((a, b) => b.n - a.n || a.brand.localeCompare(b.brand));
+};
+
+function BrandTiles({ tiles, max }) {
+  const { go } = useLook();
+  return [["Sneakers", tiles.filter((t) => !t.wear)], ["Clothing", tiles.filter((t) => t.wear)]].map(([title, l], g) =>
+    l.length > 0 && (
+      <div key={title}>
+        <h3 className="k-sub">{title}</h3>
+        <div className="k-brands">
+          {l.slice(0, max).map((t, i) => (
+            <button key={t.brand} type="button" className={t.wear ? "k-whole" : ""} style={{ "--t": TINTS[(i + g * 2) % TINTS.length] }} onClick={() => go(listPath({ ...NO_FILTERS, brand: t.brand }))}>
+              <b>{t.brand}</b>
+              <span>{t.n} in stock</span>
+              <img src={cardImage(t.face.photos[0], 360)} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      </div>
+    ),
+  );
+}
+
+export function Shop() {
+  const { items, go, openSheet } = useLook();
+  const hots = useMemo(() => items.filter((i) => i.off).sort(SORTS.savings.by), [items]);
+  const tiles = useMemo(() => brandTiles(items), [items]);
+  const has = (k) => items.some((i) => i.kind === k);
+  return (
+    <>
+      {hots.length > 0 && (
+        <section className="k-deals" aria-label="Hot deals">
+          <div className="k-title">
+            <h2><LuFlame aria-hidden="true" />Hot deals</h2>
+            <button type="button" className="k-link" onClick={() => go(listPath({ ...NO_FILTERS, hot: true, sort: "savings" }))}>See all {hots.length}</button>
+          </div>
+          <div className="k-strip" data-scroll-fade>
+            {hots.slice(0, 10).map((i) => <DealCard key={i.id} item={i} />)}
+          </div>
+        </section>
+      )}
+      <div className="k-title">
+        <h2>Shop by brand</h2>
+        {tiles.length > 8 && <button type="button" className="k-link" onClick={() => openSheet({ type: "brands" })}>See all {tiles.length}</button>}
+      </div>
+      <BrandTiles tiles={tiles} max={4} />
+      <div className="k-ends">
+        {has("shoe") && <button type="button" className="k-go" onClick={() => go(listPath({ ...NO_FILTERS, kind: "shoe" }))}>See every shoe</button>}
+        {has("cloth") && <button type="button" className="k-go k-line1" onClick={() => go(listPath({ ...NO_FILTERS, kind: "cloth" }))}>See all clothing</button>}
+      </div>
+    </>
+  );
+}
+
+function DealCard({ item }) {
+  const { openShoe, women } = useLook();
+  const open = (e) => openShoe(item, e.currentTarget.closest("article"));
+  return (
+    <article className="k-dealcard">
+      <div className="k-tile" onClick={open}>
+        <div className="k-tag"><span>{item.cond === "pre_owned" ? "Pre-owned" : "New"}</span>{item.size && <span>Size {sizeLabel(item.size, women)}</span>}</div>
+        <span className="k-photo"><img src={cardImage(item.photos[0], 500)} alt="" loading="lazy" /></span>
+      </div>
+      <button type="button" className="k-name" onClick={open}>{item.name}</button>
+      <div className="k-cost">
+        <span><span className="k-num">{money(item.price)}</span> <s aria-label={`${item.marketFrom === "sales" ? "Usually sells for" : "StockX price"} ${money(item.market)}`}>{money(item.market)}</s></span>
+        <b>Save {money(item.off)}</b>
+      </div>
+    </article>
+  );
+}
+
+export function BrandsSheet({ onClose }) {
+  const { items } = useLook();
+  return (
+    <Sheet title="Brands" onClose={onClose} kind="tall" wide>
+      <BrandTiles tiles={brandTiles(items)} max={999} />
+    </Sheet>
+  );
+}
+
+// ================================================================ Lists and search
+const chipsFor = (f, women) => [
+  ...(f.hot ? [["Hot deals", { hot: false }]] : []),
+  ...(f.sizes.length > 3 ? [[`${f.sizes.length} sizes`, { sizes: [] }]] : f.sizes.map((z) => [`Size ${sizeLabel(z, women)}`, { sizes: f.sizes.filter((x) => x !== z) }])),
+  ...f.brands.map((b) => [b, { brands: f.brands.filter((x) => x !== b) }]),
+  ...(f.line && !f.brand ? [[f.line, { line: null }]] : []),
+  ...f.conds.map((c) => [c === "pre_owned" ? "Pre-owned" : "New", { conds: f.conds.filter((x) => x !== c) }]),
+  ...(f.lo != null || f.hi != null ? [[f.lo != null && f.hi != null ? `$${f.lo} to $${f.hi}` : f.lo != null ? `$${f.lo} and up` : `Up to $${f.hi}`, { lo: null, hi: null }]] : []),
+];
+
+// The shared middle of a list and a search: Filter, the count, the view,
+// one-tap picks, and filters down the side on a computer
+function Listing({ f, setF, ctx, q, count, notes, onUnsay, children }) {
+  const { items, women, two, setTwo, openSheet } = useLook();
+  const F = useMemo(() => facets(items, f, ctx), [items, f, ctx]);
+  const picks = useMemo(() => quickPicks(items, f, ctx), [items, f, ctx]);
+  const chips = chipsFor(f, women);
+  const said = ctx.ask?.said || [];
+  const clear = () => setF({ ...NO_FILTERS, kind: f.kind, brand: f.brand, sort: f.sort });
+  return (
+    <div className="k-split">
+      <aside className="k-aside" aria-label="Filters">
+        <div className="k-aside-head"><h2>Filters</h2>{chips.length > 0 && <button type="button" className="k-link" onClick={clear}>Clear all</button>}</div>
+        <FilterBody f={f} setF={setF} F={F} />
+      </aside>
+      <div className="k-results">
+        <div className="k-bar">
+          <button type="button" className={`k-pill k-filterbtn ${chips.length ? "k-on" : ""}`} aria-haspopup="dialog" onClick={() => openSheet({ type: "filter", q })}>
+            <LuSlidersHorizontal aria-hidden="true" />Filter{chips.length ? ` (${chips.length})` : ""}
+          </button>
+          <span className="k-mute" role="status">{count}</span>
+          <button type="button" className="k-ring" aria-label={two ? "Bigger photos" : "More per row"} onClick={() => setTwo(!two)}>{two ? <LuSquare /> : <LuGrid2X2 />}</button>
+        </div>
+        {(said.length > 0 || chips.length > 0 || picks.length > 0) && (
+          <div className="k-picks" data-scroll-fade>
+            {said.map((s, i) => <button key={`s${i}`} type="button" className="k-pill k-on" aria-label={`Remove ${s.label}`} onClick={() => onUnsay(s)}>{s.label}<LuX aria-hidden="true" /></button>)}
+            {chips.map(([label, change]) => <button key={label} type="button" className="k-pill k-on" aria-label={`Remove ${label}`} onClick={() => setF({ ...f, ...change })}>{label}<LuX aria-hidden="true" /></button>)}
+            {picks.map((p) => <button key={p.label} type="button" className="k-pill" aria-label={`Only ${p.label}, ${p.n}`} onClick={() => setF({ ...f, ...p.change })}>{p.label}<span className="k-mute">{p.n}</span></button>)}
+          </div>
+        )}
+        {notes}
+        {children(clear, chips.length)}
+      </div>
+    </div>
+  );
+}
+
+const useCtx = (ask) => {
+  const { isMine, mySizes } = useLook();
+  return useMemo(() => ({ ask, isMine, mySizes }), [ask, isMine, mySizes]);
+};
+
+export function List({ view }) {
+  const { items, go, women, two, openSheet, startCount, onCount } = useLook();
+  const f = useMemo(() => readFilters(view.search), [view.search]);
+  const ctx = useCtx(null);
+  const list = useMemo(() => listFor(items, f, ctx), [items, f, ctx]);
+  const setF = (next) => go(listPath(next), { replace: true, list: true });
+  const lines = useMemo(() => {
+    if (!f.brand) return [];
+    const open = items.filter((i) => passes(i, f, ctx, "line"));
+    return models(items.filter((i) => i.brand === f.brand))
+      .sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))
+      .map(([line]) => ({ line, face: items.find((i) => i.brand === f.brand && isLine(i.name, line)), n: open.filter((i) => isLine(i.name, line)).length }));
+  }, [items, f, ctx]);
+  const title = f.brand || (f.hot ? "Hot deals" : f.kind === "cloth" ? "Clothing" : f.kind === "kid" ? "Kids" : "In stock");
+  const sizes = f.sizes.length === 1 ? ` in size ${sizeLabel(f.sizes[0], women)}` : "";
+  return (
+    <>
+      <div className="k-listhead">
+        <button type="button" className="k-back" aria-label="Back to Shop" onClick={() => go("/browse")}><LuChevronLeft /></button>
+        <h1>{title}</h1>
+      </div>
+      {!f.brand && !f.hot && (
+        <Choice className="k-kinds" label="Shoes or clothing" options={KINDS.filter(([k]) => items.some((i) => i.kind === k))} value={f.kind || ""} onChange={(kind) => setF({ ...NO_FILTERS, kind, sort: f.sort })} />
+      )}
+      {lines.length > 1 && (
+        <div className="k-models" data-scroll-fade>
+          <button type="button" aria-pressed={!f.line} onClick={() => setF({ ...f, line: null })}>
+            <span className="k-tile"><img src={cardImage(items.find((i) => i.brand === f.brand).photos[0], 200)} alt="" /></span><b>All</b>
+          </button>
+          {lines.map((l) => (
+            <button key={l.line} type="button" aria-pressed={f.line === l.line} onClick={() => setF({ ...f, line: f.line === l.line ? null : l.line })}>
+              <span className="k-tile"><img src={cardImage(l.face.photos[0], 200)} alt="" loading="lazy" /></span><b>{l.line}</b><span className="k-mute">{l.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <Listing f={f} setF={setF} ctx={ctx} count={`${list.length} ${list.length === 1 ? "item" : "items"}${sizes}`}>
+        {(clear) => list.length ? (
+          <Cards items={list} listKey={view.search} big={!two} showSize={f.sizes.length !== 1} start={startCount} onCount={onCount} />
+        ) : (
+          <Empty>
+            <p>Nothing matches those filters right now.</p>
+            <button type="button" className="k-go" onClick={clear}>Clear filters</button>
+            <button type="button" className="k-quiet" onClick={() => openSheet({ type: "newalert" })}>Set an alert instead</button>
+          </Empty>
+        )}
+      </Listing>
+    </>
+  );
+}
+
+// Type it how you'd say it
+export function Search({ view }) {
+  const { items, vocabulary, women, isMine, go, two, openSheet, signedIn, startCount, onCount } = useLook();
+  const asked = new URLSearchParams(view.search).get("q") || "";
+  const [text, setText] = useState(asked);
+  const [seen, setSeen] = useState(asked);
+  const box = useRef(null);
+  // Back, a recent search or a taken-back part changes the box too
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked !== text.trim()) setText(asked);
+  }
+  const f = useMemo(() => readFilters(view.search), [view.search]);
+  const q = text.trim();
+  useEffect(() => {
+    if (q === asked) return undefined;
+    const t = setTimeout(() => go(listPath(q ? f : NO_FILTERS, q), { replace: true, list: true }), 250);
+    return () => clearTimeout(t);
+  }, [q, asked, f, go]);
+
+  const ask = useMemo(() => (q && vocabulary ? loosen(readSearch(q, { items, vocabulary, women }), items, isMine) : null), [q, items, vocabulary, women, isMine]);
+  const ctx = useCtx(ask);
+  const list = useMemo(() => (ask ? listFor(items, f, ctx) : []), [ask, items, f, ctx]);
+  const remember = (words = q) => {
+    if (words.length < 2) return;
+    savePlace({ recent: [words, ...(readPlace().recent || []).filter((x) => x.toLowerCase() !== words.toLowerCase())].slice(0, 6) });
+  };
+  // The merchant's search report counts searches on the server
+  useEffect(() => {
+    if (!COUNTING || q.length < 2) return undefined;
+    const t = setTimeout(() => api.get(`/inventory/search?q=${encodeURIComponent(q.slice(0, 80))}&limit=1`).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const setF = (next) => go(listPath(next, q), { replace: true, list: true });
+  const unsay = (s) => {
+    const next = text.replace(new RegExp(s.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['’`]"), "i"), " ").replace(/\s+/g, " ").trim();
+    setText(next);
+  };
+  const oneSize = ask && !ask.dropped.includes("size") && (ask.size !== null || ask.mine);
+  const yes = oneSize ? [] : list.filter(isMine);
+  const no = oneSize ? list : list.filter((i) => !isMine(i));
+  const note = ask?.missed.length && list.length
+    ? `Nothing with ${ask.missed.join(" and ").replace(/Up to/g, "a price up to").replace(/\bSize/g, "size")} right now. Here's the closest.`
+    : ask?.fixed ? `Showing results for "${ask.words.join(" ")}"` : "";
+
+  return (
+    <>
+      <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(); box.current.blur(); }}>
+        <LuSearch aria-hidden="true" />
+        <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Try jordan 4 size 10" aria-label="Search shoes and clothing" autoComplete="off" autoCorrect="off" enterKeyHint="search" autoFocus={!asked} />
+      </form>
+      {!ask ? (
+        <SearchIdle onPick={(x) => { setText(x); remember(x); go(listPath(NO_FILTERS, x), { replace: true, list: true }); }} />
+      ) : (
+        <div onClickCapture={() => remember()}>
+          <Listing f={f} setF={setF} ctx={ctx} q={q} onUnsay={unsay} count={`${list.length} ${list.length === 1 ? "match" : "matches"} in stock`} notes={note && <p className="k-note">{note}</p>}>
+            {(clear, filtered) => (
+              <>
+                {yes.length > 0 && <><h2 className="k-sub">In your size</h2><Cards items={yes} listKey={`y${view.search}`} big={!two} /></>}
+                {yes.length > 0 && no.length > 0 && <h2 className="k-sub">{ask.dropped.includes("size") ? "Sizes they do have" : "Other sizes"}</h2>}
+                {no.length > 0 && <Cards items={no} listKey={`n${view.search}`} big={!two} start={startCount} onCount={onCount} />}
+                {!list.length && (
+                  <Empty>
+                    <p>{filtered ? "Nothing with those filters." : `No "${q}" in stock right now.`}</p>
+                    {filtered > 0 && <button type="button" className="k-go" onClick={clear}>Clear filters</button>}
+                  </Empty>
+                )}
+                {ask.words.length > 0 && <Elsewhere words={ask.words.join(" ")} ask={ask} signedIn={signedIn} openSheet={openSheet} items={items} />}
+              </>
+            )}
+          </Listing>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SearchIdle({ onPick }) {
+  const { items, isMine } = useLook();
+  const [recent, setRecent] = useState(() => readPlace().recent || []);
+  const now = useMemo(() => models(items.filter(isMine)).sort((a, b) => b[1] - a[1]).slice(0, 6), [items, isMine]);
+  const pills = (title, list, extra) => list.length > 0 && (
+    <section>
+      <div className="k-title"><h2>{title}</h2>{extra}</div>
+      <div className="k-pills">{list}</div>
+    </section>
+  );
+  const pill = (x) => <button key={x} type="button" className="k-pill" onClick={() => onPick(x)}>{x}</button>;
+  return (
+    <>
+      {pills("Recent", recent.map(pill), <button type="button" className="k-link" onClick={() => { savePlace({ recent: [] }); setRecent([]); }}>Clear</button>)}
+      {pills("In your size now", now.map(([x, n]) => <button key={x} type="button" className="k-pill" onClick={() => onPick(`${x} in my size`)}>{x}<span className="k-mute">{n}</span></button>))}
+      {pills("Popular", POPULAR.filter((x) => !recent.includes(x) && !now.some((y) => y[0] === x)).map(pill))}
+      {pills("Ask for exactly what you want", ["jordans under $150", "pre-owned in my size", "cheap supreme tee"].map(pill))}
+    </>
+  );
+}
+
+// Shoes the store doesn't have, from StockX, each one tap from an alert
+function Elsewhere({ words, ask, signedIn, openSheet, items }) {
+  const [found, setFound] = useState({ words: "", list: [] });
+  useEffect(() => {
+    if (!signedIn || words.length < 3) return undefined;
+    const stop = new AbortController();
+    const t = setTimeout(() => {
+      api
+        .get(`/stockx/search?q=${encodeURIComponent(words)}`, { signal: stop.signal })
+        .then((res) => setFound({ words, list: res.data.data || [] }))
+        .catch(() => {});
+    }, 700);
+    return () => {
+      clearTimeout(t);
+      stop.abort();
+    };
+  }, [words, signedIn]);
+  const have = useMemo(() => new Set(items.map((i) => i.name.toLowerCase())), [items]);
+  const list = found.words === words ? found.list.filter((x) => x.title && !have.has(x.title.toLowerCase())).slice(0, 6) : [];
+  const category = ask.kind === "cloth" ? "clothing" : "sneakers";
+  const preset = { size: ask.size, cond: ask.cond, hi: ask.hi };
+  return (
+    <section className="k-elsewhere">
+      {list.length > 0 && <h2 className="k-sub">Get told when it lands</h2>}
+      {list.map((x) => (
+        <div key={x.productId || x.title} className="k-row">
+          <span className="k-thumb k-white">{x.image_url && <img src={x.image_url} alt="" loading="lazy" />}</span>
+          <span className="k-grow k-row-name">{x.title}</span>
+          <button type="button" className="k-pill" aria-label={`Alert for ${x.title}`} onClick={() => openSheet({ type: "alert", target: { name: x.title, sku: x.styleId, image: x.image_url, category, stockx_product_id: x.productId, stockx_url_key: x.urlKey }, preset })}><LuBell aria-hidden="true" />Alert</button>
+        </div>
+      ))}
+      <Link className={list.length ? "k-quiet" : "k-go"} to={searchAlertPath(words, category, signedIn)}>Alert me for "{words}"</Link>
+    </section>
+  );
+}
+
+// ================================================================ Filters
+export function FilterSheet({ view, q, onClose }) {
+  const { items, vocabulary, women, isMine, go } = useLook();
+  const f = useMemo(() => readFilters(view.search), [view.search]);
+  const ask = useMemo(() => (q ? loosen(readSearch(q, { items, vocabulary, women }), items, isMine) : null), [q, items, vocabulary, women, isMine]);
+  const ctx = useCtx(ask);
+  const F = useMemo(() => facets(items, f, ctx), [items, f, ctx]);
+  const setF = (next) => go(listPath(next, q), { replace: true, list: true });
+  return (
+    <Sheet
+      title="Filter"
+      onClose={onClose}
+      kind="tall"
+      foot={
+        <div className="k-two">
+          <button type="button" className="k-quiet" onClick={() => setF({ ...NO_FILTERS, kind: f.kind, brand: f.brand })}>Clear all</button>
+          <button type="button" className="k-go" onClick={onClose}>Show {F.count} {F.count === 1 ? "item" : "items"}</button>
+        </div>
+      }
+    >
+      <FilterBody f={f} setF={setF} F={F} />
+    </Sheet>
+  );
+}
+
+const flip = (l, x) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
+
+function FilterBody({ f, setF, F }) {
+  const { women, mySizes } = useLook();
+  const check = (key, label, on, n, onClick) => (
+    <button key={key} type="button" role="checkbox" aria-checked={on} className="k-check" onClick={onClick}>
+      <i>{on && <LuCheck aria-hidden="true" />}</i><span className="k-grow">{label}</span><span className="k-mute">{n}</span>
+    </button>
+  );
+  return (
+    <>
+      {F.groups.map((g) => {
+        const on = f.sizes.filter((z) => g.sizes.some((s) => s.size === z));
+        return (
+          <section key={g.kind}>
+            <h3>{SIZE_WORD[g.kind]}</h3>
+            <div className="k-sizes">
+              <button type="button" aria-pressed={!on.length} onClick={() => setF({ ...f, sizes: f.sizes.filter((z) => !on.includes(z)) })}>All</button>
+              {g.sizes.map((s) => (
+                <button key={s.size} type="button" aria-pressed={f.sizes.includes(s.size)} className={mySizes.includes(s.size) ? "k-you" : ""} aria-label={`Size ${sizeLabel(s.size, women)}, ${s.n} in stock${mySizes.includes(s.size) ? ", your size" : ""}`} onClick={() => setF({ ...f, sizes: flip(f.sizes, s.size) })}>
+                  {sizeLabel(s.size, women)}<sup>{s.n}</sup>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      {F.conds.length > 0 && <section><h3>Condition</h3>{F.conds.map((c) => check(c.key, c.label, f.conds.includes(c.key), c.n, () => setF({ ...f, conds: flip(f.conds, c.key) })))}</section>}
+      {F.lines.length > 0 && (
+        <section>
+          <h3>Model</h3>
+          <div className="k-pills">
+            {F.lines.map(([l, n]) => <button key={l} type="button" className={`k-pill ${f.line === l ? "k-on" : ""}`} aria-pressed={f.line === l} onClick={() => setF({ ...f, line: f.line === l ? null : l })}>{l}<span className="k-mute">{n}</span></button>)}
+          </div>
+        </section>
+      )}
+      {F.brands.length > 0 && <BrandList brands={F.brands} f={f} setF={setF} check={check} />}
+      {F.price.show && <Price key={`${f.lo}-${f.hi}`} f={f} setF={setF} price={F.price} />}
+      {F.hot.show && (
+        <div className="k-set">
+          <span className="k-grow"><b>Hot deals only</b><br /><span className="k-mute">10% or more under market</span></span>
+          <span className="k-mute">{F.hot.n}</span>
+          <Switch on={f.hot} label="Hot deals only" onChange={(hot) => setF({ ...f, hot })} />
+        </div>
+      )}
+      {F.count > 1 && (
+        <section>
+          <h3>Sort by</h3>
+          <Choice className={F.savings ? "k-fours" : "k-threes"} label="Sort by" options={Object.entries(SORTS).filter(([k]) => k !== "savings" || F.savings).map(([k, s]) => [k, s.label])} value={f.sort} onChange={(sort) => setF({ ...f, sort })} />
+        </section>
+      )}
+    </>
+  );
+}
+
+// The Lab carries 40 brands: the biggest eight, then the rest on a tap
+function BrandList({ brands, f, setF, check }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? brands : brands.filter(([b], i) => i < 8 || f.brands.includes(b));
+  return (
+    <section>
+      <h3>Brand</h3>
+      {shown.map(([b, n]) => check(b, b, f.brands.includes(b), n, () => setF({ ...f, brands: flip(f.brands, b) })))}
+      {brands.length > shown.length && <button type="button" className="k-link k-inset" onClick={() => setAll(true)}>All {brands.length} brands</button>}
+    </section>
+  );
+}
+
+function Price({ f, setF, price }) {
+  const [lo, setLo] = useState(f.lo);
+  const [hi, setHi] = useState(f.hi);
+  const top = price.top;
+  const save = (a = lo, b = hi) => {
+    let x = a || null;
+    let y = b || null;
+    if (x != null && y != null && x > y) [x, y] = [y, x]; // typed the wrong way round
+    if (x !== f.lo || y !== f.hi) setF({ ...f, lo: x, hi: y });
+  };
+  const num = (v) => (v === "" ? null : Math.max(0, Math.round(+v)));
+  const a = Math.min(lo ?? 0, top);
+  const b = Math.min(hi ?? top, top);
+  return (
+    <section>
+      <div className="k-pricehead"><h3>Price</h3><span className="k-mute">These run {money(price.low)} to {money(price.high)}</span></div>
+      <div className="k-price">
+        <label><span>$</span><input type="number" inputMode="numeric" min="0" value={lo ?? ""} placeholder="0" aria-label="Lowest price" onChange={(e) => setLo(num(e.target.value))} onBlur={() => save()} onKeyDown={(e) => e.key === "Enter" && save()} /></label>
+        <span className="k-mute">to</span>
+        <label><span>$</span><input type="number" inputMode="numeric" min="0" value={hi ?? ""} placeholder="Any" aria-label="Highest price" onChange={(e) => setHi(num(e.target.value))} onBlur={() => save()} onKeyDown={(e) => e.key === "Enter" && save()} /></label>
+      </div>
+      <div className="k-range" style={{ "--a": `${(a / top) * 100}%`, "--b": `${(b / top) * 100}%` }}>
+        <input type="range" min="0" max={top} step="10" value={a} aria-label="Lowest price" onChange={(e) => { const v = Math.min(+e.target.value, b - 10); setLo(v > 0 ? v : null); }} onPointerUp={() => save()} onKeyUp={() => save()} />
+        <input type="range" min="0" max={top} step="10" value={b} aria-label="Highest price" onChange={(e) => { const v = Math.max(+e.target.value, a + 10); setHi(v < top ? v : null); }} onPointerUp={() => save()} onKeyUp={() => save()} />
+      </div>
+      <div className="k-rangeends" aria-hidden="true"><span>$0</span><span>{money(top)}</span></div>
+    </section>
+  );
+}
+

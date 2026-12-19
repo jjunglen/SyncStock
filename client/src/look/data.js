@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import api from "../lib/api.js";
+import { setTrackedAlerts, onTracked } from "../lib/quickTrack.js";
+import { addToCart, clearCart, removeFromCart, checkoutPath } from "../lib/cart.js";
+import { showToast } from "../lib/toast.js";
+import { makeVocabulary } from "./engine.js";
+import { readCatalog } from "./items.js";
+
+// ---- Everything in stock, shared by the whole page. Checked again every
+// minute while it's on screen, and right away on coming back to it.
+let stock = { status: "loading", items: [], byId: new Map(), vocabulary: null };
+let raw = "";
+let request = null;
+const listeners = new Set();
+const set = (next) => {
+  stock = next;
+  listeners.forEach((fn) => fn());
+};
+
+export const loadStock = () => {
+  if (!request) {
+    request = api
+      // Compared as text first: usually nothing changed, and nothing redraws
+      .get("/inventory/catalog", { transformResponse: (text) => text })
+      .then(({ data }) => {
+        if (data === raw) return 0;
+        const items = readCatalog(JSON.parse(data).data);
+        const added = raw ? items.filter((i) => !stock.byId.has(i.id)).length : 0;
+        raw = data;
+        set({ status: "ok", items, byId: new Map(items.map((i) => [i.id, i])), vocabulary: makeVocabulary(items) });
+        return added;
+      })
+      .catch((err) => {
+        if (stock.status !== "ok") set({ ...stock, status: "error" });
+        throw err;
+      })
+      .finally(() => {
+        request = null;
+      });
+  }
+  return request;
+};
+
+export function useStock() {
+  const now = useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    () => stock,
+    () => stock,
+  );
+  useEffect(() => {
+    const check = () => document.visibilityState === "visible" && loadStock().catch(() => {});
+    check();
+    const timer = setInterval(check, 60 * 1000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+  return now;
+}
+
+// ---- The shopper: profile, alerts and inbox
+export function useShopper(signedIn) {
+  const [profile, setProfile] = useState(null);
+  const [alerts, setAlerts] = useState(null);
+  const [inbox, setInbox] = useState(null);
+
+  const loadAlerts = useCallback(
+    () =>
+      api
+        .get("/alerts")
+        .then((res) => {
+          const list = res.data.data.alerts || [];
+          setAlerts(list);
+          setTrackedAlerts(list);
+        })
+        .catch(() => setAlerts((a) => a || [])),
+    [],
+  );
+
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let active = true;
+    api
+      .get("/users/profile")
+      .then((res) => active && setProfile(res.data.data))
+      .catch(() => {});
+    const loadInbox = () =>
+      api
+        .get("/notifications?limit=30")
+        .then((res) => active && setInbox(res.data.data || []))
+        .catch(() => active && setInbox((n) => n || []));
+    loadAlerts();
+    loadInbox();
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      loadAlerts();
+      loadInbox();
+    };
+    document.addEventListener("visibilitychange", back);
+    const off = onTracked(loadAlerts);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", back);
+      off();
+    };
+  }, [signedIn, loadAlerts]);
+
+  // Saves part of the profile; the change shows right away and goes back
+  // if it didn't save. Resolves true or false.
+  const saveProfile = async (changes) => {
+    const before = profile;
+    setProfile((p) => ({ ...p, ...changes }));
+    try {
+      const res = await api.put("/users/profile", changes);
+      setProfile((p) => ({ ...p, ...res.data.data }));
+      return true;
+    } catch (err) {
+      setProfile(before);
+      showToast({ tone: "error", message: err.response?.data?.message || "Couldn't save that. Try again." });
+      return false;
+    }
+  };
+
+  const readInbox = (id) => {
+    setInbox((list) => list.map((n) => (!id || n.id === id ? { ...n, read: true } : n)));
+    api.put(id ? `/notifications/${id}/read` : "/notifications/read-all").catch(() => {});
+  };
+
+  return signedIn
+    ? { profile, saveProfile, alerts, setAlerts, loadAlerts, inbox, readInbox }
+    : { profile: null, saveProfile, alerts: [], setAlerts, loadAlerts, inbox: [], readInbox };
+}
+
+// ---- Cart: the same cart and checkout as the rest of the site
+export const putInCart = (item) => {
+  if (addToCart(item)) return true;
+  showToast({ tone: "error", message: "Your cart is full (10 items). Check out or remove something first." });
+  return false;
+};
+
+// Straight to the store's own Shopify checkout with everything in the
+// cart. Resolves to a message when something sold out meanwhile.
+export const checkOut = async (items, signedIn, navigate) => {
+  if (!signedIn) {
+    navigate(checkoutPath(false));
+    return "";
+  }
+  try {
+    const res = await api.post("/redirect/cart", { inventory_ids: items.map((i) => i.id) });
+    const { url, unavailable = [] } = res.data.data;
+    if (url) {
+      clearCart();
+      window.location.assign(url);
+      return "";
+    }
+    const gone = items.filter((i) => unavailable.includes(i.id));
+    removeFromCart(unavailable);
+    return gone.length === 1
+      ? `${gone[0].product_name} just sold out, so we took it out. Check your cart and try again.`
+      : `${gone.length} items just sold out, so we took them out. Check your cart and try again.`;
+  } catch (err) {
+    return err.response?.data?.message || "Couldn't start checkout. Try again in a moment.";
+  }
+};
+
+// The tapped card's photo, for a pair's page to grow from (shoe.jsx)
+let tapped = null;
+export const setTapped = (rect) => {
+  tapped = rect;
+};
+export const takeTapped = () => {
+  const rect = tapped;
+  tapped = null;
+  return rect;
+};
+
+// Counts that feed the merchant's and platform's reports. Not while
+// developing: the local site uses the live data.
+export const COUNTING = !import.meta.env.DEV;
+
+// ---- What this browser remembers: size, view, and where they left off
+const KEY = "syncstock_look_place";
+let place = null;
+export const readPlace = () => {
+  if (!place) {
+    try {
+      place = JSON.parse(localStorage.getItem(KEY)) || {};
+    } catch {
+      place = {};
+    }
+  }
+  return place;
+};
+export const savePlace = (changes) => {
+  place = { ...readPlace(), ...changes };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(place));
+  } catch {
+    // Storage blocked: lasts until the page closes
+  }
+};
+export function usePlace(key, start) {
+  const [value, setValue] = useState(() => readPlace()[key] ?? start);
+  const change = (next) => {
+    setValue(next);
+    savePlace({ [key]: next });
+  };
+  return [value, change];
+}

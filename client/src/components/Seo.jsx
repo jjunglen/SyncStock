@@ -56,9 +56,11 @@ export default function Seo({ notFound = false }) {
         canonical: canonicalFor(null),
         index,
       });
+      // Left for another page before this answered: that page's own title stays
+      let left = false;
       Promise.all([getStoreInfo(), browse ? getStoreCategories().catch(() => []) : null])
         .then(([info, categories]) => {
-          if (!info?.name) return;
+          if (left || !info?.name) return;
           const category = asked && categories?.find((c) => c.key === asked);
           // An unknown category shows the first one: same page as /browse
           const shown = category && category !== categories[0] ? category : null;
@@ -85,7 +87,9 @@ export default function Seo({ notFound = false }) {
           });
         })
         .catch(() => {});
-      return;
+      return () => {
+        left = true;
+      };
     }
 
     const page = !notFound && MARKETING[path];
