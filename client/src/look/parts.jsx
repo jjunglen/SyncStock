@@ -13,8 +13,7 @@ const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").match
 
 // Fades a photo in. One shot wider than its frame fits whole, so a shoe
 // never loses its toe or heel; the rest fill the frame.
-const showPhoto = (e) => {
-  const img = e.currentTarget;
+const showPhoto = (img) => {
   if (img.naturalWidth / img.naturalHeight > (img.clientWidth / img.clientHeight) * 1.03) img.classList.add("k-fit");
   img.classList.add("k-in");
 };
@@ -105,7 +104,9 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
                 loading={large && i === 0 ? "eager" : "lazy"}
                 decoding="async"
                 draggable="false"
-                onLoad={showPhoto}
+                // Already there (kept by the browser): no load event to wait for
+                ref={(img) => img?.complete && img.naturalWidth > 0 && showPhoto(img)}
+                onLoad={(e) => showPhoto(e.currentTarget)}
               />
             )}
           </span>
