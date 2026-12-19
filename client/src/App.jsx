@@ -53,8 +53,7 @@ const StoreBrowse = lazy(() => import("./pages/store/StoreBrowse.jsx"));
 const StoreProduct = lazy(() => import("./pages/store/StoreProduct.jsx"));
 const StoreComingSoon = lazy(() => import("./pages/store/StoreComingSoon.jsx"));
 const UseCasePage = lazy(() => import("./pages/UseCasePage.jsx"));
-// The new look of a store's shopper site, behind a private link for now
-// (look/gate.js)
+// The new look of a store's shopper site (look/gate.js says which stores)
 const Look = lazy(() => import("./look/Look.jsx"));
 // Dev only: App Store screenshot compositions (never in the live build)
 const AppStoreShots = import.meta.env.DEV ? lazy(() => import("./pages/dev/AppStoreShots.jsx")) : null;

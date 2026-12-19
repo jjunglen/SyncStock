@@ -1,14 +1,14 @@
 import { getSubdomain } from "../lib/getSubdomain.js";
 
-// The new look of the shopper site (this folder) is only for these stores,
-// and for now only in a browser that opened the private link:
-//   https://laboratory.syncstock.io/?look=new   turns it on here
-//   https://laboratory.syncstock.io/?look=old   back to the current site
-// Everyone else keeps the current site. To turn it on for every shopper
-// of a store, add it to EVERYONE. The server lists the same stores
-// (catalog.controller.js NEW_LOOK_STORES).
+// The new look of the shopper site (this folder) is only for these stores.
+// EVERYONE: on for every shopper of the store (the Laboratory since
+// 2026-12-19). A store only in STORES shows it just in a browser that
+// opened its private link. In any one browser:
+//   https://laboratory.syncstock.io/?look=old   the earlier site
+//   https://laboratory.syncstock.io/?look=new   the new look again
+// The server lists the same stores (catalog.controller.js NEW_LOOK_STORES).
 const STORES = ["laboratory"];
-const EVERYONE = [];
+const EVERYONE = ["laboratory"];
 const KEY = "syncstock_look";
 
 const detect = () => {
@@ -21,8 +21,11 @@ const detect = () => {
     if (asked === "new" || asked === "old") localStorage.setItem(KEY, asked);
     saved = localStorage.getItem(KEY);
   } catch {
-    // Storage blocked: the current site
+    // Storage blocked: whatever the store's shoppers get
   }
+  // "/browse/" is "/browse"
+  const { pathname, search, hash } = window.location;
+  if (/.\/+$/.test(pathname)) window.history.replaceState(window.history.state, "", pathname.replace(/\/+$/, "") + search + hash);
   return saved === "new" || (saved !== "old" && EVERYONE.includes(store));
 };
 
