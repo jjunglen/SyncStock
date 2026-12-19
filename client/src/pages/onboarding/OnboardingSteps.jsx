@@ -21,7 +21,8 @@ import { IN_SHOPIFY_ADMIN, openInWholeWindow, startShopifyInstall } from "../../
 // Merchant setup, after connecting Shopify (step 1):
 //   2. Create account → verify email (/email-verification)
 //   3. Choose subdomain
-//   4. Plan & payment (placeholder until billing) → store goes live
+//   4. Plan & payment, approved in Shopify → store goes live
+//   5. Restock alerts button on their theme (TurnOnButton.jsx)
 // Progress is saved on the store (onboarding_step), so a merchant can
 // leave and come back: logging in resumes at the saved step.
 
@@ -39,7 +40,7 @@ const STEPS = ["account", "subdomain", "plan"]; // carousel slides, in order
 // (its account section — App Store 5.7.10), else the dashboard
 const DONE_PATH = IN_SHOPIFY_ADMIN ? "/channel" : "/dashboard";
 const GLOBAL_STEP_OFFSET = 2; // "Connect Shopify" was step 1
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
 
 const inputClass =
   "w-full bg-surface-muted border border-border rounded-xl px-4 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none";
@@ -183,7 +184,7 @@ export default function OnboardingSteps() {
         const res = await api.put("/store/plan", { plan: "pro" });
         const approvalUrl = res.data.data?.confirmation_url;
         // Paying stores approve the subscription in Shopify, which sends
-        // them back to the dashboard once it's active
+        // them on to the button step once it's active
         if (approvalUrl) {
           // Inside the Shopify admin, Shopify's approval page takes the
           // whole window (it can't open inside the app's frame)
@@ -191,7 +192,7 @@ export default function OnboardingSteps() {
           else window.location.assign(approvalUrl);
           return;
         }
-        navigate(DONE_PATH, { replace: true });
+        navigate("/onboarding/button", { replace: true });
       } catch (err) {
         failWith(err);
         setIsSubmitting(false);

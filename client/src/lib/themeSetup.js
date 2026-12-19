@@ -10,14 +10,14 @@ import { IN_SHOPIFY_ADMIN, shopifyIdToken, openInWholeWindow } from "./shopifyAd
 // data: { status, links } or null while loading / if it failed.
 //   status: null (never checked) | { access: false }
 //         | { access: true, theme_name, button_on, sections, banner_on_home }
-export function useThemeSetup() {
+export function useThemeSetup(intervalMs = 5 * 60 * 1000) {
   const [data, setData] = useState(null);
   useLiveRefresh(() => {
     api
       .get("/store/theme-setup")
       .then((res) => setData(res.data.data))
       .catch(() => {});
-  }, 5 * 60 * 1000);
+  }, intervalMs);
   return data;
 }
 

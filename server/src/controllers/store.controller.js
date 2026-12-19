@@ -770,7 +770,12 @@ const billingCallback = async (req, res) => {
       ...(!store.billing_started_at && { app_listed: true }),
     });
     await connectChannelAfterSetup(store);
-    return res.redirect(inAdmin() ? adminAppUrl(store.shopify_domain) : `${process.env.FRONTEND_URL}/dashboard`);
+    // Last step: their theme's Restock alerts button (TurnOnButton.jsx)
+    return res.redirect(
+      inAdmin()
+        ? adminAppUrl(store.shopify_domain, "/onboarding/button")
+        : `${process.env.FRONTEND_URL}/onboarding/button`,
+    );
   } catch (error) {
     console.error("Billing callback error:", error.message);
     return res.redirect(setupUrl("error"));

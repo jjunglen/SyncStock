@@ -20,6 +20,7 @@ const ChannelHome = lazy(() => import("./pages/shopify/ChannelHome.jsx"));
 const PricingPage = lazy(() => import("./pages/Pricing.jsx"));
 const ConnectShopify = lazy(() => import("./pages/onboarding/ConnectShopify.jsx"));
 const OnboardingSteps = lazy(() => import("./pages/onboarding/OnboardingSteps.jsx"));
+const TurnOnButton = lazy(() => import("./pages/onboarding/TurnOnButton.jsx"));
 const EmailVerification = lazy(() => import("./pages/EmailVerification.jsx"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 const MerchantDashboard = lazy(() => import("./components/dashboard/MerchantDashboard.jsx"));
@@ -183,6 +184,7 @@ function App() {
       } />
       <Route path="/onboarding" element={<ConnectShopify />} />
       <Route path="/onboarding/setup" element={<OnboardingSteps />} />
+      <Route path="/onboarding/button" element={<ProtectedRoute requireMerchant><TurnOnButton /></ProtectedRoute>} />
       {/* Old setup path — links sent before the new flow still work */}
       <Route path="/onboarding/subdomain" element={<OnboardingSteps />} />
       <Route path="/email-verification" element={<EmailVerification />} />

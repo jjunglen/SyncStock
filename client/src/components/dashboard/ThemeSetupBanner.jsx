@@ -56,7 +56,7 @@ export default function ThemeSetupBanner() {
           <p className="mt-1 text-xs text-text-muted">
             {needsAccess
               ? "Let SyncStock read your theme (read-only) and we'll tell you if the button goes missing, like after you switch themes."
-              : "Switching themes leaves app settings behind. One click turns it back on. Then click Save in Shopify."}
+              : "Shoppers on your store can't find restock alerts without it. One click turns it on. Then click Save in Shopify."}
           </p>
         </div>
       </div>

@@ -1,15 +1,16 @@
 // The one SyncStock plan — shown on the landing page and /pricing
 export const PLAN = {
   name: "Pro",
-  price: 50,
+  // Must match PLAN.price in server/src/services/billing.service.js, and
+  // the price and trial on the App Store listing
+  price: 19,
   // Must match PLAN.trialDays in server/src/services/billing.service.js
-  trialDays: 7,
+  trialDays: 30,
   info: "Everything included, for any Shopify store",
   features: [
     "Automatic Shopify sync — including your existing catalog",
-    "Unlimited customer restock alerts",
-    "Email, push, and in-app notifications",
-    "Text alerts coming soon, included at no extra cost",
+    "Unlimited email, push and in-app alerts",
+    "200 text alerts a month included, coming soon",
     "Customer browse & search dashboard",
     "StockX-powered catalog search",
   ],

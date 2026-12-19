@@ -14,11 +14,11 @@ const PRICING_FAQS = [
   },
   {
     q: "How am I billed?",
-    a: `Through Shopify, on the same bill as your other apps: ${PLAN.price} a month. There's no separate card to add and no contract.`,
+    a: `Through Shopify, on the same bill as your other apps: $${PLAN.price} a month. There's no separate card to add and no contract.`,
   },
   {
     q: "Is there a limit on alerts or products?",
-    a: "No. Alerts are unlimited, and your full catalog syncs, including what you listed before installing. You don't pay more as more shoppers sign up.",
+    a: "No. Email, push and in-app alerts are unlimited, and your full catalog syncs, including what you listed before installing. You don't pay more as more shoppers sign up. When text alerts launch, 200 texts a month are included.",
   },
   {
     q: "Do my shoppers pay anything?",

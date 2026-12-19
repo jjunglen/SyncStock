@@ -1,17 +1,17 @@
 const { User, Account } = require("../models/index.js");
 const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
 
-// Merchant billing through Shopify: the $50/month plan is charged on the
+// Merchant billing through Shopify: the $19/month plan is charged on the
 // merchant's Shopify invoice. SyncStock asks Shopify for a subscription,
 // the merchant approves it in Shopify, and the store only goes live once
 // Shopify confirms it's ACTIVE. Changes after that (cancelled, payment
 // problems) arrive on the app_subscriptions/update webhook.
 const PLAN = {
   name: "SyncStock Pro",
-  price: 50,
+  price: 19,
   // Only the first subscription gets a trial — reinstalling doesn't
   // restart it
-  trialDays: 7,
+  trialDays: 30,
 };
 
 // Stores owned by these accounts never pay — the flagship store (The
