@@ -6,7 +6,7 @@ import { PLAN, FREE_PLAN } from "../../lib/plan.js";
 // One SyncStock plan. Everything it says comes from lib/plan.js.
 function PlanCard({ plan, badge, note, icon: Icon, cta, to, variant = "primary" }) {
   return (
-    <PricingCard.Card>
+    <PricingCard.Card className="md:row-span-2 md:grid md:grid-rows-subgrid">
       <PricingCard.Header>
         <PricingCard.Plan>
           <PricingCard.PlanName>
@@ -22,7 +22,7 @@ function PlanCard({ plan, badge, note, icon: Icon, cta, to, variant = "primary" 
         <PricingCard.Description className="mb-4">
           {plan.info}. {note}
         </PricingCard.Description>
-        <Button to={to} variant={variant} className="w-full">
+        <Button to={to} variant={variant} className="mt-auto w-full">
           {cta}
         </Button>
       </PricingCard.Header>
@@ -52,10 +52,11 @@ function PlanCard({ plan, badge, note, icon: Icon, cta, to, variant = "primary" 
 }
 
 // Free and Starter side by side (stacked on phones), on the home page and
-// /pricing
+// /pricing. The cards share their two rows (header, features), so buttons
+// and lists line up even when one card's text wraps.
 export default function PlanCards({ to }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center gap-6 md:flex-row md:items-stretch">
+    <div className="mx-auto grid w-full max-w-3xl justify-items-center gap-6 md:grid-cols-2 md:gap-y-0">
       <PlanCard
         plan={FREE_PLAN}
         badge="No card needed"

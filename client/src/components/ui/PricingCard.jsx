@@ -26,7 +26,7 @@ export function Header({ className, children, glassEffect = true, ...props }) {
           className="pointer-events-none absolute inset-x-0 top-0 h-48 max-h-full rounded-[inherit] bg-linear-to-b from-white/7 via-white/3 via-40% to-transparent"
         />
       )}
-      <div className="relative">{children}</div>
+      <div className="relative flex h-full flex-col">{children}</div>
     </div>
   );
 }

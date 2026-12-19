@@ -12,7 +12,15 @@ export const PLAN = {
   // Must match PLAN.trialDays in server/src/services/billing.service.js
   trialDays: 7,
   info: "For stores with regular restocks and drops",
-  features: ["Everything in Free", "Unlimited alert emails", "Listed on SyncStock's Joined stores page"],
+  features: [
+    "Unlimited alert emails",
+    "Unlimited shopper signups",
+    "Unlimited push and in-app alerts",
+    "Automatic Shopify sync, including your existing catalog",
+    "Your own shopper site and in-store QR sign",
+    "StockX-powered catalog search",
+    "Listed on SyncStock's Joined stores page",
+  ],
 };
 
 export const FREE_PLAN = {
