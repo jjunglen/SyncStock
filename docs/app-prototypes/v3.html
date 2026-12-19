@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncStock shopper app, version 3 (simplified)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#d9dbdf;color:#101113;font:500 14px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;padding:28px 20px 48px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.row{display:flex;gap:40px 36px;justify-content:center;flex-wrap:wrap}
+figure{width:375px;max-width:100%}
+figcaption{margin-bottom:12px;min-height:46px}
+.try{display:flex;gap:18px;margin:-4px 0 12px}.try[hidden]{display:none}.try button{font-weight:700;font-size:13px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+figcaption b{font-size:18px}figcaption span{display:block;color:#4b4e55}
+.phone{--ink:#101113;--mute:#646770;--tile:#eff0f3;--line:rgb(16 17 19/.11);--ease:cubic-bezier(.22,1,.36,1);font-variant-numeric:tabular-nums;position:relative;height:780px;border-radius:40px;overflow:hidden;background:#fff;color:var(--ink);display:flex;flex-direction:column;box-shadow:0 1px 2px rgb(16 17 19/.1),0 8px 18px rgb(16 17 19/.1),0 28px 56px rgb(16 17 19/.16)}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:20px}
+.scroll::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none}
+.num{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;letter-spacing:-.03em;line-height:1}
+.mute{color:var(--mute)}.name{font-weight:600;line-height:1.3;text-wrap:pretty}
+.dot{width:30px;height:30px;border-radius:10px;background:var(--sc);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.pic{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;object-position:50% 92%;mix-blend-mode:multiply}
+.gal{position:relative}
+.track{scroll-snap-type:x mandatory;cursor:pointer;overscroll-behavior-x:contain}
+.track img{flex:0 0 100%;width:100%;aspect-ratio:1.5;object-fit:cover;object-position:50% 92%;mix-blend-mode:multiply;scroll-snap-align:center}
+.track img:not(:first-child){object-position:50% 50%}
+.big .track{cursor:auto}.big .track img:not(:first-child){object-fit:contain}
+.dots{display:flex;justify-content:center;gap:5px;padding-top:8px}.dots i{width:6px;height:6px;border-radius:3px;background:#c3c6cd;transition:width .2s var(--ease)}.dots .on{width:16px;background:var(--ink)}
+.arr{position:absolute;top:calc(50% - 26px);width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}.arr.l{left:2px}.arr.r{right:2px}.arr[disabled]{visibility:hidden}
+@media(hover:none){.arr{display:none}}
+.dl{text-align:center;font-weight:600;padding-top:10px}.dl.sub2{font-weight:500;font-size:12px;color:var(--mute);padding:0}
+.dial .long[aria-pressed=true]{font-size:44px}
+.tip{margin:14px 16px 0;background:var(--ink);color:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;position:relative}.tip:before{content:"";position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg)}.tip p{flex:1}.tip button{font-weight:700;min-height:40px;white-space:nowrap}
+.who{display:flex;background:rgb(255 255 255/.16);border-radius:14px;padding:3px}.who button{text-align:center;border-radius:11px;padding:8px 12px;font-weight:600}
+.seg{display:flex;background:var(--tile);border-radius:16px;padding:4px;margin:12px 18px 0}.seg button{flex:1;text-align:center;border-radius:12px;padding:9px;font-weight:600;color:var(--mute)}.seg [aria-pressed=true]{background:#fff;color:var(--ink)}
+.pic.cl,.gal.cl .track img,.gal.cl .track img:not(:first-child){object-fit:contain;object-position:50% 50%}.gal.cl:not(.big) .track img{aspect-ratio:1.2}.wide .gal.cl .track img{aspect-ratio:1.5}.who [aria-pressed=true]{background:#fff;color:var(--ink)}
+.szhead .seg{margin-top:10px}.more{font-weight:700;padding:12px 18px 4px;text-decoration:underline;text-underline-offset:3px}
+.sw{width:50px;height:30px;border-radius:15px;background:#878b95;position:relative;flex:none}.sw:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}.sw[aria-checked=true]{background:#b94f05}.sw[aria-checked=true]:after{transform:translateX(20px)}
+.yours{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;color:#b94f05}.warn{margin:14px 18px 0;color:#b3261e;font-weight:600}
+label.find{margin:12px 18px 0}.seek .find,.sheet .find{margin:0}
+.other{padding:4px 0 10px}.other h3{padding:10px 18px 4px}.other .mute{padding:0 18px 10px}.row8{gap:8px;padding:0 18px 12px}.row8 .pill{flex:none}.done{padding:0 18px 10px;font-weight:600}.done button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.bar.two{justify-content:space-between}.ring{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}
+.sheet h3.big3{font-size:18px;padding:22px 18px 10px}
+.ck{display:flex;align-items:center;gap:14px;width:100%;padding:11px 18px;min-height:46px;font-size:15px}.ck>i{width:24px;height:24px;border:2px solid #878b95;border-radius:7px;display:grid;place-items:center;flex:none}.ck>i svg{width:16px;height:16px;stroke-width:3}.ck .round{border-radius:50%}.ck .g{flex:1}
+.ck[aria-checked=true]>i{background:var(--ink);border-color:var(--ink);color:#fff}.ck[aria-checked=true] .round{background:#fff;box-shadow:inset 0 0 0 5px var(--ink)}.ck[aria-checked=true] .g{font-weight:700}
+.szgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 18px}.sz{height:48px;border:1px solid var(--line);border-radius:14px;text-align:center;font-weight:600}.sz.on{background:var(--ink);border-color:var(--ink);color:#fff}.sz sup{font-size:11px;margin-left:3px;vertical-align:5px;line-height:0;font-weight:500}.none{color:var(--mute)}
+.what{display:flex;gap:14px;align-items:center;padding:4px 18px 0}.what .th{width:110px;flex:none;background:var(--tile);border-radius:16px;padding:8px 4px}.what .th.wht{background:#fff;border:1px solid var(--line)}.what .name{font-size:17px;margin-bottom:3px}
+.pay{display:flex;justify-content:space-between;align-items:center;padding-right:18px;margin-top:8px}.paybox{display:flex;align-items:center;gap:4px;background:var(--tile);border-radius:14px;height:44px;padding:0 14px;font-weight:700;font-size:16px}.paybox:focus-within{box-shadow:0 0 0 3px #2f6bff}.paybox input{width:58px;font:inherit;background:none;border:0;outline:0;color:inherit;appearance:textfield;-moz-appearance:textfield}.paybox input::-webkit-inner-spin-button{display:none}.paybox input::placeholder{color:var(--ink)}
+.slide{padding:6px 18px 4px}.slide input{display:block;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}.slide input:focus-visible{outline:3px solid #2f6bff;outline-offset:-4px;border-radius:14px}
+.slide input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--p),#d3d6dc var(--p))}.slide input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--p),#d3d6dc var(--p))}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:#fff;border:3px solid var(--ink)}.slide input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.slide.two{position:relative;padding-top:10px}.slide.two:before{content:"";position:absolute;left:18px;right:18px;top:29px;height:6px;border-radius:3px;background:linear-gradient(to right,#d3d6dc var(--a),var(--ink) var(--a) var(--b),#d3d6dc var(--b))}
+.slide.two input{position:relative;pointer-events:none}.slide.two input+input{margin-top:-44px}.slide.two input::-webkit-slider-runnable-track{background:none}.slide.two input::-moz-range-track{background:none}.slide.two input::-webkit-slider-thumb{pointer-events:auto}.slide.two input::-moz-range-thumb{pointer-events:auto}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.by{font-size:18px;padding:26px 18px 12px}.byh{display:flex;justify-content:space-between;align-items:baseline;padding-right:18px}.byh .by{padding-top:20px}.byh button{font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.strip{gap:12px;padding:0 18px;scroll-snap-type:x proximity;scroll-padding:18px}.strip>*{scroll-snap-align:start}
+.strip.minis{display:grid;grid-auto-flow:column;grid-auto-columns:148px;grid-template-rows:repeat(3,auto);gap:0 12px}.mini{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0}.mini>button{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-items:start;justify-items:stretch}.mini .tile{align-self:stretch}.mini .tile{display:block;padding-bottom:8px}.mini .num{font-size:16px}
+.coll{flex:0 0 138px;height:158px;border-radius:20px;background:var(--t);padding:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;position:relative;overflow:hidden;font-size:12px;color:#33363d}.coll .name{font-size:17px;color:var(--ink);line-height:1.15}.coll img{position:absolute;width:152px;max-width:none;height:102px;right:-22px;bottom:2px;object-fit:cover;object-position:50% 92%;transform:rotate(-12deg);mix-blend-mode:multiply}.coll.cl img{width:96px;height:96px;right:6px;bottom:4px;object-fit:contain;transform:rotate(-6deg)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px}.cgrid .coll{width:100%;height:146px}
+.bhead{display:flex;align-items:center;gap:4px;padding:10px 18px 4px}.bhead h2{font-size:28px}
+.mods{padding-top:8px;padding-bottom:4px}.mod{flex:0 0 92px;text-align:center;font-size:13px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}.mod .tile{display:block;padding:12px 3px 8px;margin-bottom:7px;border-radius:16px}.mod .name{line-height:1.2}.mod[aria-pressed=true] .tile{box-shadow:inset 0 0 0 3px var(--ink)}.mod[aria-pressed=true] .name{font-weight:700}
+.hot{position:absolute;z-index:2;top:5px;right:6px;height:25px;padding:0 9px 0 6px;border-radius:13px;display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;white-space:nowrap;background:#b94f05;color:#fff}.hot::after{content:"";position:absolute;inset:-9px -6px}
+.hot>span{display:grid;transition:grid-template-columns .28s var(--ease),opacity .2s}.hot>span>span{overflow:hidden;min-width:0}.hot .a,.hot[aria-expanded=true] .b{grid-template-columns:1fr;opacity:1}.hot .b,.hot[aria-expanded=true] .a{grid-template-columns:0fr;opacity:0}
+.tag{transition:opacity .2s}.grid>:not(.wide) .tile:has([aria-expanded=true]) .tag,.mini .tile:has([aria-expanded=true]) .tag{opacity:0}.mini .hot{font-size:11px}
+.cost{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:5px}.cost .mute{font-size:12px;white-space:nowrap}
+.hot svg,.deal h3 svg{width:15px;height:15px;flex:none;fill:currentColor;stroke:none}
+.deal{margin:0 18px 18px;padding:14px 16px;border-radius:16px;background:#fff1e6}.body .deal h3{display:flex;align-items:center;gap:5px;padding:0;margin:0 0 8px;font-size:16px;color:#b94f05}.deal div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.deal p{margin:8px 0 0;font-weight:700}
+.sub2{font-size:15px;color:var(--mute,#5d6169);padding:0 18px 10px}.cgrid+.sub2{padding-top:20px}
+.conds{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px}.conds button{background:var(--tile);border-radius:18px;padding:16px}.conds span{display:block}.conds .name{font-size:17px}
+.szg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px}.szt{background:var(--tile);border-radius:18px;height:92px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start}.szt .num{font-size:26px}.szt .sm{font-size:12px;color:#55585f;display:flex;align-items:center;gap:4px}.szt .sm svg{width:14px;height:14px}
+.szt.own{background:var(--ink);color:#fff}.szt.own .sm{color:#d3d6dc}.szt.zero{background:#fff;box-shadow:inset 0 0 0 1px rgb(16 17 19/.2)}.szt.zero.own{background:var(--ink);box-shadow:none}.szt.zero .sm{font-weight:700;color:var(--ink)}.szt.zero.own .sm{color:#fff}
+.price{display:flex;align-items:center;gap:12px;padding:0 18px}.price label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:var(--tile);border-radius:16px;padding:0 14px;height:52px}.price label:focus-within{box-shadow:0 0 0 3px #2f6bff}.price input{flex:1;min-width:0;width:100%;font:inherit;font-size:16px;background:none;border:0;outline:0;color:inherit;appearance:textfield;-moz-appearance:textfield}.price input::-webkit-inner-spin-button{display:none}.price input::placeholder{color:var(--mute)}
+.line .th.wht,.hero.wht{background:#fff;border:1px solid var(--line)}.wht .pic{object-fit:contain;object-position:50% 50%}.nopic{display:grid;place-items:center;aspect-ratio:1.5;color:#a9acb4}.nopic svg{width:32px;height:32px;stroke-width:1.5}.hero.wht{padding:10px;max-width:260px;margin:4px auto 16px}
+.seek{display:flex;gap:10px;padding:14px 18px 16px}.qr{width:54px;height:54px;border-radius:18px;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}.back{width:34px;height:44px;margin-left:-8px;display:grid;place-items:center}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px}
+.cats button{background:var(--tile);border-radius:22px;height:184px;padding:16px;display:flex;flex-direction:column;justify-content:flex-start;position:relative;overflow:hidden}
+.cats .name{font-size:18px}.cats img{position:absolute;left:8px;right:8px;bottom:8px;width:calc(100% - 16px);height:112px;object-fit:cover;object-position:50% 92%;mix-blend-mode:multiply}.cats button:last-child img{object-fit:contain;object-position:50% 50%}
+.cats [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.sub{font-size:14px;padding:22px 18px 4px}
+.welcome{flex:1;min-height:0;display:flex;flex-direction:column;padding:56px 22px 26px;background:#101113;color:#fff}
+.welcome h2{font-size:38px;line-height:1.08;text-wrap:balance;margin-bottom:10px}.welcome p{color:#b9bcc4}
+.count{margin-top:22px;font-size:13px}.welcome .count b{color:#ff8a3c}
+.feed{flex:1;min-height:0;overflow:hidden;margin:10px 0 18px;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 78%,transparent)}.roll{padding-top:26px}
+.buzz{margin-bottom:10px;background:#26282e;border-radius:22px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}.buzz .th{width:62px;background:#fff;border-radius:12px;padding:7px 2px;flex:none}.buzz .g{flex:1;min-width:0;line-height:1.35}.buzz .pic{mix-blend-mode:normal}.buzz i{font-style:normal;white-space:nowrap;font-size:12px;color:#b9bcc4;margin-left:auto}
+.welcome .go{background:#fff;color:#101113}.welcome .ghost{margin-top:4px}
+.find{display:flex;align-items:center;gap:10px;background:var(--tile);border-radius:18px;padding:0 16px;flex:1;min-width:0;height:54px}.find:focus-within{box-shadow:0 0 0 3px #2f6bff}
+.find input{flex:1;min-width:0;font:inherit;font-size:16px;background:none;border:0;outline:0;color:inherit}.find input::placeholder{color:var(--mute)}
+header{padding:22px 18px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.store{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;min-height:44px}
+.store svg{width:18px;height:18px}
+.dial{padding:8px calc(50% - 46px) 4px;scroll-snap-type:x mandatory}
+.dial button{flex:0 0 92px;height:78px;scroll-snap-align:center;text-align:center;font-size:30px;color:#a9acb4}
+.dial [aria-pressed=true]{font-size:60px;color:var(--ink)}
+.when{display:flex;align-items:baseline;gap:12px;padding:18px 18px 12px}
+.when .num{font-size:30px}.ends2{justify-content:space-between}.ends2 button{font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px;white-space:nowrap}
+.tall{height:92%}
+.vbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 18px 12px}.vw{display:flex;background:var(--tile);border-radius:12px;padding:3px}.vw button{height:38px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--mute)}.vw [aria-pressed=true]{background:#fff;color:var(--ink)}
+.grid.one{grid-template-columns:1fr}.one .tile{padding:34px 12px 16px}.one .name{font-size:18px}.one .shoe .num{font-size:22px}.one .cost .mute{font-size:14px}.one .shoe{margin-bottom:28px}.grid.one>.shoe .tile .tag{opacity:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:0 16px}
+.shoe{display:grid;grid-row:span 5;grid-template-rows:subgrid;min-width:0;margin-bottom:20px}.shoe>*{grid-column:1}.shoe>.tile{grid-row:1}.shoe>button{display:grid;grid-row:2/span 3;grid-template-rows:subgrid;align-items:start;align-content:start;min-width:0}.shoe .name{grid-row:1}.shoe .from{grid-row:2}.shoe .cost{grid-row:3}
+.tile{background:var(--tile);border-radius:18px;padding:30px 4px 12px;position:relative;margin-bottom:10px}
+.tag{z-index:1;pointer-events:none;position:absolute;left:12px;right:12px;top:9px;font-size:12px;color:#55585f;display:flex;justify-content:space-between}
+.wide{grid-column:1/-1}.wide .tile{padding:32px 12px 16px}.wide .name{font-size:17px}
+.shoe .name,.shoe .num{display:block}.shoe .num{font-size:17px}
+.gone .track{opacity:.3}.gone .num{text-decoration:line-through;color:var(--mute)}
+.from{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-top:4px}
+.from i{width:8px;height:8px;border-radius:3px;background:var(--sc)}
+.bar{display:flex;gap:8px;padding:14px 18px;align-items:center}
+.pill{border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-height:40px}
+.pill svg{width:16px;height:16px}.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+nav{display:flex;border-top:1px solid var(--line);padding:10px 8px 22px;background:#fff}
+nav button{flex:1;text-align:center;font-size:12px;color:var(--mute);display:grid;justify-items:center;gap:4px;position:relative}
+nav [aria-current]{color:var(--ink);font-weight:700}
+.bagbtn{position:relative;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;flex:none}.bagbtn svg{width:24px;height:24px}header .pill+.bagbtn{margin-left:-4px}header h2:first-child{margin-right:auto}
+.bagbtn em{position:absolute;top:2px;right:0;font-style:normal;text-align:center;font:700 11px/17px "Plus Jakarta Sans";min-width:17px;border-radius:9px;background:#b94f05;color:#fff}
+.line{display:flex;align-items:center;gap:12px;padding:12px 18px;width:100%;border-bottom:1px solid var(--line)}
+.line .th{width:74px;flex:none;background:var(--tile);border-radius:12px;padding:8px 2px}
+.line .g{flex:1;min-width:0}
+.go{display:block;width:100%;background:var(--ink);color:#fff;border-radius:18px;padding:16px;text-align:center;font-weight:700;font-size:16px}
+.go.sc{background:var(--sc)}.ghost{display:block;width:100%;padding:14px;text-align:center;font-weight:600}
+.shade{position:absolute;inset:0;background:rgb(16 17 19/.45);z-index:2}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:#fff;border-radius:28px 28px 0 0;z-index:3;display:flex;flex-direction:column;padding:22px 0 20px}
+.enter{animation:up .28s var(--ease)}@keyframes up{from{transform:translateY(60%)}}
+.sheet .head{display:flex;justify-content:space-between;align-items:center;padding:0 18px 10px}
+.sheet .body{padding-top:4px;overflow-y:auto;scrollbar-width:none}.sheet .foot{padding:14px 18px 0}
+.sheet h3{font-size:14px;padding:14px 18px 8px}.opts{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px}
+.full{height:100%;max-height:none;border-radius:0}
+.hero{background:var(--tile);border-radius:26px;padding:30px 8px;margin:6px 18px 18px}
+.pair{display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px}.pair .num{font-size:46px}
+.join{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;background:var(--sc);color:#fff;padding:36px 24px 18px}.join>*{flex:none}.join .gap{flex:1 0 18px}
+.join .mark{width:56px;height:56px;border-radius:18px;background:#fff;color:var(--sc);font-size:26px}
+.join h2{font-size:30px;line-height:1.1;margin:16px 0 8px;text-wrap:balance}
+.join .sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}.join .sizes.six{grid-template-columns:repeat(6,1fr)}.ask{display:flex;justify-content:space-between;align-items:center;margin-top:18px;min-height:40px}.ask h3{font-size:16px}.hint{font-size:12px;padding-top:8px}
+.join .sizes button{height:48px;border-radius:14px;background:rgb(255 255 255/.16);text-align:center;font-size:15px}
+.join .sizes [aria-pressed=true]{background:#fff;color:var(--ink)}
+.join .go{background:#fff;color:var(--ink)}.join p.small{text-align:center;margin-top:12px;font-size:13px}
+.empty{padding:34px 28px;text-align:center;color:var(--mute)}.empty .go{margin-top:16px}
+@media(max-width:800px){body{padding:20px 0}figcaption{padding:0 20px}}
+
+/* ---- Your 20 tips, same as the site (App.css) ---- */
+/* Balanced headlines; paragraphs never leave one word alone */
+h2,h3{text-wrap:balance}p{text-wrap:pretty}
+/* Tactile buttons press in while held */
+.phone button{transition:transform .16s var(--ease)}.phone button:active{transform:scale(.97)}
+/* Pulse to confirm: every tap pops; a ring goes out, stronger when something was saved */
+@keyframes pop{35%{transform:scale(var(--pop,1.05))}}
+@keyframes ring{from{box-shadow:0 0 0 0 rgb(185 79 5/.5)}to{box-shadow:0 0 0 10px rgb(185 79 5/0)}}
+.pulse{animation:pop .28s cubic-bezier(.3,1.4,.5,1)}.pulse.rung{animation:pop .28s cubic-bezier(.3,1.4,.5,1),ring .6s ease-out}.pulse.saved{--pop:1.08}
+nav button{border-radius:12px}
+/* Crossfade icons with blur */
+.swap{position:relative;display:inline-grid}.swap>*{grid-area:1/1}.swap .out{animation:swapout .22s ease both}.swap .in{animation:swapin .26s ease both}
+@keyframes swapout{to{opacity:0;transform:scale(.5);filter:blur(4px)}}@keyframes swapin{from{opacity:0;transform:scale(.5);filter:blur(4px)}}
+/* Reveal with masks: a photo wipes up the first time it loads */
+@keyframes wipe{from{clip-path:inset(100% 0 0 0 round 12px);transform:translateY(6px)}to{clip-path:inset(0);transform:none}}.wipe{animation:wipe .42s var(--ease)}
+/* Expand the same element: the card's photo grows into the page, the rest settles in */
+@keyframes settle{from{opacity:0;transform:translateY(8px)}}
+.grow .head,.grow .foot,.grow .body>:not(.hero){animation:settle .26s var(--ease)}.grow .hero{z-index:1;position:relative}
+/* Dim everything else to focus */
+.shade{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}.shade.in{animation:fade .22s ease-out}@keyframes fade{from{opacity:0}}
+.sheet:not(.full){box-shadow:0 -1px 2px rgb(16 17 19/.06),0 -10px 34px rgb(16 17 19/.14)}.seg [aria-pressed=true],.vw [aria-pressed=true]{box-shadow:0 1px 2px rgb(16 17 19/.1),0 3px 8px rgb(16 17 19/.07)}
+/* Fitts's law: small buttons keep their look and get a bigger tap area */
+.byh button,.ends2 button,.vw button,.pill,.done button,.tip button,.more,.arr{position:relative}.arr{position:absolute}
+.byh button::after,.ends2 button::after,.vw button::after,.pill::after,.done button::after,.tip button::after,.more::after{content:"";position:absolute;inset:-7px -3px}
+.sheet .head>button:not(.ring){min-width:44px;min-height:44px;display:grid;place-items:center}.back{width:44px;margin-left:-12px}
+/* Search: one thing at a time */
+.res .by{font-size:22px;letter-spacing:-.02em;padding:40px 18px 14px}.res .byh .by{padding:40px 18px 14px}.res .byh:first-child .by{padding-top:24px}.res .sub2{padding-bottom:10px}
+.deals{background:var(--ink);color:#fff;margin-top:34px;padding:2px 0 20px}.deals .byh{align-items:center;padding:18px 18px 10px}.res .deals .byh .by{padding:0;display:flex;align-items:center;gap:4px;line-height:32px}.deals .by svg{margin-left:-5px}.deals .byh button{line-height:32px}.deals .by svg{width:22px;height:22px;fill:#ff8a3c;stroke:none}
+.strip.minis:is(.deals *){grid-auto-columns:232px}.deals .tile{background:#fff;padding:32px 10px 12px}.deals .mini .num{font-size:22px}.deals s{font:500 14px "Plus Jakarta Sans",sans-serif;letter-spacing:0;color:#b9bcc4}.deals .cost b{color:#ff8a3c;font-size:15px;white-space:nowrap}.deals p{font-size:12px;color:#b9bcc4;padding:14px 18px 0}
+/* 44px taps on the Shoes and Clothing switch and in the bag */
+.seg button{min-height:44px}.line>[data-a^="drop:"]{min-width:44px;min-height:44px;display:grid;place-items:center}
+.set{min-height:56px;gap:8px}.set .name{font-size:15px;flex:none}.set .val{flex:1;text-align:right;color:var(--mute);font-size:15px;line-height:1.35;overflow-wrap:anywhere}.set svg{width:18px;height:18px;color:var(--mute)}
+.g1{flex:1;min-width:0}header h2.g1{font-size:24px}.bar.two .ring{flex:none}.bar .g1{text-align:center}
+.set[aria-expanded] svg{transition:transform .2s var(--ease)}.set[aria-expanded=true] svg{transform:rotate(180deg)}.set[aria-expanded=true]{border-bottom-color:transparent}
+.set .name.g{flex:1}.part .szhead{padding-bottom:12px}
+.part{padding-bottom:16px;border-bottom:1px solid var(--line)}.part h3:empty{display:none}.part .line:last-child{border:0}.other>.set{border-top:1px solid var(--line)}
+.opts .pill{min-height:44px}.line>.pill{flex:none;font-size:13px}
+.quick{gap:8px;padding:0 18px 12px}.quick .pill{flex:none}.pill .mute{font-weight:500}.pill.on .mute{color:#c9ccd3}.note{padding:0 18px 12px;font-weight:600}
+.sz.you{box-shadow:inset 0 0 0 2px var(--ink)}.body .byh .big3{padding-right:0}
+/* Sorting: one even row, or two by two with savings. Room above the footer */
+.sorts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:0}.sorts.four{grid-template-columns:1fr 1fr}.sorts button{padding:9px 4px;white-space:nowrap}
+[aria-label=filter] .body{flex:1;padding-bottom:24px}[aria-label=filter] .foot{border-top:1px solid var(--line)}
+.says{margin-top:8px;color:var(--mute);font-size:15px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+/* Share, bag, buy: level with the price on a big card, a slim row on a small one */
+.acts{grid-row:5;display:flex;align-items:center;gap:6px;margin-top:10px}.act{position:relative;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--ink)}.act svg{width:20px;height:20px}.act.in{background:var(--ink);color:#fff}.act::after,.buy::after{content:"";position:absolute;inset:-4px -3px}
+.buy{position:relative;height:38px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;text-align:center;flex:1;white-space:nowrap}.grid:not(.one) .shoe:not(.wide) .acts .buy{order:-1;background:var(--tile);color:var(--ink)}
+:is(.one .shoe,.shoe.wide) .acts{grid-row:4;justify-self:end;align-self:end;margin:0;z-index:1;height:44px}:is(.one .shoe,.shoe.wide) .buy{flex:none;padding:0 16px;height:42px;font-size:14px}:is(.one .shoe,.shoe.wide) .cost{justify-content:flex-start;align-items:center;min-height:44px;margin-top:2px}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:600;padding:12px 18px;border-radius:16px;z-index:9;white-space:nowrap;box-shadow:0 1px 2px rgb(16 17 19/.2),0 10px 26px rgb(16 17 19/.25);animation:fade .2s ease-out}
+/* Each pair is its own card: photo, name, price and buttons inside one edge.
+   Corners follow each other: 20 outside, 6 in, 14 for the photo */
+.shoe .num{font-size:19px}.shoe{background:#fff;border:1px solid rgb(16 17 19/.16);border-radius:20px;padding:6px 6px 8px;box-shadow:0 1px 2px rgb(16 17 19/.05),0 6px 16px rgb(16 17 19/.06)}.grid .shoe,.grid.one .shoe{margin-bottom:14px}
+.shoe .tile{border-radius:14px;margin-bottom:8px}.shoe>button{padding:0 6px}.shoe .acts{padding:0 0 0 6px}
+.grid:not(.one) .shoe:not(.wide) .acts{margin-top:8px;gap:2px;padding:0}.grid:not(.one) .shoe:not(.wide) .act{width:36px}.grid:not(.one) .shoe:not(.wide) .buy{margin-right:2px}
+:is(.one .shoe,.shoe.wide) .acts{padding:0 4px 0 0}
+.deals .mini{background:#fff;color:var(--ink);border-radius:20px;padding:6px 6px 12px}.deals .mini .tile{background:var(--tile);border-radius:14px}.deals .mini>button{padding:0 8px}.deals .mini s{color:var(--mute)}.deals .mini .cost b{color:#b94f05}
+.cnd{font-weight:600;color:var(--ink)}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px;padding:20px 18px 10px}.way{display:grid;justify-items:center;gap:8px;font-weight:600;font-size:13px;text-align:center;color:inherit;text-decoration:none;border-radius:16px}.way i{width:56px;height:56px;border-radius:18px;background:var(--tile);display:grid;place-items:center;transition:background .2s var(--ease),color .2s var(--ease)}.way .done1{background:var(--ink);color:#fff}.way:active i{transform:scale(.96)}.way:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+/* ---- Tablet: same app, laid out for the room (the real app uses screen
+   width for this). Tabs down the side, more per row, pop-ups in the middle */
+.device{display:flex;width:max-content;max-width:100%;margin:0 auto 26px;background:#fff;border-radius:16px;padding:4px;box-shadow:0 1px 2px rgb(16 17 19/.1),0 6px 16px rgb(16 17 19/.08)}.device button{padding:0 18px;min-height:44px;border-radius:12px;font-weight:600;color:#55585f}.device [aria-pressed=true]{background:#101113;color:#fff}
+.tab figure{width:820px;max-width:none}.tab.side figure{width:1180px}.tab .phone{height:1100px;flex-direction:row-reverse;border-radius:34px;--cols:3}.tab.side .phone{height:820px;--cols:4}
+.tab .scroll,.tab .welcome,.tab .join{flex:1;min-width:0}
+.tab nav{flex-direction:column;width:92px;flex:none;border-top:0;border-right:1px solid var(--line);padding:26px 10px;gap:10px;justify-content:flex-start}.tab nav button{flex:none;padding:10px 0;border-radius:16px}.tab nav [aria-current]{background:var(--tile)}
+.tab .grid{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.tab .grid.one{grid-template-columns:repeat(calc(var(--cols) - 1),minmax(0,1fr))}.tab .wide{grid-column:span 2}.tab .shoe .tile{display:flex;flex-direction:column;justify-content:flex-end}
+.tab .cgrid,.tab .szg{grid-template-columns:repeat(4,1fr)}.tab .cats{grid-template-columns:repeat(2,minmax(0,300px))}
+.tab .deals .minis{grid-auto-columns:250px}.tab .tip{max-width:460px;margin-inline:auto}.tab .scroll>header{padding-top:28px}.tab .scroll>.seg{max-width:420px}
+.tab .scroll{scrollbar-gutter:auto}.tab .welcome>*,.tab .join>*{width:100%;max-width:480px;margin-inline:auto}.tab .join .mark{margin-inline:0;width:56px;align-self:center}.tab .join h2,.tab .join>p:not(.hint){text-align:center}.tab .welcome{padding-top:84px;padding-bottom:60px}.tab .join{padding-top:64px;padding-bottom:40px}.tab .welcome h2{font-size:46px}
+.tab .sheet,.tab .sheet.full{inset:0;margin:auto;width:560px;height:fit-content;max-height:88%;border-radius:28px}.tab .sheet[aria-label=filter],.tab .sheet[aria-label=alert].full{height:88%}.tab .sheet.enter{animation:settle .28s var(--ease)}
+.tab .sheet[aria-label=drops]{width:min(94%,760px);height:88%}.tab.side .sheet[aria-label=drops]{width:min(94%,980px)}.tab .sheet[aria-label=brands]{width:680px}.tab .sheet .cgrid{grid-template-columns:repeat(3,1fr)}
+.tab .sheet[aria-label=shoe]{width:min(94%,760px);display:grid;grid-template-columns:1.1fr 1fr;grid-auto-rows:auto;align-content:start;overflow-y:auto;scrollbar-width:none}.tab.side .sheet[aria-label=shoe]{width:900px}
+.tab .sheet[aria-label=shoe] .head{grid-column:1/-1}.tab .sheet[aria-label=shoe] .body{display:contents}.tab .sheet[aria-label=shoe] .body>*,.tab .sheet[aria-label=shoe] .foot{grid-column:2;min-width:0}.tab .sheet[aria-label=shoe] .hero{grid-column:1;grid-row:2/span 7;align-self:start;margin-bottom:4px}.tab .sheet[aria-label=shoe] .pair{padding-top:10px}.tab .hero .track img{aspect-ratio:1.15}
+.tab .shoe.wide .acts{grid-row:5;justify-self:stretch;justify-content:flex-end;margin-top:8px;height:38px}.tab .shoe.wide .cost{min-height:0}
+.tab .join{justify-content:safe center}.tab .join .gap{flex:0 0 28px}
+.tab .sheet .grid{--cols:3}
+.tab .toast{bottom:40px}
+/* Long lists: Filter, the count and the view button stay in reach */
+.scroll .bar.two,.sheet[aria-label=drops] .vbar{position:sticky;top:0;z-index:4;background:#fff;transition:box-shadow .2s var(--ease)}.scroll .bar.two{padding-top:10px;padding-bottom:10px}.sheet[aria-label=drops] .vbar{top:-4px;padding-top:10px;padding-bottom:10px}
+.scroll{isolation:isolate}.track img[data-src]{visibility:hidden}
+.scroll .bar.two.stuck,.sheet .vbar.stuck{box-shadow:0 1px 0 var(--line),0 8px 16px -8px rgb(16 17 19/.14)}
+.totop{position:absolute;right:16px;bottom:92px;width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;z-index:2;box-shadow:0 1px 2px rgb(16 17 19/.12),0 8px 20px rgb(16 17 19/.18);opacity:0;visibility:hidden;translate:0 10px;transition:opacity .2s,translate .2s var(--ease),visibility .2s}.totop.on{opacity:1;visibility:visible;translate:0 0}.sheet .totop{bottom:20px;z-index:5}.tab .phone>.totop{bottom:24px;right:24px}
+/* The size dial stays at the top of Home, smaller once they scroll. Its box
+   never changes height, so the page under it doesn't jump */
+.dialbar{position:sticky;top:-20px;z-index:4;background:linear-gradient(#fff 76px,transparent 76px)}.dialbar.stuck{background:linear-gradient(#fff 76px,rgb(16 17 19/.13) 76px,rgb(16 17 19/.13) 77px,rgb(16 17 19/.07) 77px,transparent)}
+.dial button{transition:font-size .22s var(--ease),color .22s var(--ease)}.dialbar.stuck .dial button{font-size:22px}.dialbar.stuck .dial [aria-pressed=true]{font-size:38px}.dialbar.still .dial button{transition:none}
+.scroll.room .dialbar{margin-bottom:48px}
+/* Logging in */
+.sign{padding:0 18px 6px!important;display:grid;gap:10px}.with{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:18px;border:1px solid rgb(16 17 19/.2);font-weight:700;font-size:16px}.with.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.sign label{display:grid;gap:6px;font-weight:600}.sign input{height:52px;border:0;border-radius:16px;background:var(--tile);padding:0 16px;font:inherit;font-size:16px;font-weight:500;color:inherit;outline:0;min-width:0}.sign input:focus{box-shadow:0 0 0 3px #2f6bff}
+.flip{text-align:center;padding-top:4px}.flip button{font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px}.oops{color:#b3261e;font-weight:600}.note2{font-weight:600}.proto{font-size:12px;text-align:center}.go.red{background:#b3261e}.sign .more{justify-self:start}
+/* Bubbles under the pinned dial, and the menu that slides out */
+.bubs{position:absolute;left:12px;right:12px;top:86px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;opacity:0;visibility:hidden;translate:0 -8px;transition:opacity .2s,translate .22s var(--ease),visibility .2s}.dialbar.stuck .bubs{opacity:1;visibility:visible;translate:0 0}.dialbar.still .bubs{transition:none}
+.bub{pointer-events:auto;display:flex;background:#fff;border:1px solid var(--line);border-radius:24px;padding:3px;box-shadow:0 1px 2px rgb(16 17 19/.12),0 8px 20px rgb(16 17 19/.18)}.bub button{position:relative;height:38px;padding:0 15px;border-radius:19px;font-weight:600;font-size:13px;color:var(--mute)}.bub button::after{content:"";position:absolute;inset:-4px 0}.bub [aria-pressed=true]{background:var(--ink);color:#fff}
+.one1{position:relative;width:46px;height:46px;padding:0;place-items:center;justify-content:center;align-items:center}.one1 em{position:absolute;top:-3px;right:-3px;font-style:normal;text-align:center;font:700 11px/18px "Plus Jakarta Sans";min-width:18px;border-radius:9px;background:#b94f05;color:#fff}
+.sheet.side,.tab .sheet.side{inset:0 0 0 auto;margin:0;width:min(330px,88%);height:100%;max-height:none;border-radius:28px 0 0 28px}.sheet.side.enter,.tab .sheet.side.enter{animation:slidein .3s var(--ease)}@keyframes slidein{from{transform:translateX(100%)}}.sheet.side .body{flex:1}.pays{padding:14px 18px 4px}.pays p{text-align:center;padding-top:8px;font-size:12px}.plus{background:var(--tile);color:var(--ink)}.plus svg{width:18px;height:18px}
+/* Photos far off screen aren't drawn, so a long list can't run a phone out of memory */
+.grid .track{aspect-ratio:1.5;content-visibility:auto;mix-blend-mode:multiply}.grid .gal.cl .track{aspect-ratio:1.2}.grid .wide .gal.cl .track{aspect-ratio:1.5}
+/* Optical centering: arrows sit toward their point */
+.arr.l svg{transform:translateX(-1px)}.arr.r svg{transform:translateX(1px)}
+/* Masked scroll edges: only on the side with more to see */
+.hs[data-fade=right]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.hs[data-fade=left]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+.hs[data-fade=both]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.ghost.ico{display:flex;align-items:center;justify-content:center;gap:8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="device" role="group" aria-label="Device">
+  <button data-device="">Phone</button><button data-device="tab">Tablet</button><button data-device="tab side">Tablet sideways</button>
+</div>
+<main class="row">
+  <figure><figcaption><b>Downloaded from the App Store</b><span>No link and no store yet</span></figcaption><div class="phone" data-start="welcome"></div></figure>
+<figure><figcaption><b>Log in or sign up</b><span>Apple, Google or email</span></figcaption><div class="phone" data-start="sign"></div></figure>
+  <figure><figcaption><b>Find your store</b><span>Tap a category, search, or scan a code</span></figcaption><div class="phone" data-start="search"></div></figure>
+  <figure><figcaption><b>Opened from a link or QR</b><span>Shoe and clothing size, or skip both</span></figcaption><div class="phone" data-start="join"></div></figure>
+  <figure><figcaption><b>Home</b><span>First visit, with the one-time tip</span></figcaption><div class="phone" data-start="home"></div></figure>
+  <figure><figcaption><b>More than one store</b><span>Tap the store name to switch</span></figcaption><div class="phone" data-start="stores"></div></figure>
+  <figure><figcaption><b>All your stores</b><span>Every drop in your size, in one place</span></figcaption><div class="phone" data-start="all"></div></figure>
+  <figure><figcaption><b>Alerts</b><span>What landed and what they're waiting on, on one page</span></figcaption><div class="phone" data-start="alerts"></div></figure>
+  <figure><figcaption><b>Alert settings</b><span>Folded up, with what each one is set to</span></figcaption><div class="phone" data-start="alertset"></div></figure>
+  <figure><figcaption><b>Filters</b><span>One panel, with a count on every choice</span></figcaption><div class="phone" data-start="filter"></div></figure>
+  <figure><figcaption><b>Shop</b><span>Look around: deals, brands, or everything</span></figcaption><div class="phone" data-start="find"></div></figure>
+  <figure><figcaption><b>Search</b><span>Something in mind, in stock or not</span></figcaption><div class="phone" data-start="seek"></div></figure>
+  <figure><figcaption><b>Cart with two stores</b><span>Each store checks out on its own</span></figcaption><div class="phone" data-start="bag"></div></figure>
+</main>
+<script src="catalog.js"></script>
+<script>
+// Shoes, prices and photos are real. The second and third stores, who has
+// what, and all the times are samples.
+const CDN = "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/";
+const STORES = [["The Laboratory DTX", "#b94f05"], ["Northside Sneakers", "#1f3fd6"], ["Corner Kicks", "#0b6b54"]].map(([name, color], id) => ({ id, name, color, cats: [["Sneakers", "Clothing"], ["Sneakers"], ["Clothing", "Sneakers"]][id], letter: name.replace("The ", "")[0] }));
+const DAY = 1440;
+// The categories on "Find your store", each with a real photo
+const CATS = [["Sneakers", "33b908d6-ec3c-4e05-8f4c-04d708a4d006.png"], ["Clothing", "607ceb20-f7e6-4872-96d4-dbd7b6c67f9f.webp"]];
+// A hot deal: at least 10% under what it goes for on StockX
+const HOT = 0.9;
+const S = [ // name, brand, size, price, new?, minutes ago, store, photo, gone?, StockX price?
+  ["Jordan 4 Retro Military Blue (2024)", "Jordan", 9.5, 125, 0, 2, 0, "33b908d6-ec3c-4e05-8f4c-04d708a4d006"],
+  ["Nike Air Foamposite One Eggplant (2024)", "Nike", 9.5, 260, 1, 2, 0, "9d2c2736-dd2a-4747-b52d-7db7a32e84b7"],
+  ["Jordan 1 Retro Low OG Zion Williamson Voodoo Alternate", "Jordan", 9.5, 135, 1, 2, 0, "0654a0f0-6981-43cb-936e-a510e4fcc639"],
+  ["Nike KD 4 Galaxy (2024)", "Nike", 9.5, 215, 1, 190, 0, "cd9093d5-0cdb-430c-8854-63ca71537a39", 1],
+  ["Nike Dunk High Retro Premium Armory Navy", "Nike", 9.5, 70, 1, 310, 0, "0061ab1c-cb7b-4c0d-ad20-d99e430e9b11"],
+  ["Nike Air Max 95 OG Levi's Light Orewood Brown", "Nike", 9.5, 90, 0, 2 * DAY, 0, "129499af-11b3-473e-a597-bf8c2a22a00d"],
+  ["Jordan 3 Retro Seoul 2.0", "Jordan", 9.5, 130, 1, 14, 1, "bf2d4452-fb60-4fd9-bc80-9be465186478"],
+  ["ASICS Gel-Kayano 14 Kith Cream Antler", "ASICS", 9.5, 150, 0, 420, 1, "71d47fe5-190d-4f01-9f2b-8d06979a6017"],
+  ["New Balance 990v4 MiUSA JJJJound Mushroom", "New Balance", 9.5, 325, 1, 3 * DAY, 1, "9fab4ae3-a1e4-4668-9d4e-8f04434564af"],
+  ["Jordan 1 Retro High OG University Blue (2021)", "Jordan", 9, 230, 1, 5, 0, "f4a009af-e017-4b56-954b-82f0379f0742"],
+  ["Jordan 3 Retro Levis Indigo", "Jordan", 9, 165, 1, 240, 0, "e5e60964-075d-464e-a39f-b85c04e3b7b6"],
+  ["adidas Adistar XLG 2.0 Black Green", "adidas", 9, 60, 0, DAY * 2, 0, "d8a9f3e2-e434-4288-aab1-8d2c1e07acae"],
+  ["Jordan 5 Retro Black University Blue (2026)", "Jordan", 8.5, 165, 0, 9, 0, "de01b28c-7740-4a26-848c-c4579629dcab"],
+  ["New Balance 993 MiUSA Aim Leon Dore Pine Grove", "New Balance", 13, 500, 1, 8, 0, "801f9e60-d91c-465f-8043-7e62ba092f84"],
+  ["New Balance 1906R Salehe Bembury Heat Be Hot Lava", "New Balance", 13, 440, 1, 8, 0, "8dfa43f0-e163-477e-8df7-19ee657820d2"],
+  ["Nike Shox R419 Corteiz Metallic Silver", "Nike", 13, 300, 1, DAY, 1, "f4bfbc6f-29e9-4259-98ac-a1f06c5bb467"],
+  ["Fear of God Essentials Fleece Hoodie Desert Sand", "Fear of God Essentials", "M", 130, 1, 4, 0, "0ca7093a-f28f-4e97-99fb-5a1382fe174d.webp"],
+  ["Supreme Scratch Tee White", "Supreme", "M", 110, 1, 35, 0, "607ceb20-f7e6-4872-96d4-dbd7b6c67f9f.webp"],
+  ["Laboratory 10 Year Anniversary Tee", "The Laboratory DTX", "M", 40, 1, 300, 0, "8afc6468-ccf4-4124-8eca-7258d698fe80.jpg"],
+  ["Supreme GORE-TEX Tech Shell Jacket Pink", "Supreme", "M", 375, 1, DAY, 0, "51e6a290-4931-4019-a071-3d3bf3ae3436.webp"],
+  ["Supreme Tiffany & Co. Box Logo Tee White", "Supreme", "L", 300, 1, 12, 0, "10189917-9325-4f98-9881-c8dba2563343.webp"],
+  ["Fear of God Essentials Tee 'Light Oatmeal'", "Fear of God Essentials", "L", 75, 1, 400, 0, "e9a5710a-d216-4df5-b08c-b6386706bf7a.png"],
+  ["Laboratory 10 Year Anniversary Tee", "The Laboratory DTX", "L", 40, 1, 300, 0, "8afc6468-ccf4-4124-8eca-7258d698fe80.jpg"],
+  ["Supreme Blank Tee Light Blue", "Supreme", "XL", 30, 1, 6, 0, "ecff0a39-0d2b-492c-8977-d52513d26711.png"],
+  ["Fear of God Essentials Fleece Hoodie Desert Sand", "Fear of God Essentials", "XL", 130, 1, 4, 0, "0ca7093a-f28f-4e97-99fb-5a1382fe174d.webp"],
+  ["Fear of God Essentials Tee 'Stretch Limo'", "Fear of God Essentials", "S", 75, 1, 20, 0, "f2c328ef-110d-4dc4-aa0b-ebe6614f2612.png"],
+  ["Laboratory 10 Year Anniversary Tee", "The Laboratory DTX", "XXL", 40, 1, 300, 0, "8afc6468-ccf4-4124-8eca-7258d698fe80.jpg"],
+  ["Supreme Small Box Tee Plum", "Supreme", "M", 90, 1, 3, 2, "fc1f7238-259a-4b8c-8c25-70519970978c.webp"],
+  ["Jordan 11 Retro Legend Blue (2014) (PS)", "Jordan", "3Y", 90, 1, 7, 0, "76f68043-e654-49fe-b1bf-4800124e5004"],
+  ["Jordan 6 Retro Carmine (2014) (PS)", "Jordan", "3Y", 95, 1, 26, 0, "3d074415-9fe2-4eba-af7f-0ece52518f88"],
+  ["Jordan 12 Retro International Flight (PS)", "Jordan", "3Y", 75, 0, 380, 0, "3aefacf8-4ea1-4085-b69b-ed01c4cfbcbf"],
+  ["Jordan 11 Low Bred (PS)", "Jordan", "3Y", 90, 1, 2 * DAY, 0, "6045ee49-a89b-4948-a65f-88ec8849e687"],
+  ["Nike Dunk High SE All-Star (2021) (PS)", "Nike", "13C", 50, 1, 180, 0, "7538d2cc-fdde-43ea-bbeb-ad38499d73c8"],
+  ["Jordan 3 Retro Green Glow (TD)", "Jordan", "7C", 65, 1, 18, 0, "be4187a3-7428-4ff8-9105-f6b12776f867"],
+  ["adidas NMD R1 Refined Core Black Cloud White (PS)", "adidas", "1Y", 50, 1, 500, 0, "474492f2-e4f8-42a0-81ed-1a7fa373a56c"],
+  ["Nike Air Foamposite One Chromeposite", "Nike", 9.5, 500, 1, 1, 0, "42d46011-9077-4a9e-b59c-b29202801f0e", 0, 599],
+  ["Nike Air Max Plus Triple Black (2021)", "Nike", 9.5, 185, 1, DAY, 0, "f555a04c-f1fa-4d6f-97e3-cf00bdba804e", 0, 229],
+  ["adidas Superstar Kith x Lionel Messi Off White (w/ Card)", "adidas", 9, 250, 1, 130, 0, "c63d1475-642e-49e2-b6ae-17ed12724c52", 0, 306],
+  ["Jordan 1 Mid Gym Red Panda (Women's)", "Jordan", 8.5, 100, 1, 220, 0, "a6f71169-63be-444f-bd6f-7d3828841c63", 0, 127],
+  ["adidas Yeezy Slide Slate Marine", "Yeezy", 9, 100, 1, 2 * DAY, 0, "931bffbd-f255-47c7-bbd2-7b5eac83aab4", 0, 119],
+].map(([name, brand, size, price, isNew, ago, store, f, gone, market], id) => ({ id, market, off: market && price <= market * HOT ? market - price : 0, name, brand, size, price, cond: isNew ? "New" : "Pre-owned", ago, store, gone: !!gone, cloth: typeof size === "string" && !/\d[CY]$/.test(size), kid: /\d[CY]$/.test(size), photo: f, img: `${CDN}${f.includes(".") ? f : `${f}.png`}?width=600` }));
+// Each one's own page on the Lab's live site
+const SITE = "https://laboratory.syncstock.io", PAGES = {"33b908d6-ec3c-4e05-8f4c-04d708a4d006": "/p/15446514139410-jordan-4-retro-military-blue-2024", "9d2c2736-dd2a-4747-b52d-7db7a32e84b7": "/p/15446514827538-nike-air-foamposite-one-eggplant-2024", "0654a0f0-6981-43cb-936e-a510e4fcc639": "/p/15446514270482-jordan-1-retro-low-og-zion-williamson-voodoo-alternate", "cd9093d5-0cdb-430c-8854-63ca71537a39": "/p/15446514303250-nike-kd-4-galaxy-2024", "0061ab1c-cb7b-4c0d-ad20-d99e430e9b11": "/p/15446514991378-nike-dunk-high-retro-premium-armory-navy", "129499af-11b3-473e-a597-bf8c2a22a00d": "/p/15446514172178-nike-air-max-95-og-levi-s-light-orewood-brown", "bf2d4452-fb60-4fd9-bc80-9be465186478": "/p/15446514073874-jordan-3-retro-seoul-2-0", "71d47fe5-190d-4f01-9f2b-8d06979a6017": "/p/15445961900306-asics-gel-kayano-14-kith-cream-antler", "9fab4ae3-a1e4-4668-9d4e-8f04434564af": "/p/15446515187986-new-balance-990v4-miusa-jjjjound-mushroom", "f4a009af-e017-4b56-954b-82f0379f0742": "/p/15446514434322-jordan-1-retro-high-og-university-blue-2021", "e5e60964-075d-464e-a39f-b85c04e3b7b6": "/p/15446514237714-jordan-3-retro-levis-indigo", "d8a9f3e2-e434-4288-aab1-8d2c1e07acae": "/p/15445964259602-adidas-adistar-xlg-2-0-black-green", "de01b28c-7740-4a26-848c-c4579629dcab": "/p/15446514336018-jordan-5-retro-black-university-blue-2026", "801f9e60-d91c-465f-8043-7e62ba092f84": "/p/15446515351826-new-balance-993-miusa-aim-leon-dore-pine-grove", "8dfa43f0-e163-477e-8df7-19ee657820d2": "/p/15446515155218-new-balance-1906r-salehe-bembury-heat-be-hot-lava", "f4bfbc6f-29e9-4259-98ac-a1f06c5bb467": "/p/15446514729234-nike-shox-r419-corteiz-metallic-silver", "0ca7093a-f28f-4e97-99fb-5a1382fe174d": "/p/15412278558994-fear-of-god-essentials-fleece-hoodie-desert-sand", "607ceb20-f7e6-4872-96d4-dbd7b6c67f9f": "/p/15445190967570-supreme-scratch-tee-white", "8afc6468-ccf4-4124-8eca-7258d698fe80": "/p/15428421648658-laboratory-10-year-anniversary-tee", "51e6a290-4931-4019-a071-3d3bf3ae3436": "/p/15404428689682-supreme-gore-tex-tech-shell-jacket-pink", "10189917-9325-4f98-9881-c8dba2563343": "/p/15404427903250-supreme-tiffany-co-box-logo-tee-white", "e9a5710a-d216-4df5-b08c-b6386706bf7a": "/p/15404918112530-fear-of-god-essentials-tee-light-oatmeal", "ecff0a39-0d2b-492c-8977-d52513d26711": "/p/15437129515282-supreme-blank-tee-light-blue", "f2c328ef-110d-4dc4-aa0b-ebe6614f2612": "/p/15404917948690-fear-of-god-essentials-tee-stretch-limo", "fc1f7238-259a-4b8c-8c25-70519970978c": "/p/15404429443346-supreme-small-box-tee-plum", "76f68043-e654-49fe-b1bf-4800124e5004": "/p/15414710829330-jordan-11-retro-legend-blue-2014-ps", "3d074415-9fe2-4eba-af7f-0ece52518f88": "/p/15414710272274-jordan-6-retro-carmine-2014-ps", "3aefacf8-4ea1-4085-b69b-ed01c4cfbcbf": "/p/15414710894866-jordan-12-retro-international-flight-ps", "6045ee49-a89b-4948-a65f-88ec8849e687": "/p/15414710599954-jordan-11-low-bred-ps", "7538d2cc-fdde-43ea-bbeb-ad38499d73c8": "/p/15443657752850-nike-dunk-high-se-all-star-2021-ps", "be4187a3-7428-4ff8-9105-f6b12776f867": "/p/15404493537554-jordan-3-retro-green-glow-td", "474492f2-e4f8-42a0-81ed-1a7fa373a56c": "/p/15418950746386-adidas-nmd-r1-refined-core-black-cloud-white-ps", "42d46011-9077-4a9e-b59c-b29202801f0e": "/p/15429177082130-nike-air-foamposite-one-chromeposite", "f555a04c-f1fa-4d6f-97e3-cf00bdba804e": "/p/15414706471186-nike-air-max-plus-triple-black-2021", "c63d1475-642e-49e2-b6ae-17ed12724c52": "/p/15405844398354-adidas-superstar-kith-x-lionel-messi-off-white-w-card", "a6f71169-63be-444f-bd6f-7d3828841c63": "/p/15441296818450-jordan-1-mid-gym-red-panda-women-s", "931bffbd-f255-47c7-bbd2-7b5eac83aab4": "/p/15441907482898-adidas-yeezy-slide-slate-marine"};
+// The store's own words, from its Shopify listings
+const SAYS = {"33b908d6-ec3c-4e05-8f4c-04d708a4d006": "Condition - Pre-Owned w/ Original Box", "9d2c2736-dd2a-4747-b52d-7db7a32e84b7": "Condition - Brand New w/ Original Box", "0654a0f0-6981-43cb-936e-a510e4fcc639": "Condition - Brand New w/ Original Box", "cd9093d5-0cdb-430c-8854-63ca71537a39": "Condition - Brand New w/ Original Box", "0061ab1c-cb7b-4c0d-ad20-d99e430e9b11": "Condition - Brand New w/ No Original Box Top", "129499af-11b3-473e-a597-bf8c2a22a00d": "Condition - Pre-Owned w/ Original Box", "bf2d4452-fb60-4fd9-bc80-9be465186478": "Condition - Brand New w/ Original Box", "71d47fe5-190d-4f01-9f2b-8d06979a6017": "Condition - Pre-Owned w/ Original Box", "9fab4ae3-a1e4-4668-9d4e-8f04434564af": "Condition - Brand New w/ Original Box", "f4a009af-e017-4b56-954b-82f0379f0742": "Condition - Brand New w/ Original Box", "e5e60964-075d-464e-a39f-b85c04e3b7b6": "Condition - Brand New w/ Original Box", "d8a9f3e2-e434-4288-aab1-8d2c1e07acae": "Condition - Pre-Owned w/ Replacement Box", "de01b28c-7740-4a26-848c-c4579629dcab": "Condition - Pre-Owned w/ Original Box", "801f9e60-d91c-465f-8043-7e62ba092f84": "Condition - Brand New w/ Original Box", "8dfa43f0-e163-477e-8df7-19ee657820d2": "Condition - Brand New w/ Original Box", "f4bfbc6f-29e9-4259-98ac-a1f06c5bb467": "Condition - Brand New w/ Original Box", "0ca7093a-f28f-4e97-99fb-5a1382fe174d": "Size: M |\nBrand New - Original Box (Good)", "607ceb20-f7e6-4872-96d4-dbd7b6c67f9f": "Size: M |\nBrand New - Original Box (Good)", "8afc6468-ccf4-4124-8eca-7258d698fe80": "Size: S |\nBrand New - Original Box (Good)", "51e6a290-4931-4019-a071-3d3bf3ae3436": "Size: M |\nBrand New - Original Box (Good)", "10189917-9325-4f98-9881-c8dba2563343": "Size: M |\nBrand New - Original Box (Good)", "e9a5710a-d216-4df5-b08c-b6386706bf7a": "Size: S |\nBrand New - Original Box (Good)", "ecff0a39-0d2b-492c-8977-d52513d26711": "Brand New", "f2c328ef-110d-4dc4-aa0b-ebe6614f2612": "Size: S |\nBrand New - Original Box (Good)", "fc1f7238-259a-4b8c-8c25-70519970978c": "Size: M |\nBrand New - Original Box (Good)", "76f68043-e654-49fe-b1bf-4800124e5004": "Condition - Brand New w/ Original Box", "3d074415-9fe2-4eba-af7f-0ece52518f88": "Size: 3Y |\nBrand New - Original Box (Good)", "3aefacf8-4ea1-4085-b69b-ed01c4cfbcbf": "Condition - Very Near Deadstock w/ Original Box", "6045ee49-a89b-4948-a65f-88ec8849e687": "Condition - Brand New w/ Original Box", "7538d2cc-fdde-43ea-bbeb-ad38499d73c8": "Condition - Brand New w/ Original Box", "be4187a3-7428-4ff8-9105-f6b12776f867": "Size: 7C |\nBrand New - Original Box (Good)", "474492f2-e4f8-42a0-81ed-1a7fa373a56c": "Size: 1Y |\nBrand New - Original Box (Good)", "42d46011-9077-4a9e-b59c-b29202801f0e": "Size: 9.5M/11W |\nBrand New - Original Box (Good)", "f555a04c-f1fa-4d6f-97e3-cf00bdba804e": "Size: 9.5M/11W |\nBrand New - Original Box (Good)", "c63d1475-642e-49e2-b6ae-17ed12724c52": "Condition - Brand New w/ Original Box", "a6f71169-63be-444f-bd6f-7d3828841c63": "Size: 8.5M/10M |\nBrand New - Original Box (Good)", "931bffbd-f255-47c7-bbd2-7b5eac83aab4": "Size: 9M/10.5W |\nBrand New - Original Box (Good)"};
+// A "Size: 9.5M/11W |" line repeats the size shown above it, so it goes
+for (const s of S) s.says = (SAYS[s.photo.split(".")[0]] || "").replace(/^\s*size\s*:[^\n|]*\|?\s*/i, "").trim();
+// Every photo on the real listings, in the store's order
+const PHOTOS = {"42d46011-9077-4a9e-b59c-b29202801f0e":["42d46011-9077-4a9e-b59c-b29202801f0e.png", "1df6756f-9bea-48ff-b7a3-9abfbfdf0d2f.png", "50ecae36-f9d2-46d3-a3ff-420ae032a628.png", "e233ff19-4456-4632-921f-0074234b5578.png"],"f555a04c-f1fa-4d6f-97e3-cf00bdba804e":["f555a04c-f1fa-4d6f-97e3-cf00bdba804e.png", "b6432e7f-b915-4813-ba34-1218d8a4464f.png", "c318bc6e-ee48-4e9b-b1d8-1c0e05379f9b.png"],"c63d1475-642e-49e2-b6ae-17ed12724c52":["c63d1475-642e-49e2-b6ae-17ed12724c52.png", "041e8028-7194-401b-ab84-aff7841a3dc7.png", "f613b84e-6170-4a75-a3d0-376e8b633116.png", "3df95a2c-9153-419f-815d-eeba4818f76f.png"],"a6f71169-63be-444f-bd6f-7d3828841c63":["a6f71169-63be-444f-bd6f-7d3828841c63.png", "8e5601f1-e16c-427d-8c7b-231dce466fd4.png", "17510e4c-0e07-4894-b3c9-872c23ee3988.png"],"931bffbd-f255-47c7-bbd2-7b5eac83aab4":["931bffbd-f255-47c7-bbd2-7b5eac83aab4.png", "0b440c2f-0262-4244-af1c-6140f7efd0fc.png", "c7646be7-8283-47c0-8d8e-ed6439d88696.png"],"76f68043-e654-49fe-b1bf-4800124e5004":["76f68043-e654-49fe-b1bf-4800124e5004.png","29736526-9c8d-498a-845e-179cefa58b5d.png","f15caad4-505d-456a-a145-c69d0fb557c8.png"],"3d074415-9fe2-4eba-af7f-0ece52518f88":["3d074415-9fe2-4eba-af7f-0ece52518f88.png","d18774c6-3487-41ae-816b-916897a0e3cf.png","c20c5889-2e98-484c-9f67-41a75ee2772a.png","3677f0a6-4833-4cde-80d2-e9d1f1e45ca8.png"],"3aefacf8-4ea1-4085-b69b-ed01c4cfbcbf":["3aefacf8-4ea1-4085-b69b-ed01c4cfbcbf.png","c34e4d2c-d45f-4abe-b695-ed8a2d26e34d.png","a287f602-efe4-4049-a089-ca28f2f32446.png","7cb1ca14-4837-4e43-894e-6859cda32b03.png"],"6045ee49-a89b-4948-a65f-88ec8849e687":["6045ee49-a89b-4948-a65f-88ec8849e687.png","2a90f551-738c-49c3-8087-ccd9ae60daa0.png","93ef0ece-6135-4526-a0db-391cc41cfdf1.png"],"7538d2cc-fdde-43ea-bbeb-ad38499d73c8":["7538d2cc-fdde-43ea-bbeb-ad38499d73c8.png","757a6c6a-34c9-4edd-b235-d59535bc1b2a.png"],"be4187a3-7428-4ff8-9105-f6b12776f867":["be4187a3-7428-4ff8-9105-f6b12776f867.png","77a9de18-ebbc-4ff6-8242-7f03fa1ba3cd.png","f09c8015-5f50-478d-8e2f-e7a23d620f7a.png"],"474492f2-e4f8-42a0-81ed-1a7fa373a56c":["474492f2-e4f8-42a0-81ed-1a7fa373a56c.png","9e746f03-9ba1-414e-80fb-99d26b2902ce.png","380ca040-313e-4c43-86e3-b075b44e2ff6.png"],"0ca7093a-f28f-4e97-99fb-5a1382fe174d.webp":["0ca7093a-f28f-4e97-99fb-5a1382fe174d.webp"],"e9a5710a-d216-4df5-b08c-b6386706bf7a.png":["e9a5710a-d216-4df5-b08c-b6386706bf7a.png","b62c1520-6289-4520-af37-e55f72cb6e52.png"],"8afc6468-ccf4-4124-8eca-7258d698fe80.jpg":["8afc6468-ccf4-4124-8eca-7258d698fe80.jpg","f6bde34a-cf37-44b8-a314-e58b737a8ae2.jpg"],"ecff0a39-0d2b-492c-8977-d52513d26711.png":["ecff0a39-0d2b-492c-8977-d52513d26711.png","fcae6d5a-0171-4c73-b4fa-17a9515d766a.png"],"f2c328ef-110d-4dc4-aa0b-ebe6614f2612.png":["f2c328ef-110d-4dc4-aa0b-ebe6614f2612.png","d1fff77b-9d8a-4999-a63f-df5053efbcda.png"],"607ceb20-f7e6-4872-96d4-dbd7b6c67f9f.webp":["607ceb20-f7e6-4872-96d4-dbd7b6c67f9f.webp"],"51e6a290-4931-4019-a071-3d3bf3ae3436.webp":["51e6a290-4931-4019-a071-3d3bf3ae3436.webp"],"10189917-9325-4f98-9881-c8dba2563343.webp":["10189917-9325-4f98-9881-c8dba2563343.webp"],"fc1f7238-259a-4b8c-8c25-70519970978c.webp":["fc1f7238-259a-4b8c-8c25-70519970978c.webp"],"33b908d6-ec3c-4e05-8f4c-04d708a4d006":["33b908d6-ec3c-4e05-8f4c-04d708a4d006.png","c99a9638-4646-40d5-8290-8e3f21181edd.png","330b585a-eed4-4a3d-91eb-ddc157a539b5.png","491a77f3-6e6d-41ca-a95a-dad8a9dc6601.png","41001fce-f2bb-4c74-8d36-3432e82aec9c.png","d92412ca-8277-4c34-89ba-c9da0afaefd6.png"],"9d2c2736-dd2a-4747-b52d-7db7a32e84b7":["9d2c2736-dd2a-4747-b52d-7db7a32e84b7.png","36da10fa-092f-4734-8dbc-6723476c0af9.png","45192561-542f-4884-9fda-6770f15ad002.png","8fb56c2e-81c0-4f1b-951e-27474fb1a5b9.png"],"0654a0f0-6981-43cb-936e-a510e4fcc639":["0654a0f0-6981-43cb-936e-a510e4fcc639.png","367de8d9-8605-4982-8f37-26228bc39382.png","c063eba9-2c68-409d-ae04-1bbf79f6cf98.png","c66162a4-2be8-4a67-86fd-7389c1feb372.png","09d06873-1693-440c-8410-5043ec65a8cf.png"],"cd9093d5-0cdb-430c-8854-63ca71537a39":["cd9093d5-0cdb-430c-8854-63ca71537a39.png","0f56eb7a-dcc0-40a2-bf11-24e70d7783cf.png","c461106b-3dcd-4e20-bad2-e0b60547ec3b.png","3b86aeb9-e29a-4022-ab78-0846f2ccfd78.png"],"0061ab1c-cb7b-4c0d-ad20-d99e430e9b11":["0061ab1c-cb7b-4c0d-ad20-d99e430e9b11.png","d75d8fda-043d-44c7-85c5-17b2a0240ab3.png","337507f5-ea16-4097-bccf-c69887f0dbe6.png","d6c82968-71e5-41e9-8823-bf4eba88803c.png","f9c5a906-feac-4b40-8286-1b0ee2d3262a.png"],"129499af-11b3-473e-a597-bf8c2a22a00d":["129499af-11b3-473e-a597-bf8c2a22a00d.png","0a00e853-bce5-47ac-ba9c-4410474066f0.png","830bfd86-7d11-4b33-bb52-aa7fb44da0f3.png","13f42823-b1d5-41c5-9eb8-7dcdd2bc4547.png","6c7956f7-32c7-404a-a6a6-3db0cfb5ffa1.png","920f45ec-4f16-4a43-b433-1c42996aa489.png"],"bf2d4452-fb60-4fd9-bc80-9be465186478":["bf2d4452-fb60-4fd9-bc80-9be465186478.png","ce1a894d-e682-49a5-9663-e1ab69981539.png","185a0692-43c8-41af-a373-d1b479e55c7e.png","ab2b41e5-fa30-4808-b477-c685d1acd7c0.png"],"71d47fe5-190d-4f01-9f2b-8d06979a6017":["71d47fe5-190d-4f01-9f2b-8d06979a6017.png","eda47ded-9a6e-477f-963d-23de7e48bff4.png","4f90a5d8-25c5-4548-bf41-dba50693db8a.png","3fbea29d-5497-4b43-bdfd-1b115104d853.png","0e4016c2-858d-4f35-b9d6-4fcd5e9e5516.png"],"9fab4ae3-a1e4-4668-9d4e-8f04434564af":["9fab4ae3-a1e4-4668-9d4e-8f04434564af.png","22519c75-ea47-44a5-aa0f-c73a3a82e324.png","dd81d37f-b5f4-45f3-b23e-ce13994259c7.png","b31c41a4-9cd2-4755-9afb-b59907eb212e.png"],"f4a009af-e017-4b56-954b-82f0379f0742":["f4a009af-e017-4b56-954b-82f0379f0742.png","ccb70003-cf8a-4f4a-bd5f-744e01bae588.png","2333f229-c7d8-4925-849c-d56e54cbc31a.png","0789d033-7407-4f49-9ec1-e4cd470800f1.png"],"e5e60964-075d-464e-a39f-b85c04e3b7b6":["e5e60964-075d-464e-a39f-b85c04e3b7b6.png","86da7a8a-379d-4959-b8cc-ca7f17039d27.png","121d0684-0c2f-4d05-953e-91a2b080578f.png","72af2402-ff90-4dfa-8864-8b99f64c66cf.png"],"d8a9f3e2-e434-4288-aab1-8d2c1e07acae":["d8a9f3e2-e434-4288-aab1-8d2c1e07acae.png","93881536-9e3c-4031-8254-1d6190ac8af2.png","fc103b8d-6e09-43c1-be5b-04d070454189.png","29253873-62ef-4584-867c-167801936718.png","6954743f-48ea-44ad-a9d3-12d6ae4e9fd8.png"],"de01b28c-7740-4a26-848c-c4579629dcab":["de01b28c-7740-4a26-848c-c4579629dcab.png","bedaf4ec-c8b4-4cd2-a1aa-f440e1fe5773.png","589966c9-ecba-4786-ad25-3ec77cb14949.png","a7b42447-d8e0-4939-8617-8a293f55f9b7.png","44c5b985-4a01-454b-8443-685f9e1b8ae1.png","53e762b8-b04b-49f6-8546-1b4d74cbb1a7.png"],"801f9e60-d91c-465f-8043-7e62ba092f84":["801f9e60-d91c-465f-8043-7e62ba092f84.png","3059f7da-f8ab-498d-bb27-d224f356c549.png","90b0e632-b83a-4336-8248-5711b334c366.png","2303b65c-029e-40a6-bcfa-0e75e3441dd4.png","45485122-a020-44de-9dc1-2ba4b1ee8edf.png","2ad52a4b-5d96-4f51-839c-8615bc9a9b9a.png"],"8dfa43f0-e163-477e-8df7-19ee657820d2":["8dfa43f0-e163-477e-8df7-19ee657820d2.png","afbd94d4-1467-41a5-b00e-b06adafd5285.png","dfa11463-7e78-4110-8b2a-9e210d424501.png","dd0d0423-52c7-48c0-8c5c-553ebbc70d80.png"],"f4bfbc6f-29e9-4259-98ac-a1f06c5bb467":["f4bfbc6f-29e9-4259-98ac-a1f06c5bb467.png","64c2d7a9-6ebf-4ea4-bffa-9364cdabb4b4.png","b2bd36b9-1925-4764-bdc4-ec452efba13f.png","1e497903-74fe-47af-b0e4-59a1142aa843.png"]};
+const SIZES = [7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13], LETTERS = ["XS", "S", "M", "L", "XL", "XXL"];
+// The rest of the live site's men's sizes, behind "More sizes"
+const SMALL = [3.5, 4, 4.5, 5, 5.5, 6, 6.5], BIG = [13.5, 14, 14.5, 15, 16, 17];
+const KIDS = ["4C", "5C", "6C", "7C", "8C", "9C", "10C", "11C", "12C", "13C", "1Y", "2Y", "3Y", "4Y", "5Y", "6Y", "7Y"];
+const BRANDS = ["Jordan", "Nike", "New Balance", "adidas", "ASICS"], WEAR = ["Supreme", "Fear of God Essentials", "The Laboratory DTX"];
+
+const SORTS = [["Newest", (a, b) => a.ago - b.ago], ["Price: low to high", (a, b) => a.price - b.price], ["Price: high to low", (a, b) => b.price - a.price], ["Biggest savings", (a, b) => b.off - a.off || a.ago - b.ago]];
+const I = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  up: '<path d="M12 20V4M5 11l7-7 7 7"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>', chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>', dots: '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
+  wa: '<path d="M4 20l1.300-4A8 8 0 1 1 8.500 19zM9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.800-2.200-1.200-1 1c-1-.5-1.800-1.300-2.300-2.300l1-1L10.800 7.500z"/>', x: '<path d="M4 4l16 16M20 4L4 20"/>',
+  share: '<path d="M12 15V3M8 6.500L12 3l4 3.500M7 10H5v11h14V10h-2"/>',
+  one: '<rect x="4" y="5" width="16" height="14" rx="2.500"/>',
+  ring: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0M2.500 8a9 9 0 0 1 2-5M21.500 8a9 9 0 0 0-2-5"/>',
+  fire: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .3 1.700 1 2.500 2 3 0-3.500 0-6 1.500-9z"/>',
+  home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>', bag: '<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', down: '<path d="M6 9l6 6 6-6"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
+  filter: '<path d="M4 7h16M7 12h10M10 17h4"/>', sort: '<path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>', check: '<path d="M5 12l5 5 9-10"/>', scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>', link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const since = (m) => (m < 60 ? `${m}m ago` : m < DAY ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / DAY)}d ago`);
+const pic = (s) => `<img class="pic ${s.cloth ? "cl" : ""}" src="${s.img}" alt="">`;
+// Swipe through a listing's photos; on a computer, the arrows do it. Only
+// the first loads up front, the rest as they come near.
+const gallery = (s, big) => {
+  const n = PHOTOS[s.photo].length;
+  return `<div class="gal ${big ? "big" : ""} ${s.cloth ? "cl" : ""}"><div class="track hs" data-g="${big ? "big" : "card"}${s.id}" ${big ? 'tabindex="0" role="group" aria-label="Photos"' : `data-a="shoe:${s.id}"`}>${PHOTOS[s.photo].map((f, i) => `<img ${i && !big ? "data-src" : "src"}="${CDN}${f}?width=${big ? 800 : 500}" alt="${big ? `${s.name}, photo ${i + 1} of ${n}` : ""}" ${i || !big ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>
+    ${big ? `<button class="arr l" data-step="-1" aria-label="Previous photo">${ic("left")}</button><button class="arr r" data-step="1" aria-label="Next photo">${ic("right")}</button>` : ""}<div class="dots" aria-hidden="true">${PHOTOS[s.photo].map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div></div>`;
+};
+// Welcome: everything listed in the last 24 hours, newest first, as alerts
+// that roll up by themselves. Only six are ever on the page at once; the
+// one that leaves the top comes back at the bottom as the next drop.
+const TODAY = S.filter((s) => s.ago < DAY && !s.gone).sort((a, b) => a.ago - b.ago);
+const buzz = (n) => {
+  const s = TODAY[n % TODAY.length];
+  return `<div class="buzz"><span class="th"><img class="pic ${s.cloth ? "cl" : ""}" src="${s.img.replace("600", "200")}" alt=""></span><span class="g"><b>${STORES[s.store].name}</b><br>${s.name} just landed, size ${s.size}</span><i>${s.ago < 5 ? "now" : since(s.ago).replace(" ago", "")}</i></div>`;
+};
+function roll(feed) {
+  const track = feed.firstElementChild;
+  let next = track.children.length, held = false;
+  feed.addEventListener("pointerenter", () => (held = true));
+  feed.addEventListener("pointerleave", () => (held = false));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const timer = setInterval(() => {
+    if (!feed.isConnected) return clearInterval(timer);
+    if (held || document.hidden) return;
+    const first = track.firstElementChild;
+    const move = track.animate([{ transform: "none" }, { transform: `translateY(-${first.offsetHeight + 10}px)` }], { duration: 520, easing: "cubic-bezier(.3,.8,.3,1)" });
+    move.onfinish = () => { first.remove(); track.insertAdjacentHTML("beforeend", buzz(next++)); };
+  }, 1900);
+}
+// Alerts, the same choices as the live site: everything new in your sizes
+// or only the lines you pick, plus alerts on one shoe
+const LINES = ["Jordan 1", "Jordan 3", "Jordan 4", "Jordan 11", "Foamposite", "Dunk", "Kobe", "New Balance 990", "Supreme", "Essentials"];
+// Everything the search finds; LINES are the popular ones shown first
+const ALL_LINES = [...LINES, "Jordan 2", "Jordan 5", "Jordan 6", "Jordan 7", "Jordan 8", "Jordan 9", "Jordan 10", "Jordan 12", "Jordan 13", "Jordan 14", "Kobe 5", "Kobe 6", "Kobe 8", "Air Force 1", "Air Max 90", "Air Max 95", "Air Max 97", "Air Max Plus", "SB Dunk", "Shox", "KD 4", "LeBron", "Yeezy 350", "Yeezy Slide", "Samba", "Gazelle", "New Balance 550", "New Balance 992", "New Balance 993", "New Balance 1906R", "New Balance 2002R", "New Balance 9060", "Gel-Kayano", "Gel-NYC", "NMD", "Adistar", "Travis Scott", "Off-White", "BAPE", "Stussy"];
+// "Jordan 1" isn't a Jordan 11, but "990" is a 990v4
+const isLine = (name, line) => new RegExp(`(^|\\W)${line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`, "i").test(name);
+// New alerts search StockX, not what a store has. catalog.js holds real
+// StockX products; the real app asks the live search (/stockx/search).
+const CAPS = /^(og|sp|sb|se|qs|pe|nrg|kd|lv8|bape|ugg|nyc|ii|iii|iv|vt|lx|prm|dsm|usa|fc|nba|mlb|cdg|ff|ad|nxt|v[1-9])$/;
+const title = (k) => k.split("-").map((w, i, l) => (i === l.length - 1 && /^(ps|td|gs|w)$/.test(w) ? (w === "w" ? "(Women's)" : `(${w.toUpperCase()})`) : CAPS.test(w) ? w.toUpperCase() : w === "asics" ? "ASICS" : w === "adidas" ? "adidas" : w[0].toUpperCase() + w.slice(1))).join(" ");
+const WORN = /(^|-)(hoodie|tee|t-shirt|shirt|jacket|shorts|pants|sweatpants|sweatshirt|jersey|crewneck|hat|cap|beanie|vest|coat)(-|$)/;
+const STOCKX = SX.filter(([k]) => k).map(([k, img]) => ({ name: title(k), img, kind: /-(ps|td|gs|infants|kids)$/.test(k) ? "kid" : WORN.test(k) ? "cloth" : "shoe" }));
+const NOPIC = '<span class="nopic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-7l3.500 2L11 8l2 3 5 2c2.200.7 3 1.700 3 4z"/></svg></span>', gone = new Set();
+const sxPic = (img, w) => (img && !gone.has(img) ? `<img class="pic" data-sx="${img}" src="https://images.stockx.com/${img}?fit=fill&bg=FFFFFF&w=${w}&h=${Math.round(w * 0.7)}&fm=webp&auto=compress&q=80" alt="" loading="lazy">` : NOPIC);
+addEventListener("error", (e) => { const m = e.target; if (m.dataset?.sx) { gone.add(m.dataset.sx); m.outerHTML = NOPIC; } }, true);
+const TINTS = ["#f6c9c2", "#bfe3d4", "#c6d4ff", "#f7e0a3", "#dccdf5", "#d9dce2"];
+const POPULAR = ["Air Jordan 4 Retro", "Kobe", "Air Jordan 1 Retro Low OG SP", "New Balance 99", "Air Jordan 11", "Nike Dunk Low", "Yeezy"].map((t) => STOCKX.findIndex((x) => x.img && x.kind === "shoe" && x.name.includes(t))).filter((i) => i >= 0);
+// The live site's price scale: $10 steps, and the far end means any price
+const TOP = 1000;
+const plainName = (q) => q.toLowerCase().replace(/\bair jordan\b/g, "jordan").replace(/[()]/g, " ");
+const hasWords = (name, q) => plainName(q).split(/\s+/).filter(Boolean).every((w) => (/^\d+$/.test(w) ? isLine(name, w) : plainName(name).includes(w)));
+// sizes holds only what was changed in the filter; otherwise it's their own size
+// Every word on a real shoe, for catching typos, and how common each is
+const WORDS = new Map();
+for (const n of [...S.flatMap((x) => [x.name, x.brand]), ...STOCKX.map((x) => x.name), ...ALL_LINES]) for (const w of plainName(n).split(/[^a-z0-9]+/)) if (w.length > 2 && !/^\d/.test(w)) WORDS.set(w, (WORDS.get(w) || 0) + 1);
+const apart = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+};
+// The word as typed if it's on any shoe (or the start of one), else the
+// closest real one
+const KNOWN = new Map();
+const spell = (w) => {
+  if (!KNOWN.has(w)) {
+    let best = w;
+    if (w.length > 3 && !/\d/.test(w) && ![...WORDS.keys()].some((k) => k.includes(w))) {
+      if (w.endsWith("s") && WORDS.has(w.slice(0, -1))) best = w.slice(0, -1);
+      else {
+        const near = [...WORDS].map(([k, n]) => [k, apart(w, k), n, k[0] === w[0]]).filter((x) => x[1] <= (w.length > 6 ? 2 : 1)).sort((a, b) => a[1] - b[1] || b[3] - a[3] || b[2] - a[2]);
+        if (near.length) best = near[0][0];
+      }
+    }
+    KNOWN.set(w, best);
+  }
+  return KNOWN.get(w);
+};
+// What people call them
+const NICKS = [[/\b(?:air jordan|jordans?|aj|j)\s?(\d{1,2})s?\b/g, "jordan $1"], [/\bjordans\b/g, "jordan"], [/\baf1s?\b/g, "air force 1"], [/\bair ?forces?\b(?! 1)/g, "air force 1"], [/\bam\s?(\d{1,2})s?\b/g, "air max $1"], [/\bfoams?\b/g, "foamposite"], [/\bnbs?\b/g, "new balance"], [/\bfog\b/g, "fear of god"], [/\b(?:t-?shirts?|shirts?|tees)\b/g, "tee"], [/\bsweatshirts?\b/g, "hoodie"], [/\b(\d{3,4})s\b/g, "$1"]];
+const FILLER = new Set("a an the i me my in for of with and or to any some got have do you show find want need looking look get please pair pairs size sz men mens men's that is are".split(" "));
+const payPct = (v) => ((Math.min(v ?? TOP, TOP) - 10) / (TOP - 10)) * 100, payText = (v) => (v === null ? "Any price" : `Up to $${v.toLocaleString()}`);
+// Where the two handles sit, 0 to 100
+const span = (f, TOP) => `--a:${Math.min(f.lo ?? 0, TOP) / TOP * 100}%;--b:${Math.min(f.hi ?? TOP, TOP) / TOP * 100}%`;
+const noFilters = () => ({ brands: [], conds: [], lo: null, hi: null, stock: true, sizes: {}, sort: 0, page: null, line: null, hot: false });
+
+function mount(el) {
+  const start = el.dataset.start;
+  const fresh = ["welcome", "sign", "search", "join"].includes(start);
+  const st = {
+    screen: { welcome: "welcome", sign: "welcome", search: "search", join: "join", filter: "browse", find: "find", seek: "seek", bag: "bag", alerts: "alerts", alertset: "alerts" }[start] || "home", store: start === "all" ? "all" : 0, kind: "shoe", size: fresh ? null : 9.5, cs: fresh ? null : "M",
+    joined: fresh ? [] : start === "home" ? [0] : [0, 1], sheet: { sign: "sign", stores: "stores", filter: "filter", alertset: "alertset" }[start] || null,
+    f: noFilters(), bag: start === "bag" ? [0, 6, 7] : [], add: false, joining: 0, q: "", cat: null, women: false, who: "m", ks: undefined,
+    // New arrivals in their sizes: on or off, only these lines (empty =
+    // everything), how they hear, and stores switched off
+    al: { on: true, sizes: { shoe: [9.5], kid: [], cloth: ["M"] }, picks: [], phone: true, email: true, off: [] }, hits: true, d: null, more: false, pq: "", fq: "",
+    saved: fresh ? [] : [{ name: "Nike Kobe 6 Protro Reverse Grinch", img: STOCKX.find((x) => x.name === "Nike Kobe 6 Protro Reverse Grinch")?.img || 0, kind: "shoe", size: 9.5, max: 500, cond: "New", on: true }, { name: "Jordan 4 Retro Military Blue (2024)", kind: "shoe", size: 9.5, max: 200, cond: null, on: true }], tip: start === "home", asked: "",
+  };
+  if (start === "filter") st.f.brands = ["Jordan"];
+  st.recent = []; st.user = fresh ? null : { email: "jordan@example.com", how: "Google" }; st.sg = { up: false, step: "pick", later: false }; const KEEP = "keep" in el.dataset && `syncstock-app3:${start}`, VERSION = `${S.length}.${STOCKX.length}.account`;
+  let kept = null, tops = {}, touched = false;
+  try { const x = KEEP && JSON.parse(localStorage.getItem(KEEP)); if (x?.version === VERSION) { kept = x; tops = x.tops; touched = true; for (const k of new Set([...Object.keys(st), ...Object.keys(x.st)])) st[k] = x.st[k]; } } catch { /* storage off or unreadable: start normally */ }
+  const here = (s) => (st.store === "all" ? st.joined.includes(s.store) : s.store === st.store);
+  const sc = () => (st.store === "all" ? "#101113" : STORES[st.store].color);
+  const from = (s) => (st.store === "all" ? `<div class="from" style="--sc:${STORES[s.store].color}"><i></i>${STORES[s.store].name}</div>` : "");
+  // Shoe sizes are kept as men's; women's is 1.5 up. null = every size.
+  const num = (z) => (typeof z === "string" ? z : st.women ? z + 1.5 : z);
+  const is = (pick, s) => pick === null || pick === s.size;
+  const mine = (s) => (s.cloth ? is(st.cs, s) : s.kid ? st.ks !== undefined && is(st.ks, s) : is(st.size, s));
+  const KIND = { shoe: ["size", SIZES, "shoe size"], kid: ["ks", KIDS, "kid's shoe size"], cloth: ["cs", LETTERS, "clothing size"] };
+  const cloth = () => st.kind === "cloth", now = () => st[KIND[st.kind][0]], sizeList = () => KIND[st.kind][1];
+  const fits = (s) => (s.cloth ? "cloth" : s.kid ? "kid" : "shoe") === st.kind && mine(s);
+  const inSize = () => (now() === null ? "any size" : `size ${num(now())}`);
+  const sells = (c) => (st.store === "all" ? st.joined : [st.store]).some((i) => STORES[i].cats.includes(c));
+  const kinds = () => { const k = kindList(); return k.length > 1 ? `<div class="seg">${k.map(([v, t]) => `<button data-a="kind:${v}" aria-pressed="${st.kind === v}">${t}</button>`).join("")}</div>` : ""; };
+  // Once Home is scrolled: shoes or clothing, and the menu, in reach
+  const bubbles = () => { const k = kindList(), n = st.bag.length; return `<div class="bubs">${k.length > 1 ? `<div class="bub">${k.map(([v, t]) => `<button data-a="kind:${v}" aria-pressed="${st.kind === v}">${t}</button>`).join("")}</div>` : "<span></span>"}<button class="bub one1" data-a="sheet:menu" aria-label="Menu, ${n} ${n === 1 ? "item" : "items"} in your cart" aria-haspopup="dialog">${ic("menu")}${n ? `<em>${n}</em>` : ""}</button></div>`; };
+  const kindList = () => {
+    return [...(sells("Sneakers") ? [["shoe", "Shoes"], ...(st.ks !== undefined ? [["kid", "Kids"]] : [])] : []), ...(sells("Clothing") ? [["cloth", "Clothing"]] : [])];
+  };
+  const DROPS = [["Today", (s) => s.ago < DAY], ["Earlier this week", (s) => s.ago >= DAY && s.ago < 7 * DAY]];
+  const dropped = (i) => S.filter((s) => here(s) && DROPS[i][1](s)).sort((a, b) => a.ago - b.ago);
+  // One button that flips between one big photo a row and two columns
+  const viewBtn = () => `<button class="ring" data-a="view:${st.two ? "list" : "two"}" aria-label="${st.two ? "Show one per row" : "Show two per row"}">${ic(st.two ? "one" : "grid")}</button>`;
+  const viewBar = (text) => `<div class="vbar"><p class="mute">${text}</p>${viewBtn()}</div>`;
+  // The icon that just changed blurs across; otherwise it's simply there
+  const swap = (key, on, off, yes) => (st.did === key ? `<span class="swap"><span class="out">${ic(on ? off : yes)}</span><span class="in">${ic(on ? yes : off)}</span></span>` : ic(on ? yes : off));
+  // What the store wrote about it. Nothing written, nothing shown; a long one folds.
+  const about = (s) => {
+    if (!s.says) return "";
+    const long = s.says.length > 240 && st.readall !== s.id;
+    return `<p class="says">${esc(long ? `${s.says.slice(0, 200).replace(/\s+\S*$/, "")}...` : s.says)}</p>${long ? `<button class="more" style="padding:8px 0 0" data-a="readall:${s.id}">Read more</button>` : ""}`;
+  };
+  const hotTag = (s) => (s.off && !s.gone ? `<button class="hot" data-hot aria-expanded="false" aria-label="Hot deal, $${s.off} under StockX">${ic("fire")}<span class="a"><span>Hot deal</span></span><span class="b"><span>$${s.off} under StockX</span></span></button>` : "");
+  // The size, only where a list mixes sizes: not once they've picked one
+  const onePicked = (s) => (st.screen === "home" ? st[KIND[kd(s)][0]] != null && mine(s) : st.screen === "browse" && sizesOn(kd(s)).length === 1);
+  const cost = (s) => `<span class="cost"><span class="num">$${s.price}</span>${onePicked(s) ? "" : `<span class="mute">Size ${num(s.size)}</span>`}</span>`;
+  // Share, bag and buy, right on the card. Sold: an alert instead of buying.
+  const tools = (s) => {
+    const has = st.bag.includes(s.id), key = has ? `bag:${s.id}` : `drop:${s.id}`;
+    return `<div class="acts"><button class="act" data-a="share:${s.id}" aria-label="Share ${s.name}">${ic("share")}</button>${s.gone ? `<button class="buy" data-a="want:${s.id}-${s.size}">Alert me</button>` :
+      `<button class="act ${has ? "in" : ""}" data-a="${has ? "unbag" : "bag"}:${s.id}" aria-label="${has ? "In your cart, remove" : "Add to cart,"} ${s.name}">${swap(key, has, "bag", "check")}</button><button class="buy" data-a="buy:${s.id}" aria-label="Buy now, ${s.name}">Buy now</button>`}</div>`;
+  };
+  const card = (s, wide) => `<article class="shoe ${wide ? "wide" : ""} ${s.ago < 60 ? "fresh" : ""} ${s.gone ? "gone" : ""}"><div class="tile"><div class="tag"><span class="cnd">${s.cond}</span>${s.gone ? "<span>Gone</span>" : ""}</div>${gallery(s)}${hotTag(s)}</div><button data-a="shoe:${s.id}"><span class="name">${s.name}</span>${from(s)}${cost(s)}</button>${tools(s)}</article>`;
+  const storeBtn = () => {
+    const all = st.store === "all", s = STORES[st.store];
+    return `<button class="store" data-a="sheet:stores" aria-haspopup="dialog"><span class="dot" style="--sc:${sc()}">${all ? st.joined.length : s.letter}</span>${all ? "All your stores" : s.name}${ic("down")}</button>`;
+  };
+  // "jordan 4 size 10 under $200" → the shoe, and everything else they said
+  let heard = { key: "" };
+  const ask = () => {
+    const raw = query(), key = JSON.stringify([raw, st.store, st.joined, st.women, st.al.sizes]);
+    if (!raw) return null;
+    if (heard.key === key) return heard.a;
+    let rest = ` ${raw.toLowerCase().replace(/[’`]/g, "'")} `;
+    const a = { size: null, mySize: false, cond: null, lo: null, hi: null, hot: false, kind: null, cheap: false, said: [], dropped: [] };
+    const take = (re, fn) => { const m = rest.match(re); if (!m) return false; const label = fn(m); if (!label) return false; rest = rest.replace(m[0], "  "); a.said.push({ part: label[0], label: label[1], text: m[0].trim() }); return true; };
+    // "women's 11" or "men's 9" is always a size
+    const letter = { small: "S", medium: "M", large: "L", "extra large": "XL" }, put = (z) => ((a.size = z), ["size", `Size ${num(z)}`]), real = (n) => n >= 3.5 && n <= 18;
+    take(/\b(women'?s|wmns|ladies'?|men'?s)\s*(?:size\s*|sz\s*)?(\d{1,2}(?:\.5)?)(?=\s)/, (m) => { const z = +m[2] - (m[1][0] === "m" ? 0 : 1.5); return real(z) && put(z); });
+    const w = take(/\b(?:women'?s|wmns|ladies'?)(?=\s.*\d)/, () => ["who", "Women's"]), men = /\bmen'?s\b/.test(rest), theirs = (n) => (w || (st.women && !men) ? n - 1.5 : n);
+    if (w) a.said.pop();
+    take(/(?:\bfrom |\bbetween )?\$?(\d{2,4})\s?(?:-|to|and)\s?\$?(\d{2,4})\b(?=\s)/, (m) => +m[2] > +m[1] && +m[1] >= 20 && ((a.lo = +m[1]), (a.hi = +m[2]), ["price", `$${m[1]} to $${m[2]}`]));
+    take(/\b(?:under|below|less than|up to|max|no more than)\s*\$?(\d{2,5})\b|<\s*\$?(\d{2,5})\b/, (m) => ((a.hi = +(m[1] || m[2])), ["price", `Up to $${a.hi}`]));
+    take(/\b(?:over|above|more than|at least)\s*\$?(\d{2,5})\b/, (m) => ((a.lo = +m[1]), ["price", `$${a.lo} and up`]));
+    take(/\s\$(\d{2,5})\b/, (m) => ((a.hi = +m[1]), ["price", `Up to $${a.hi}`]));
+    take(/\b(?:cheap(?:est)?|lowest price|affordable|budget)\b/, () => ((a.cheap = true), ["sort", "Cheapest first"]));
+    take(/\b(?:hot )?(?:deals?|steals?|discount(?:ed)?)\b|\b(?:on )?sale\b/, () => ((a.hot = true), ["hot", "Hot deals"]));
+    take(/\b(?:brand new|deadstock|unworn|ds|new(?! balance))\b/, () => ((a.cond = "New"), ["cond", "New"])) || take(/\b(?:pre-? ?owned|used|worn|vnds|second ?hand)\b/, () => ((a.cond = "Pre-owned"), ["cond", "Pre-owned"]));
+    take(/\b(?:in )?my size\b/, () => ((a.mySize = true), ["size", "Your size"]));
+    if (!a.mySize && a.size === null) take(/\b(?:size|sz)\s*(\d{1,2}(?:\.5)?)\s?([cy])\b/, (m) => put(`${m[1]}${m[2].toUpperCase()}`)) ||
+      take(/\b(?:size|sz)\s*(\d{1,2}(?:\.5)?)\b(?!\.)/, (m) => real(theirs(+m[1])) && put(theirs(+m[1]))) ||
+      take(/\b(?:size|sz)\s*(xxl|xl|xs|s|m|l|extra large|small|medium|large)\b/, (m) => put(letter[m[1]] || m[1].toUpperCase())) ||
+      take(/\b(\d{1,2})([cy])\b/, (m) => put(`${m[1]}${m[2].toUpperCase()}`)) ||
+      take(/\b(\d{1,2}\.5)\b/, (m) => real(theirs(+m[1])) && put(theirs(+m[1]))) ||
+      take(/\b(xxl|xl|xs|extra large|small|medium|large)\s*$/, (m) => put(letter[m[1]] || m[1].toUpperCase()));
+    take(/\b(?:kids?'?s?|toddlers?'?|youth|children'?s?|my (?:son|daughter))\b/, () => ((a.kind = "kid"), ["kind", "Kids"])) || take(/\b(?:clothes|clothing|apparel)\b/, () => ((a.kind = "cloth"), ["kind", "Clothing"]));
+    if (a.kind) rest = rest.replace(/\b(?:shoes?|sneakers?|kicks)\b/g, " ");
+    else take(/\b(?:shoes?|sneakers?|kicks)\b/, () => ((a.kind = "shoe"), ["kind", "Shoes"]));
+    for (const [re, to] of NICKS) rest = rest.replace(re, to);
+    const typed = plainName(rest).replace(/[^a-z0-9.'&-]+/g, " ").split(" ").filter((x) => x && !FILLER.has(x));
+    let words = typed.map(spell);
+    a.fixed = words.join() !== typed.join();
+    const known = (l) => S.some((x) => hasWords(`${x.name} ${x.brand}`, l.join(" "))) || STOCKX.some((x) => hasWords(x.name, l.join(" ")));
+    // A last plain number is a size when the shoe already has its own, or
+    // when no shoe goes by it ("jordan 4 10", "foamposite 9")
+    const last = words.at(-1);
+    if (a.size === null && !a.mySize && words.length > 1 && /^[1-9]\d?$/.test(last) && real(theirs(+last)) && (words.filter((x) => /^\d+$/.test(x)).length > 1 || !known(words)) && known(words.slice(0, -1))) {
+      a.said.push({ part: "size", label: put(theirs(+last))[1], text: last }); words = words.slice(0, -1);
+    }
+    a.words = words;
+    // Nothing has all of it: let go of the least important part first
+    const base = S.filter((x) => here(x) && !x.gone);
+    if (a.said.length && !base.some((x) => fitsAsk(x, a)) && base.some((x) => hasWords(`${x.name} ${x.brand}`, words.join(" ")))) {
+      for (const drop of [["price"], ["cond"], ["hot"], ["price", "cond"], ["price", "hot"], ["size"], ["price", "size"], ["price", "cond", "hot", "size"], ["price", "cond", "hot", "size", "kind"]]) {
+        const cut = { ...a, dropped: drop };
+        if (base.some((x) => fitsAsk(x, cut))) { a.dropped = drop; break; }
+      }
+      a.missed = a.said.filter((x) => a.dropped.includes(x.part)).map((x) => x.label);
+    }
+    heard = { key, a };
+    return a;
+  };
+  const fitsAsk = (s, a) => {
+    const on = (k) => !a.dropped.includes(k);
+    return hasWords(`${s.name} ${s.brand}`, a.words.join(" ")) && (!a.kind || !on("kind") || kd(s) === a.kind) && (!on("size") || ((a.size === null || s.size === a.size) && (!a.mySize || wants(s)))) &&
+      (!a.cond || !on("cond") || s.cond === a.cond) && (!a.hot || !on("hot") || s.off) && (!on("price") || (s.price >= (a.lo ?? 0) && s.price <= (a.hi ?? Infinity)));
+  };
+  const query = () => (st.screen === "seek" ? st.fq.trim() : "");
+  const bagBtn = () => `<button class="bagbtn" data-a="go:bag" aria-label="Cart, ${st.bag.length} ${st.bag.length === 1 ? "item" : "items"}">${ic("bag")}${st.bag.length ? `<em>${st.bag.length}</em>` : ""}</button>`;
+  // The sizes Listings shows: what they ticked, else the one on the dial
+  const kd = (s) => (s.cloth ? "cloth" : s.kid ? "kid" : "shoe");
+  const sizesOn = (k = st.kind) => st.f.sizes[k] ?? (st.f.page || query() || k !== st.kind || now() == null ? [] : [now()]);
+  const kindIs = (s) => kd(s) === st.kind;
+  const sized = (s) => (st.f.page || query() ? !Object.values(st.f.sizes).some((l) => l.length) || sizesOn(kd(s)).includes(s.size) : !sizesOn().length || sizesOn().includes(s.size));
+  // skip: leaves one filter out, so each option can count what it would show
+  const passes = (s, skip) => {
+    const f = st.f, a = ask();
+    return here(s) && (a ? fitsAsk(s, a) : f.page ? s.brand === f.page : kindIs(s)) && (skip === "line" || !f.line || isLine(s.name, f.line)) && (skip === "size" || sized(s)) &&
+      (!f.stock || !s.gone) && (skip === "hot" || !f.hot || (s.off && !s.gone)) && (skip === "brand" || !f.brands.length || f.brands.includes(s.brand)) && (skip === "cond" || !f.conds.length || f.conds.includes(s.cond)) && (skip === "price" || (s.price >= (f.lo ?? 0) && s.price <= (f.hi ?? Infinity)));
+  };
+  const results = () => S.filter((s) => passes(s)).sort(SORTS[st.f.sort || (ask()?.cheap ? 1 : 0)][1]);
+  // The price slider ends just past the dearest thing in this list
+  const cap = () => Math.max(100, Math.ceil(Math.max(0, ...S.filter((s) => passes(s, "price")).map((s) => s.price)) / 50) * 50);
+  const models = (l) => ALL_LINES.map((x) => [x, l.filter((s) => isLine(s.name, x)).length]).filter((x) => x[1]);
+  // Up to five picks that would really narrow this list, best first
+  const quick = () => {
+    const f = st.f, a = ask(), l = results(), n = l.length;
+    if (n < 3) return [];
+    const of = (t) => l.filter(t).length, out = [], add = (t, act, c) => c > 0 && c < n && out.push([t, act, c]);
+    if (!Object.values(f.sizes).some((x) => x.length) && !sizesOn().length && a?.size == null && !a?.mySize) add("Your size", "mysize", of(wants));
+    const names = [...new Set(l.map((s) => s.brand))];
+    if (names.length > 1) { if (!f.brands.length) names.map((b) => [b, of((s) => s.brand === b)]).sort((x, y) => y[1] - x[1]).slice(0, 2).forEach(([b, c]) => add(b, `brand:${b}`, c)); }
+    else if (!f.line && !f.page) models(l).sort((x, y) => y[1] - x[1]).slice(0, 2).forEach(([x, c]) => add(x, `line:${x}`, c));
+    if (!f.hot && !a?.hot) add("Hot deals", "hot", of((s) => s.off));
+    if (f.lo === null && f.hi === null && a?.hi == null && a?.lo == null) {
+      const best = [50, 75, 100, 150, 200, 250, 300, 400, 500, 750].map((x) => [x, of((s) => s.price <= x)]).filter((x) => x[1] > 0 && x[1] < n).sort((x, y) => Math.abs(x[1] / n - 0.45) - Math.abs(y[1] / n - 0.45))[0];
+      if (best) add(`Up to $${best[0]}`, `upto:${best[0]}`, best[1]);
+    }
+    if (!f.conds.length && !a?.cond) add("New", "cond:New", of((s) => s.cond === "New"));
+    return out.slice(0, 5);
+  };
+
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const storeRow = (x) => `<button class="line" data-a="pick:${x.id}"><span class="dot" style="--sc:${x.color}">${x.letter}</span><span class="g"><span class="name">${x.name}</span><br><span class="mute">${st.joined.includes(x.id) ? "You're in this store" : x.cats.join(" and ")}</span></span>${ic("right")}</button>`;
+  const found = () => {
+    const q = st.q.trim().toLowerCase();
+    // Nothing typed: categories, then their stores
+    if (!q) return `<div class="cats">${CATS.map(([c, f]) => `<button data-a="cat:${c}" aria-pressed="${st.cat === c}"><span class="name">${c}</span><span class="mute">${STORES.filter((x) => x.cats.includes(c)).length} stores</span><img src="${CDN}${f}?width=400" alt=""></button>`).join("")}</div>
+      <h3 class="sub">${st.cat ? `Stores with ${st.cat.toLowerCase()}` : "All stores"}</h3>${STORES.filter((x) => !st.cat || x.cats.includes(st.cat)).map(storeRow).join("")}`;
+    const l = STORES.filter((x) => x.name.toLowerCase().includes(q));
+    if (l.length) return l.map(storeRow).join("");
+    return st.asked === q ? `<div class="empty">Got it. We'll let ${esc(st.q.trim())} know you asked.</div>` : `<div class="empty">"${esc(st.q.trim())}" isn't on SyncStock yet.<button class="go" data-a="ask">Ask for this store</button></div>`;
+  };
+  const wants = (s) => { const l = st.al.sizes[s.cloth ? "cloth" : s.kid ? "kid" : "shoe"]; return l === null || l.includes(s.size); };
+  const listed = (l) => (l === null ? "All" : l.map(num).join(", ") || "None");
+  const order = [...SMALL, ...SIZES, ...BIG, ...KIDS, ...LETTERS];
+  const sizePills = (k, title, all) => `<h3>${title}</h3>${pills([["All", `alsize:${k}-all`, st.al.sizes[k] === null], ...all.map((z) => [num(z), `alsize:${k}-${z}`, !!st.al.sizes[k]?.includes(z)])])}`;
+  // Why someone hears about an item: an alert they set, or new in their size
+  const why = (s) => {
+    if (!st.joined.includes(s.store) || st.al.off.includes(s.store)) return null;
+    if (st.saved.some((x) => x.on && (x.name === s.name || hasWords(s.name, x.name)) && (x.size === null || x.size === s.size) && (x.max === null || s.price <= x.max) && (!x.cond || x.cond === s.cond))) return "saved";
+    return st.al.on && wants(s) && (!st.al.picks.length || st.al.picks.some((x) => isLine(s.name, x))) ? "size" : null;
+  };
+  const describe = (x) => [x.size === null ? "Any size" : `Size ${num(x.size)}`, x.max === null ? "any price" : `up to $${x.max}`, x.cond ? x.cond.toLowerCase() : ""].filter(Boolean).join(", ");
+  const sw = (a, on, label) => `<button class="sw" role="switch" aria-checked="${on}" aria-label="${label}" data-a="${a}"></button>`;
+  // Nothing typed: what they picked, then the popular ones. Typed: matches,
+  // and always the words themselves, so nothing is ever "not found".
+  const pickList = () => {
+    const q = st.pq.trim().replace(/\s+/g, " "), low = q.toLowerCase(), on = st.al.picks, pill = (x, t = x) => [esc(t), `pickline:${esc(x)}`, on.includes(x)];
+    if (!q) return pills([...on, ...LINES.filter((x) => !on.includes(x))].map((x) => pill(x)));
+    const l = ALL_LINES.filter((x) => low.split(" ").every((w) => x.toLowerCase().includes(w))).slice(0, 10);
+    return pills([...l.map((x) => pill(x)), ...(l.some((x) => x.toLowerCase() === low) ? [] : [pill(q, `Add "${q}"`)])]);
+  };
+  const suggest = () => {
+    const q = st.d.q.trim(), row = (i) => { const x = STOCKX[i]; return `<button class="line" data-a="dname:${i}"><span class="th wht">${sxPic(x.img, 160)}</span><span class="g name">${esc(x.name)}</span>${ic("right")}</button>`; };
+    if (q.length < 2) return `<h3 class="sub">Popular</h3>${POPULAR.map(row).join("")}`;
+    // Closest first: shoes with a photo, then the shortest name
+    const hit = STOCKX.map((x, i) => i).filter((i) => hasWords(STOCKX[i].name, q)).sort((a, b) => !STOCKX[a].img - !STOCKX[b].img || (STOCKX[a].kind === "kid") - (STOCKX[b].kind === "kid") || STOCKX[a].name.length - STOCKX[b].name.length);
+    return `${hit.length ? `<h3 class="sub">${hit.length} on StockX</h3>` : `<div class="empty" style="padding-bottom:8px">Nothing on StockX matches "${esc(q)}".</div>`}${hit.slice(0, 25).map(row).join("")}<button class="line" data-a="dtyped"><span class="g"><span class="name">Anything named "${esc(q)}"</span><br><span class="mute">Hear about every match</span></span>${ic("right")}</button>`;
+  };
+  const priceText = () => (st.f.lo !== null && st.f.hi !== null ? `$${st.f.lo} to $${st.f.hi}` : st.f.lo !== null ? `$${st.f.lo} and up` : `Up to $${st.f.hi}`);
+  const showText = () => { const n = results().length; return `Show ${n} ${(cloth() || query() || st.f.page ? ["item", "items"] : ["pair", "pairs"])[+(n !== 1)]}`; };
+  const byBrand = () => {
+    const g = {};
+    for (const s of S.filter((s) => here(s) && !s.gone).sort((a, b) => a.ago - b.ago)) (g[s.brand] ??= []).push(s);
+    return Object.entries(g).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  };
+  const tile = ([b, l], i) => { const x = l.find((s) => !s.cloth && !s.kid) || l.reduce((a, s) => (s.price > a.price ? s : a)); return `<button class="coll ${x.cloth ? "cl" : ""}" style="--t:${TINTS[i % TINTS.length]}" data-a="bybrand:${b}"><span class="name">${b}</span><span>${l.length} in stock</span><img src="${x.img}" alt="" loading="lazy"></button>`; };
+  // One size tile for the Search tab and the See all page. In stock: opens
+  // Listings. Nothing in stock: turns alerts for that size on or off.
+  const inKind = (k) => S.filter((s) => here(s) && !s.gone && kd(s) === k);
+  const sizeTile = (k, z) => {
+    const n = inKind(k).filter((s) => s.size === z).length, l = st.al.sizes[k], own = !!l?.includes(z), on = l === null || own;
+    return `<button class="szt ${own ? "own" : ""} ${n ? "" : "zero"}" data-a="${n ? "bysize" : "alsize"}:${k}-${z}" ${n ? "" : `aria-pressed="${on}"`} aria-label="Size ${num(z)}${own ? ", your size" : ""}, ${n ? `${n} in stock` : on ? "alert on" : "none in stock, get an alert"}"><span class="num">${num(z)}</span><span class="sm">${n ? `${n} in stock` : `${swap(`alsize:${k}-${z}`, on, "bell", "ring")}${on ? "Alert on" : "Get alert"}`}</span></button>`;
+  };
+  // Sneaker brands, then clothing brands. One that sells both goes with
+  // whichever it has more of.
+  const brandGroups = (max, cls) => {
+    const all = byBrand(), wear = ([, l]) => l.filter((s) => s.cloth).length > l.length / 2;
+    let i = 0;
+    return [["Sneakers", all.filter((b) => !wear(b))], ["Clothing", all.filter(wear)]].filter((g) => g[1].length)
+      .map(([t, l]) => `<h3 class="${cls}">${t}</h3><div class="cgrid">${l.slice(0, max).map((b) => tile(b, i++)).join("")}</div>`).join("");
+  };
+  const landsOn = (t) => {
+    const l = S.filter((s) => here(s) && !s.gone && t(s)), k = l.some((s) => !s.cloth && !s.kid) ? "shoe" : l.some((s) => s.cloth) ? "cloth" : "kid";
+    return [k, l.filter((s) => (s.cloth ? "cloth" : s.kid ? "kid" : "shoe") === k).length];
+  };
+  // Nothing typed: what they looked for last, then what everyone looks for
+  const seekBody = () => {
+    if (query()) return browseBody();
+    const mineNow = models(S.filter((s) => here(s) && !s.gone && wants(s))).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const pill = (x) => `<button class="pill" data-a="look:${esc(x)}">${esc(x)}</button>`;
+    return `${st.recent.length ? `<div class="byh"><h3 class="by">Recent</h3><button data-a="forget">Clear</button></div><div class="opts">${st.recent.map(pill).join("")}</div>` : ""}${mineNow.length ? `<h3 class="by">In your size now</h3><div class="opts">${mineNow.map(([x, n]) => `<button class="pill" data-a="look:${x} in my size">${x}<span class="mute">${n}</span></button>`).join("")}</div>` : ""}
+      <h3 class="by">Popular</h3><div class="opts">${LINES.filter((x) => !st.recent.includes(x) && !mineNow.some((y) => y[0] === x)).map(pill).join("")}</div>
+      <h3 class="by">Ask for exactly what you want</h3><div class="opts">${["jordans under $150", "pre-owned in my size", "cheap supreme tee"].map(pill).join("")}</div>`;
+  };
+  // Shoes the store doesn't have, from StockX, each one tap from an alert
+  const elsewhere = (q) => {
+    if (q.length < 2) return [];
+    const have = new Set(S.filter((s) => here(s) && !s.gone).map((s) => s.name));
+    return STOCKX.map((x, i) => i).filter((i) => hasWords(STOCKX[i].name, q) && !have.has(STOCKX[i].name)).sort((a, b) => !STOCKX[a].img - !STOCKX[b].img || (STOCKX[a].kind === "kid") - (STOCKX[b].kind === "kid") || STOCKX[a].name.length - STOCKX[b].name.length).slice(0, 6);
+  };
+  const findBody = () => {
+    const stock = S.filter((s) => here(s) && !s.gone).sort((a, b) => a.ago - b.ago), n = (t) => stock.filter(t).length;
+    const tiles = byBrand(), hots = stock.filter((s) => s.off).sort(SORTS.at(-1)[1]);
+    const deal = (s) => `<article class="mini"><div class="tile"><div class="tag"><span class="cnd">${s.cond}</span><span>Size ${num(s.size)}</span></div><div data-a="shoe:${s.id}" style="cursor:pointer">${pic(s)}</div></div><button data-a="shoe:${s.id}"><span class="name">${s.name}</span><span class="cost"><span class="num">$${s.price} <s aria-label="StockX price $${s.market}">$${s.market}</s></span><b>Save $${s.off}</b></span></button></article>`;
+    return `${hots.length ? `<section class="deals"><div class="byh"><h3 class="by">${ic("fire")}Hot deals</h3><button data-a="hotdeals">See all ${hots.length}</button></div><div class="hs strip minis">${hots.slice(0, 8).map(deal).join("")}</div></section>` : ""}
+      <div class="byh"><h3 class="by">Shop by brand</h3>${tiles.length > 4 ? `<button data-a="sheet:brands">See all ${tiles.length}</button>` : ""}</div>${brandGroups(4, "sub2")}
+      <div style="padding:26px 18px 6px"><button class="go" data-a="allstock">See everything in stock</button></div>`;
+  };
+  const browseBody = () => {
+    const f = st.f, q = query(), ss = sizesOn(), ticked = Object.entries(f.sizes).filter(([k]) => f.page || q || k === st.kind).flatMap(([k, l]) => l.map((z) => [`Size ${num(z)}`, `fsize:${k}-${z}`]));
+    const chips = [...(f.hot ? [["Hot deals", "hot"]] : []), ...ticked, ...f.brands.map((b) => [b, `brand:${b}`]), ...(f.line && !f.page ? [[f.line, "line:"]] : []), ...f.conds.map((c) => [c, `cond:${c}`]), ...(f.lo !== null || f.hi !== null ? [[priceText(), "noprice"]] : []), ...(f.stock ? [] : [["Sold pairs too", "stock"]])];
+    const heardIt = ask(), said = heardIt ? heardIt.said : [], picks = quick();
+    const bar = (text) => `<div class="bar two"><button class="pill ${chips.length ? "on" : ""}" data-a="sheet:filter">${ic("filter")}Filter${chips.length ? ` (${chips.length})` : ""}</button><span class="mute g1">${text}</span>${viewBtn()}</div>
+      ${said.length || chips.length || picks.length ? `<div class="hs quick" data-g="quick">${[...said.map((x, i) => [x.label, `unsay:${i}`]), ...chips].map(([t, a]) => `<button class="pill on" data-a="${a}" aria-label="Remove ${t}">${t}${ic("close")}</button>`).join("")}${picks.map(([t, a, n]) => `<button class="pill" data-a="${a}" aria-label="Only ${t}, ${n}">${t}<span class="mute">${n}</span></button>`).join("")}</div>` : ""}`;
+    const grid = (l) => `<div class="grid ${st.two ? "" : "one"}">${l.map((s) => card(s)).join("")}</div>`;
+    // A search looks at every size, theirs first, shoes and clothing alike
+    if (q) {
+      const l = results(), yes = l.filter(wants), no = l.filter((s) => !wants(s)), more = elsewhere(heardIt.words.join(" "));
+      const a = heardIt, one = a.size !== null || a.mySize, plain = one && !a.dropped.includes("size");
+      const note = a.missed?.length && l.length ? `Nothing with ${a.missed.join(" and ").replace(/Up to/g, "a price up to").replace(/^Size/, "size")} right now. Here's the closest.` : a.fixed ? `Showing results for "${esc(a.words.join(" "))}"` : "";
+      return `${l.length || chips.length || said.length ? bar(`${l.length} ${l.length === 1 ? "match" : "matches"} in stock`) : ""}${note ? `<p class="note">${note}</p>` : ""}${plain ? grid(l) : ""}${!plain && yes.length ? `<h3 class="sub">In your size</h3>${grid(yes)}` : ""}${!plain && no.length ? `<h3 class="sub">${a.missed?.length && a.dropped.includes("size") ? "Sizes they do have" : "Other sizes"}</h3>${grid(no)}` : ""}
+        ${l.length ? "" : (chips.length ? `<div class="empty" style="padding-bottom:8px">Nothing with those filters.<button class="go" data-a="clear">Clear filters</button></div>` : `<div class="empty" style="padding-bottom:8px">No "${esc(q)}" in stock right now.</div>`)}
+        ${more.length ? `<h3 class="by">Get told when it lands</h3>${more.map((i) => `<button class="line" data-a="sx:${i}"><span class="th wht">${sxPic(STOCKX[i].img, 160)}</span><span class="g name">${esc(STOCKX[i].name)}</span><span class="pill">${ic("bell")}Alert</span></button>`).join("")}` : ""}
+        ${a.words.length ? `<div style="padding:18px"><button class="${more.length ? "ghost" : "go"}" data-a="askfor">Alert me for any "${esc(q)}"</button></div>` : ""}`;
+    }
+    const l = results();
+    if (f.page) {
+      const any = (x) => S.find((s) => here(s) && !s.gone && s.brand === f.page && (!x || isLine(s.name, x))), n = (x) => S.filter((s) => passes(s, "line") && (!x || isLine(s.name, x))).length;
+      const lines = ALL_LINES.filter((x) => x !== f.page && any(x)).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+      const mod = (x, label, pics) => `<button class="mod" data-a="line:${x}" aria-pressed="${(f.line || "") === x}"><span class="tile">${pic(pics)}</span><span class="name">${label}</span><span class="mute">${n(x)}</span></button>`;
+      return `        ${lines.length > 1 ? `<div class="hs strip mods" data-g="mods">${any() ? mod("", "All", any()) : ""}${lines.map((x) => mod(x, x.replace(`${f.page} `, f.page === "Jordan" ? "Jordan " : ""), any(x))).join("")}</div>` : ""}
+        ${bar(`${l.length} ${f.line || f.page} in stock`)}${l.length ? grid(l) : `<div class="empty">Nothing matches right now.<button class="go" data-a="clear">Clear filters</button><button class="ghost" data-a="newalert">Set an alert instead</button></div>`}`;
+    }
+    const text = !ss.length ? "every size" : `size${ss.length > 1 ? "s" : ""} ${ss.map(num).join(", ")}`;
+    return `${kinds()}${bar(`${l.length} in ${text}`)}${l.length ? grid(l) : `<div class="empty">No matches in ${text}.<button class="go" data-a="clear">Clear filters</button><button class="ghost" data-a="newalert">Set an alert instead</button></div>`}`;
+  };
+  // On a shoe's page: every size the store doesn't have in it, theirs
+  // first. Tapping one sets (or clears) an alert on the spot.
+  const fitsOwn = (own, all) => all.some((z) => own.includes(z));
+  const otherSizes = (s) => {
+    const k = s.cloth ? "cloth" : s.kid ? "kid" : "shoe", own = st.al.sizes[k] || [];
+    const here = S.filter((x) => x.store === s.store && x.name === s.name && !x.gone), have = here.map((x) => x.size);
+    const all = { shoe: [...SMALL, ...SIZES, ...BIG], kid: KIDS, cloth: LETTERS }[k].filter((z) => !have.includes(z) && !(st.women && z > 14.5));
+    const asked = all.filter((z) => askedFor(s.name, z) >= 0), list = [...all.filter((z) => own.includes(z)), ...all.filter((z) => !own.includes(z))];
+    const near = fitsOwn(own, all) ? list[0] : all.findLast((z) => order.indexOf(z) < order.indexOf(s.size)) ?? list[0];
+    const also = here.filter((x) => x.id !== s.id), fitsMe = s.gone || own.includes(s.size) || st.al.sizes[k] === null;
+    if (!s.gone && fitsMe && !asked.length && st.szopen !== s.id) return `<section class="other"><button class="line set" data-a="szopen:${s.id}" aria-expanded="false"><span class="name">Need a different size?</span><span class="val"></span>${ic("down")}</button></section>`;
+    return `<section class="other"><h3>${s.gone ? "Want to know if it comes back?" : fitsMe ? "Need a different size?" : "Not your size?"}</h3>
+      ${also.length ? `<p class="mute">Also in stock:</p><div class="hs row8">${also.map((x) => `<button class="pill" data-a="shoe:${x.id}">Size ${num(x.size)}, $${x.price}</button>`).join("")}</div>` : ""}
+      <p class="${asked.length ? "done" : "mute"}" aria-live="polite">${asked.length ? `Alert set for ${asked.map(num).join(", ")}. <button data-a="seealerts">See alerts</button>` : "Tap a size to get an alert the second it comes in."}</p>
+      <div class="hs row8" data-g="want${s.id}">${list.map((z) => { const on = askedFor(s.name, z) >= 0; return `<button class="pill ${on ? "on" : ""}" data-a="want:${s.id}-${z}" aria-pressed="${on}" ${z === near ? "data-near" : ""}>${on ? ic("bell") : ""}${num(z)}</button>`; }).join("")}</div></section>`;
+  };
+  const askedFor = (name, z) => st.saved.findIndex((x) => x.name === name && x.size === z);
+  const screens = {
+    welcome: () => `<div class="welcome"><h2>Get told first when your size is in stock</h2><p>Join the stores you shop at and pick your sizes. Your phone buzzes the second something lands.</p>
+      <p class="count"><b>${TODAY.length} drops</b> in the last 24 hours</p><div class="feed" aria-hidden="true"><div class="roll">${[0, 1, 2, 3, 4, 5].map(buzz).join("")}</div></div>
+      <button class="go" data-a="go:search">Find your store</button><button class="ghost" data-a="scan">Scan a store's QR code</button><button class="ghost" data-a="login">Log in</button></div>`,
+    search: () => `<header style="justify-content:flex-start"><button class="back" data-a="go:${st.joined.length ? "home" : "welcome"}" aria-label="Back">${ic("left")}</button><h2>Find your store</h2></header>
+      <div class="seek"><label class="find">${ic("search")}<input type="search" value="${esc(st.q)}" placeholder="Store name" aria-label="Store name" autocomplete="off"></label><button class="qr" data-a="scan" aria-label="Scan a QR code">${ic("scan")}</button></div><div class="found" aria-live="polite">${found()}</div>`,
+    join: () => {
+      const s = STORES[st.joining];
+      return `<div class="join" style="--sc:${s.color}"><span class="dot mark">${s.letter}</span><h2>Join ${s.name}</h2><p>Tell us your sizes and we'll tell you the second something that fits comes in.</p>
+        ${s.cats.includes("Sneakers") ? `<div class="ask"><h3>Shoe size</h3><div class="who">${[["m", "Men's"], ["w", "Women's"], ["k", "Kids'"]].map(([v, t]) => `<button data-a="who:${v}" aria-pressed="${st.who === v}">${t}</button>`).join("")}</div></div>
+        <div class="sizes">${st.who === "k" ? KIDS.map((z) => `<button class="num" data-a="pickkid:${z}" aria-pressed="${z === st.ks}">${z}</button>`).join("") : SIZES.map((z) => `<button class="num" data-a="pickshoe:${z}" aria-pressed="${z === st.size}">${num(z)}</button>`).join("")}</div>
+        <p class="hint">${[st.size !== null ? `You: ${st.women ? "women's" : "men's"} ${num(st.size)}` : "", st.ks ? `Kid: ${st.ks}` : ""].filter(Boolean).join(", ") || (st.who === "k" ? "C is toddlers and little kids, Y is bigger kids" : "It's on the tag inside your shoe")}</p>` : ""}
+        ${s.cats.includes("Clothing") ? `<div class="ask"><h3>Clothing size</h3></div><div class="sizes six">${LETTERS.map((z) => `<button class="num" data-a="pickcloth:${z}" aria-pressed="${z === st.cs}">${z}</button>`).join("")}</div>` : ""}
+        <div class="gap"></div><button class="go" data-a="join">Join and turn on alerts</button><button class="ghost" data-a="skip">Not sure? Skip for now</button></div>`;
+    },
+    home: () => {
+      const list = S.filter((s) => here(s) && fits(s)).sort((a, b) => a.ago - b.ago);
+      const fresh = list.filter((s) => s.ago < 60), older = [list.filter((s) => s.ago >= 60 && s.ago < DAY), list.filter((s) => s.ago >= DAY)];
+      return `<header>${storeBtn()}${bagBtn()}</header>${kinds()}<p class="dl">${st.kind === "shoe" ? `${st.women ? "Women's" : "Men's"} shoe size` : st.kind === "kid" ? "Kids' shoe size" : "Clothing size"}</p><div class="dialbar"><div class="dial hs">${[null, ...sizeList()].map((z) => `<button class="num ${z === null || String(num(z)).length > 2 + (z % 1 ? 1 : 0) ? "long" : ""}" data-a="size:${z ?? "all"}" aria-pressed="${z === now()}">${z === null ? "All" : num(z)}</button>`).join("")}</div>${bubbles()}</div>
+
+        ${st.tip ? `<div class="tip"><p><b>${now() === null ? "Not sure of your size?" : `Showing ${inSize()} only`}</b><br>${now() === null ? `Check the tag inside ${cloth() ? "your shirt" : st.kind === "kid" ? "their shoe" : "your shoe"}, then swipe to that size.` : "Swipe the sizes above to see a different one."}</p><button data-a="tip">Got it</button></div>` : ""}` +
+        (fresh.length ? `<div class="when"><span class="num" style="font-size:20px">Just landed</span><span class="mute">${fresh.length} in ${inSize()}</span></div><div class="grid">${fresh.map((s, i) => card(s, i === 0)).join("")}</div>` : "") +
+        (list.length ? "" : `<div class="empty">Nothing new in ${inSize()} this week. We'll tell you the second something lands.<button class="go" data-a="allstock">See everything in stock</button></div>`) +
+        older.map((l, i) => { const n = dropped(i).length; return n ? `<div class="when ends2"><span class="num" style="font-size:20px">${DROPS[i][0]}</span><button data-a="drops:${i}" aria-label="Browse all ${n} from ${DROPS[i][0].toLowerCase()}">Browse all ${n}</button></div>${l.length ? `<div class="grid">${l.map((s) => card(s)).join("")}</div>` : list.length ? `<p class="mute" style="padding:0 18px 12px">${i || !fresh.length ? "Nothing" : "Nothing else"} in ${inSize()}.</p>` : ""}` : ""; }).join("");
+    },
+    browse: () => `<header><button class="back" data-a="leave" aria-label="Back to Shop">${ic("left")}</button><h2 class="g1">${st.f.page || (st.f.hot ? "Hot deals" : "In stock")}</h2>${bagBtn()}</header>${browseBody()}`,
+    find: () => `<header>${storeBtn()}${bagBtn()}</header><div class="res">${findBody()}</div>`,
+    seek: () => `<header>${storeBtn()}${bagBtn()}</header><label class="find">${ic("search")}<input type="search" data-for="browse" value="${esc(st.fq)}" placeholder="Try jordan 4 size 10" aria-label="Search shoes and clothing" autocomplete="off" enterkeyhint="search"></label><div class="res" aria-live="polite">${seekBody()}</div>`,
+    alerts: () => {
+      const l = S.filter((s) => s.ago < DAY && why(s)).sort((a, b) => a.ago - b.ago);
+      const hits = l.map((s) => `<button class="line" data-a="shoe:${s.id}"><span class="th">${pic(s)}</span><span class="g"><span class="name">${s.name}</span><span class="from" style="--sc:${STORES[s.store].color}"><i></i>${STORES[s.store].name}</span>${why(s) === "saved" ? `<span class="yours">Your alert</span>` : ""}</span><span class="num">${s.gone ? "Gone" : `$${s.price}`}</span></button>`);
+      const mineList = st.saved.map((x, i) => `<div class="line">${x.img ? `<span class="th wht">${sxPic(x.img, 160)}</span>` : x.sid != null ? `<span class="th">${pic(S[x.sid])}</span>` : ""}<button class="g" data-a="edit:${i}"><span class="name">${esc(x.name)}</span><br><span class="mute">${describe(x)}</span></button>${sw(`savedon:${i}`, x.on, `Alert for ${x.name}`)}</div>`).join("");
+      const few = st.allhits ? l : l.slice(0, 3), rows = hits.slice(0, few.length).join("");
+      return `<header><h2>Alerts</h2>${bagBtn()}</header>
+        <div class="byh"><h3 class="by">Landed for you</h3>${l.length > 3 ? `<button data-a="allhits">${st.allhits ? "Show fewer" : `See all ${l.length}`}</button>` : ""}</div>${rows || `<div class="empty">Nothing today. ${st.al.on ? "We'll tell you the second something lands." : "New arrivals are off, so you'll only hear about shoes you set an alert for."}</div>`}
+        <h3 class="by">Waiting on</h3>${mineList || `<p class="mute" style="padding:0 18px">Want one shoe in particular? Set an alert and hear first when it lands.</p>`}<div style="padding:16px 18px"><button class="go" data-a="newalert">New alert</button></div>
+        <button class="line set" data-a="sheet:alertset" style="border-top:1px solid var(--line)"><span class="name">Alert settings</span><span class="val"></span>${ic("right")}</button>`;
+    },
+    bag: () => {
+      const by = STORES.map((x) => [x, st.bag.map((i) => S[i]).filter((s) => s.store === x.id)]).filter((g) => g[1].length);
+      return `<header><h2>Cart</h2><button class="bagbtn" data-a="back" aria-label="Close">${ic("close")}</button></header>${by.map(([x, l]) => `<section style="--sc:${x.color};padding-bottom:18px"><div class="store" style="padding:14px 18px 0"><span class="dot">${x.letter}</span>${x.name}</div>${l.map((s) => `<div class="line"><span class="th">${pic(s)}</span><span class="g"><span class="name">${s.name}</span><span class="from">Size ${num(s.size)}, $${s.price}</span></span><button data-a="drop:${s.id}" aria-label="Remove ${s.name}">${ic("close")}</button></div>`).join("")}<div style="padding:14px 18px 0"><button class="go sc" data-a="checkout:${x.id}">Check out, $${l.reduce((t, s) => t + s.price, 0)}</button></div></section>`).join("") || `<div class="empty">Your cart is empty.</div>`}`;
+    },
+    you: () => {
+      const row = (a, t, v) => `<button class="line set" data-a="${a}"><span class="name">${t}</span><span class="val">${v}</span>${ic("right")}</button>`;
+      return `<header><h2>You</h2>${bagBtn()}</header><div style="padding-top:12px">${row("set:shoe", "Shoe size", listed(st.al.sizes.shoe))}${row("set:cloth", "Clothing size", listed(st.al.sizes.cloth))}${row("sheet:stores", "Stores", st.joined.length)}${row("sheet:alertset", "Alert settings", "")}</div>
+        <h3 class="by">Account</h3>${st.user ? `<div class="line set"><span class="dot" style="--sc:#101113">${esc(st.user.email[0].toUpperCase())}</span><span class="g"><span class="name">${esc(st.user.email)}</span><br><span class="mute">Signed in with ${st.user.how}</span></span></div><button class="line set" data-a="askfirst:logout"><span class="name">Log out</span></button><button class="line set" data-a="askfirst:erase"><span class="name" style="color:#b3261e">Delete account</span></button>` : `<div style="padding:0 18px"><p class="mute" style="padding-bottom:14px">Log in so your sizes, alerts and cart are saved.</p><button class="go" data-a="login">Log in or sign up</button></div>`}`;
+    },
+  };
+  const pills = (items) => `<div class="opts">${items.map(([t, a, on]) => `<button class="pill ${on ? "on" : ""}" data-a="${a}" aria-pressed="${!!on}">${t}</button>`).join("")}</div>`;
+  const sharing = (s) => {
+    const url = `${SITE}${PAGES[s.photo.split(".")[0]] || ""}?ref=share`, text = `${s.name}, size ${num(s.size)}, $${s.price} at ${STORES[s.store].name}`;
+    return { url, text, all: encodeURIComponent(`${text}\n${url}`), t: encodeURIComponent(text), u: encodeURIComponent(url) };
+  };
+  const APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M16.400 12.700c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.2-2.800.8-3.500.8s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7 2-1.100 2.800-2.200c.9-1.300 1.200-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.800zM14.100 5.900c.6-.8 1.100-1.900 1-3-1 0-2.100.7-2.800 1.400-.6.700-1.200 1.800-1 2.900 1.100.1 2.200-.5 2.800-1.300z"/></svg>';
+  const GOOGLE = '<svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path fill="#4285F4" d="M22 12.200c0-.7-.1-1.400-.2-2H12v3.900h5.600a4.800 4.800 0 0 1-2.100 3.100v2.600h3.400c2-1.800 3.100-4.500 3.100-7.600z"/><path fill="#34A853" d="M12 22.400c2.800 0 5.200-.9 6.900-2.600l-3.400-2.600c-.9.600-2.100 1-3.500 1-2.700 0-5-1.800-5.800-4.300H2.700v2.700A10.400 10.400 0 0 0 12 22.400z"/><path fill="#FBBC05" d="M6.200 13.900a6.200 6.200 0 0 1 0-4V7.200H2.700a10.400 10.400 0 0 0 0 9.400z"/><path fill="#EA4335" d="M12 5.700c1.500 0 2.900.5 4 1.600l3-3A10.400 10.400 0 0 0 2.700 7.200l3.500 2.700C7 7.500 9.300 5.700 12 5.700z"/></svg>';
+  const sheets = {
+    // One place to log in or sign up: Apple, Google or email
+    sign: () => {
+      const g = st.sg, head = `<div class="head"><h2>${g.up ? "Create your account" : "Welcome back"}</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div>`;
+      const flip = `<p class="flip">${g.up ? "Already have an account?" : "New here?"} <button data-a="signmode">${g.up ? "Log in" : "Create an account"}</button></p>`;
+      if (g.step === "email") return `${head}<div class="body sign"><label>Email<input type="email" data-for="em" value="${esc(g.email || "")}" autocomplete="off" inputmode="email" autocapitalize="off"></label><label>Password<input type="password" data-for="pw" autocomplete="off"></label>${g.up ? `<p class="mute">At least 8 characters.</p>` : `<button class="more" style="padding:0" data-a="forgot">Forgot password?</button>`}
+        ${g.note ? `<p class="${g.bad ? "oops" : "note2"}" role="alert">${g.note}</p>` : ""}<button class="go" data-a="signsubmit">${g.up ? "Create account" : "Log in"}</button><button class="ghost" data-a="signstep:pick">Other ways to ${g.up ? "sign up" : "log in"}</button>${flip}<p class="mute proto">Prototype: type anything here, nothing is sent. Don't use a real password.</p></div>`;
+      return `${head}<div class="body sign"><p class="mute">${g.up ? "Save your sizes, alerts and cart, and get them on any phone." : "Get your sizes, alerts and cart back."}</p>
+        <button class="with dark" data-a="signas:Apple">${APPLE}Continue with Apple</button><button class="with" data-a="signas:Google">${GOOGLE}Continue with Google</button><button class="with" data-a="signstep:email">${ic("mail")}Continue with email</button>
+        ${g.later ? `<button class="ghost" data-a="later">Not now</button>` : ""}${flip}<p class="mute proto">By continuing you agree to the Terms and Privacy Policy.</p></div>`;
+    },
+    // Asks before anything that's a pain to undo
+    confirm: () => {
+      const c = st.cf, s = S[c.id];
+      const [title, text, yes, no] = { cart: ["Remove from cart?", "", "Remove", "Keep it"], logout: ["Log out?", "Your sizes, alerts and cart will be here when you log back in. Alerts stop on this phone until then.", "Log out", "Stay logged in"], erase: ["Delete your account?", "Your sizes, alerts and cart are deleted for good, in every store. This can't be undone.", "Delete account", "Keep my account"] }[c.what];
+      return `<div class="head"><h2>${title}</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">${s ? `<div class="line" style="border:0"><span class="th">${pic(s)}</span><span class="g"><span class="name">${s.name}</span><br><span class="mute">Size ${num(s.size)}, $${s.price}</span></span></div>` : `<p class="mute" style="padding:0 18px 6px;font-size:15px">${text}</p>`}</div><div class="foot"><button class="go ${c.what === "erase" ? "red" : ""}" data-a="yes">${yes}</button><button class="ghost" data-a="close">${no}</button></div>`;
+    },
+    menu: () => {
+      const by = STORES.map((x) => [x, st.bag.map((i) => S[i]).filter((s) => s.store === x.id)]).filter((g) => g[1].length), n = st.bag.length;
+      const store = (a, dot, color, name, on) => `<button class="line" data-a="${a}" ${on ? 'aria-current="true"' : ""}><span class="dot" style="--sc:${color}">${dot}</span><span class="g name">${name}</span>${on ? ic("check") : ""}</button>`;
+      return `<div class="head"><h2>Menu</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">
+        <h3 class="big3">Your cart${n ? ` (${n})` : ""}</h3>${by.map(([x, l]) => `${l.map((s) => `<div class="line"><span class="th">${pic(s)}</span><span class="g"><span class="name">${s.name}</span><br><span class="mute">Size ${num(s.size)}, $${s.price}</span></span><button data-a="drop:${s.id}" aria-label="Remove ${s.name}">${ic("close")}</button></div>`).join("")}<div class="pays"><button class="go sc" style="--sc:${x.color}" data-a="checkout:${x.id}">Check out, $${l.reduce((t, s) => t + s.price, 0)}</button>${by.length > 1 ? `<p class="mute">Ships from ${x.name}</p>` : ""}</div>`).join("") || `<p class="mute" style="padding:0 18px 6px">Nothing in it yet.</p>`}
+        <h3 class="big3">Stores</h3>${st.joined.length > 1 ? store("store:all", st.joined.length, "#101113", "All your stores", st.store === "all") : ""}${st.joined.map((i) => store(`store:${i}`, STORES[i].letter, STORES[i].color, STORES[i].name, st.store === i)).join("")}<button class="line" data-a="find"><span class="dot plus">${ic("plus")}</span><span class="g name">Add a store</span></button></div>`;
+    },
+    share: (id) => {
+      const s = S[id], { all, t, u } = sharing(s), way = (href, i, label) => `<a class="way" href="${href}" ${href.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}><i>${ic(i)}</i>${label}</a>`;
+      return `<div class="head"><h2>Share</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">
+        <div class="line"><span class="th">${pic(s)}</span><span class="g"><span class="name">${s.name}</span><br><span class="mute">$${s.price}, size ${num(s.size)}, ${s.cond.toLowerCase()}</span></span></div>
+        <div class="ways"><button class="way" data-a="copylink:${id}"><i class="${st.shared === id ? "done1" : ""}">${swap(`copylink:${id}`, st.shared === id, "link", "check")}</i><span aria-live="polite">${st.shared === id ? "Copied" : "Copy link"}</span></button>${way(`sms:?&body=${all}`, "chat", "Text")}${way(`https://wa.me/?text=${all}`, "wa", "WhatsApp")}${way(`https://x.com/intent/post?text=${t}&url=${u}`, "x", "X")}${way(`mailto:?subject=${t}&body=${all}`, "mail", "Email")}${navigator.share ? `<a class="way" href="#" role="button" data-more="${id}"><i>${ic("dots")}</i>More</a>` : ""}</div></div>`;
+    },
+    stores: () => `<div class="head"><h2>Your stores</h2><button data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">
+      ${st.joined.length > 1 ? `<button class="line" data-a="store:all"><span class="dot" style="--sc:#101113">${st.joined.length}</span><span class="g name">All your stores</span>${st.store === "all" ? ic("check") : ""}</button>` : ""}
+      ${st.joined.map((i) => { const x = STORES[i], n = S.filter((s) => s.store === i && wants(s) && s.ago < 60).length; return `<button class="line" data-a="store:${i}"><span class="dot" style="--sc:${x.color}">${x.letter}</span><span class="g"><span class="name">${x.name}</span><br><span class="mute">${n ? `${n} just landed in your sizes` : `Nothing new in your sizes`}</span></span>${st.store === i ? ic("check") : ""}</button>`; }).join("")}</div>
+      <div class="foot"><button class="go" data-a="find">Add a store</button></div>`,
+    // Paying happens on the store's own checkout, so this is the last stop
+    checkout: () => {
+      const { items, sent } = st.co, l = items.map((i) => S[i]), x = STORES[l[0].store];
+      return `<div class="head"><h2>Check out</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">${l.map((s) => `<div class="line"><span class="th">${pic(s)}</span><span class="g"><span class="name">${s.name}</span><br><span class="mute">Size ${num(s.size)}, ${s.cond.toLowerCase()}</span></span><b>$${s.price}</b></div>`).join("")}
+        <div class="line"><span class="g name">Total before shipping and tax</span><b>$${l.reduce((t, s) => t + s.price, 0)}</b></div><p class="mute" style="padding:14px 18px 0" aria-live="polite">${sent ? `Prototype ends here. In the real app, ${x.name}'s checkout opens now.` : `You'll pay on ${x.name}'s own checkout.`}</p></div>
+        <div class="foot" style="--sc:${x.color}"><button class="go sc" data-a="${sent ? "close" : "pay"}">${sent ? "Done" : "Continue to checkout"}</button></div>`;
+    },
+
+    filter: () => {
+      const f = st.f, count = (skip, test) => S.filter((s) => passes(s, skip) && test(s)).length;
+      const row = (t, a, on, n) => `<button class="ck ${n || on ? "" : "none"}" role="checkbox" aria-checked="${on}" data-a="${a}"><i>${on ? ic("check") : ""}</i><span class="g">${t}</span><span class="mute">${n}</span></button>`;
+      const q = query(), all = results(), open = (skip) => S.filter((s) => passes(s, skip)), every = (k) => ({ shoe: [...SMALL, ...SIZES, ...BIG], cloth: LETTERS, kid: KIDS })[k];
+      const bySize = open("size"), groups = (f.page || q ? ["shoe", "cloth", "kid"] : [st.kind]).filter((k) => sizesOn(k).length || (ask()?.size == null && new Set(bySize.filter((s) => kd(s) === k).map((s) => s.size)).size > 1));
+      // Only what's in this list, most first. One choice isn't a choice.
+      const tally = (l, get) => [...l.reduce((m, s) => m.set(get(s), (m.get(get(s)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const byBrands = f.page ? [] : tally(open("brand"), (s) => s.brand), brands = byBrands.length > 1 || f.brands.length ? [...byBrands, ...f.brands.filter((b) => !byBrands.some((x) => x[0] === b)).map((b) => [b, 0])] : [];
+      const inBrand = open("line"), oneBrand = new Set(inBrand.map((s) => s.brand)).size === 1, lines = !f.page && (f.line || oneBrand) ? models(inBrand).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })) : [];
+      const conds = tally(open("cond"), (s) => s.cond), hots = count("hot", (s) => s.off), prices = open("price").map((s) => s.price), lowest = Math.min(...prices), highest = Math.max(...prices), top = cap();
+      const szs = (k) => `<h3 class="big3">${{ cloth: "Clothing size", kid: "Kids' shoe size", shoe: "Shoe size" }[k]}</h3><div class="szgrid"><button class="sz ${sizesOn(k).length ? "" : "on"}" data-a="fsize:${k}-every" aria-pressed="${!sizesOn(k).length}">All</button>${every(k).filter((z) => sizesOn(k).includes(z) || bySize.some((s) => kd(s) === k && s.size === z)).map((z) => { const n = count("size", (s) => s.size === z && kd(s) === k), on = sizesOn(k).includes(z); return `<button class="sz ${on ? "on" : ""} ${st.al.sizes[k]?.includes(z) ? "you" : ""} ${n || on ? "" : "none"}" data-a="fsize:${k}-${z}" aria-pressed="${on}" aria-label="Size ${num(z)}, ${n} in stock${st.al.sizes[k]?.includes(z) ? ", your size" : ""}">${num(z)}<sup>${n || ""}</sup></button>`; }).join("")}</div>`;
+      return `<div class="head"><h2>Filter</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">
+      ${groups.map(szs).join("")}
+      ${lines.length > 1 || f.line ? `<h3 class="big3">Model</h3><div class="opts">${lines.map(([x, n]) => `<button class="pill ${f.line === x ? "on" : ""}" data-a="line:${f.line === x ? "" : x}" aria-pressed="${f.line === x}">${x}<span class="mute">${n}</span></button>`).join("")}</div>` : ""}
+      ${brands.length ? `<h3 class="big3">Brand</h3>${brands.map(([b, n]) => row(b, `brand:${b}`, f.brands.includes(b), n)).join("")}` : ""}
+      ${highest > lowest || f.lo !== null || f.hi !== null ? `<div class="byh"><h3 class="big3">Price</h3><span class="mute">${prices.length ? `These run $${lowest} to $${highest}` : ""}</span></div><div class="price"><label><span>$</span><input type="number" inputmode="numeric" min="0" data-for="lo" value="${f.lo ?? ""}" placeholder="0" aria-label="Lowest price"></label><span class="mute">to</span><label><span>$</span><input type="number" inputmode="numeric" min="0" data-for="hi" value="${f.hi ?? ""}" placeholder="Any" aria-label="Highest price"></label></div>
+      <div class="slide two" style="${span(f, top)}"><input type="range" min="0" max="${top}" step="10" data-for="los" value="${Math.min(f.lo ?? 0, top)}" aria-label="Lowest price"><input type="range" min="0" max="${top}" step="10" data-for="his" value="${Math.min(f.hi ?? top, top)}" aria-label="Highest price" aria-valuetext="${payText(f.hi)}"><div class="ends" aria-hidden="true"><span>$0</span><span>$${top / 2}</span><span>$${top}</span></div></div>` : ""}
+      ${conds.length > 1 || f.conds.length ? `<h3 class="big3">Condition</h3>${["New", "Pre-owned"].map((c) => row(c, `cond:${c}`, f.conds.includes(c), conds.find((x) => x[0] === c)?.[1] || 0)).join("")}` : ""}
+      ${f.hot || (hots && hots < open("hot").length) ? `<div class="line" style="margin-top:14px"><span class="g"><span class="name">Hot deals only</span><br><span class="mute">10% or more under StockX</span></span><span class="mute">${hots}</span>${sw("hot", f.hot, "Hot deals only")}</div>` : ""}
+      ${all.length > 1 || f.sort ? `<h3 class="big3">Sort by</h3><div class="seg sorts ${all.filter((s) => s.off).length > 1 || f.sort === 3 ? "four" : ""}">${["Newest", "Lowest price", "Highest price", "Biggest savings"].map((t, i) => (i < 3 || f.sort === i || all.filter((s) => s.off).length > 1 ? `<button data-a="sort:${i}" aria-pressed="${f.sort === i}">${t}</button>` : "")).join("")}</div>` : ""}</div>
+      <div class="foot" style="display:flex;gap:10px"><button class="ghost" style="flex:1" data-a="clear">Clear all</button><button class="go showbtn" style="flex:2" data-a="close">${showText()}</button></div>`;
+    },
+    sizes: () => {
+      const k = st.szk, t = [["shoe", "Shoes"], ["cloth", "Clothing"], ["kid", "Kids"]].filter(([v]) => inKind(v).length);
+      const all = (k === "cloth" ? LETTERS : k === "kid" ? KIDS : [...SMALL, ...SIZES, ...BIG]).filter((z) => !(k === "shoe" && st.women && z > 14.5)), has = (z) => inKind(k).some((s) => s.size === z);
+      const yes = all.filter(has), no = all.filter((z) => !has(z));
+      return `<div class="head"><h2>Shop by size</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">${t.length > 1 ? `<div class="seg" style="margin-top:4px">${t.map(([v, n]) => `<button data-a="szk:${v}" aria-pressed="${v === k}">${n}</button>`).join("")}</div>` : ""}
+        ${k === "shoe" ? `<div class="szhead"><div class="seg">${[["m", "Men's"], ["w", "Women's"]].map(([v, n]) => `<button data-a="who:${v}" aria-pressed="${st.women === (v === "w")}">${n}</button>`).join("")}</div></div>` : ""}
+        <h3 class="big3">In stock</h3><div class="szg">${yes.map((z) => sizeTile(k, z)).join("")}</div>
+        ${no.length ? `<h3 class="big3">Not in stock yet</h3><p class="mute" style="padding:0 18px 12px">Tap a size to hear about anything new in it.</p><div class="szg">${no.map((z) => sizeTile(k, z)).join("")}</div>` : ""}</div>`;
+    },
+    drops: (i) => {
+      const all = dropped(i), t = [["shoe", "Shoes"], ["kid", "Kids"], ["cloth", "Clothing"]].filter(([k]) => all.some((s) => kd(s) === k));
+      const k = t.some(([v]) => v === st.dk) ? st.dk : t[0]?.[0], l = all.filter((s) => kd(s) === k), pick = k && st[KIND[k][0]];
+      const yes = pick == null ? [] : l.filter(mine), no = pick == null ? l : l.filter((s) => !mine(s)), grid = (x) => `<div class="grid ${st.two ? "" : "one"}">${x.map((s) => card(s)).join("")}</div>`;
+      return `<div class="head"><div><h2>${i ? "Earlier this week" : "Dropped today"}</h2><p class="mute" style="margin-top:4px">${all.length} ${all.length === 1 ? "drop" : "drops"} in every size</p></div><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">
+        ${t.length > 1 ? `<div class="seg" style="margin-top:4px;margin-bottom:14px">${t.map(([v, n]) => `<button data-a="dk:${v}" aria-pressed="${v === k}">${n}</button>`).join("")}</div>` : ""}
+        ${viewBar(`${l.length} ${l.length === 1 ? "drop" : "drops"}`)}${yes.length ? `<h3 class="big3">Your size, ${num(pick)}</h3>${grid(yes)}` : ""}${no.length ? `${yes.length ? `<h3 class="big3">Other sizes</h3>` : ""}${grid(no)}` : ""}</div><button class="totop" data-top aria-label="Back to top">${ic("up")}</button>`;
+    },
+    brands: () => `<div class="head"><h2>Brands</h2><button class="ring" data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">${brandGroups(99, "big3")}<div class="empty">Looking for something else?<button class="go" data-a="newalert">Set an alert for any shoe</button></div></div>`,
+    alertset: () => {
+      const part = (k, t, v, body) => `<button class="line set" data-a="open:${k}" aria-expanded="${st.open === k}"><span class="name">${t}</span><span class="val">${v}</span>${ic("down")}</button>${st.open === k ? `<div class="part">${body}</div>` : ""}`;
+      return `<div class="head"><h2>Alert settings</h2><button data-a="close" aria-label="Close">${ic("close")}</button></div><div class="body">
+      <div class="line set"><span class="g name">New arrivals in your size</span>${sw("alon", st.al.on, "New arrivals in your size")}</div>
+      ${st.al.on ? `${part("shoe", "Shoe size", listed(st.al.sizes.shoe), `<div class="szhead"><div class="seg">${[["m", "Men's"], ["w", "Women's"]].map(([v, t]) => `<button data-a="who:${v}" aria-pressed="${st.women === (v === "w")}">${t}</button>`).join("")}</div></div>${sizePills("shoe", "", (st.more ? [...SMALL, ...SIZES, ...BIG] : [...SIZES, ...(st.al.sizes.shoe || []).filter((z) => !SIZES.includes(z))]).filter((z) => !st.women || z < 15))}<button class="more" data-a="more" aria-expanded="${st.more}">${st.more ? "Fewer sizes" : "More sizes"}</button>`)}
+      ${part("cloth", "Clothing size", listed(st.al.sizes.cloth), sizePills("cloth", "", LETTERS))}
+      ${part("kid", "Kids' shoe size", listed(st.al.sizes.kid), sizePills("kid", "", KIDS))}
+      ${part("picks", "Which shoes", st.al.picks.length ? st.al.picks.map(esc).join(", ") : "Everything", `<div class="opts"><button class="pill ${st.al.picks.length ? "" : "on"}" data-a="allpicks" aria-pressed="${!st.al.picks.length}">Everything</button></div><p class="mute" style="padding:12px 18px 8px">Or only what you pick:</p><label class="find" style="margin:0 18px 12px">${ic("search")}<input type="search" data-for="picks" value="${esc(st.pq)}" placeholder="Search shoes and brands" aria-label="Search shoes and brands" autocomplete="off"></label><div class="pk" aria-live="polite">${pickList()}</div>`)}` : ""}
+      ${part("how", "How you hear", [st.al.phone && "Phone", st.al.email && "Email"].filter(Boolean).join(" and ") || "Off", `<div class="line"><span class="g name">Phone notification</span>${sw("alphone", st.al.phone, "Phone notification")}</div><div class="line"><span class="g name">Email</span>${sw("alemail", st.al.email, "Email")}</div>`)}
+      ${st.joined.length > 1 ? part("stores", "Stores", st.joined.filter((i) => !st.al.off.includes(i)).length + ` of ${st.joined.length}`, st.joined.map((i) => `<div class="line"><span class="dot" style="--sc:${STORES[i].color}">${STORES[i].letter}</span><span class="g name">${STORES[i].name}</span>${sw(`alstore:${i}`, !st.al.off.includes(i), STORES[i].name)}</div>`).join("")) : ""}</div>
+      <div class="foot"><button class="go" data-a="close">Done</button></div>`;
+    },
+    alert: () => {
+      const d = st.d, sizes = d.kind === "cloth" ? LETTERS : d.kind === "kid" ? KIDS : [...SMALL, ...SIZES, ...BIG].filter((z) => !st.women || z < 15);
+      const head = `<div class="head"><h2>${d.at === null ? "New alert" : d.just ? "Alert set" : "Edit alert"}</h2><button data-a="close" aria-label="Close">${ic("close")}</button></div>`;
+      if (!d.name) return `${head}<div class="body"><label class="find" style="margin:0 18px 8px">${ic("search")}<input type="search" data-for="alert" value="${esc(d.q)}" placeholder="Search any shoe on StockX" aria-label="Search any shoe on StockX" autocomplete="off"></label><div class="match">${suggest()}</div></div>`;
+      return `${head}<div class="body"><div class="what">${d.img ? `<span class="th wht">${sxPic(d.img, 240)}</span>` : d.sid != null ? `<span class="th">${pic(S[d.sid])}</span>` : ""}<div class="g"><p class="name">${esc(d.name)}</p>${d.just ? `<p class="mute">We'll tell you the second a size ${num(d.size)} lands. Narrow it down if you like.</p>` : ""}</div></div>
+        <h3>Size</h3><div class="hs row8" data-g="dsizes">${[null, ...sizes].map((z) => `<button class="pill ${d.size === z ? "on" : ""}" data-a="dsize:${z ?? "any"}" aria-pressed="${d.size === z}" ${d.size === z ? "data-near" : ""}>${z === null ? "Any" : num(z)}</button>`).join("")}</div>
+        <div class="pay"><h3 id="payl">Most I'd pay</h3><label class="paybox"><span>$</span><input type="number" inputmode="numeric" min="1" data-for="maxbox" value="${d.max ?? ""}" placeholder="Any" aria-label="Most I'd pay, in dollars"></label></div>
+        <div class="slide"><input type="range" min="10" max="${TOP}" step="10" data-for="max" value="${Math.min(d.max ?? TOP, TOP)}" style="--p:${payPct(d.max)}%" aria-labelledby="payl" aria-valuetext="${payText(d.max)}"><div class="ends" aria-hidden="true"><span>$10</span><span>$500</span><span>Any price</span></div></div>
+        <h3>Condition</h3>${pills([["Either", "dcond:", !d.cond], ["New", "dcond:New", d.cond === "New"], ["Pre-owned", "dcond:Pre-owned", d.cond === "Pre-owned"]])}</div>
+        <div class="foot"><button class="go" data-a="dsave">${d.at === null ? "Set alert" : d.just ? "Done" : "Save"}</button>${d.at === null ? "" : `<div style="display:flex">${d.back ? `<button class="ghost" data-a="backshoe">Back to the ${d.kind === "cloth" ? "item" : "shoe"}</button>` : ""}<button class="ghost" data-a="ddelete">Delete alert</button></div>`}</div>`;
+    },
+    shoe: (id) => { const s = S[id], x = STORES[s.store], inBag = st.bag.includes(id); return `<div class="head"><button data-a="close" aria-label="Close">${ic("close")}</button><span class="store" style="min-height:0"><span class="dot" style="--sc:${x.color}">${x.letter}</span>${x.name}</span><span style="display:flex"><button class="bagbtn" style="margin:0" data-a="share:${id}" aria-label="Share ${s.name}">${ic("share")}</button>${bagBtn()}</span></div><div class="body" style="flex:1">
+      <div class="hero">${gallery(s, true)}</div><div class="pair"><div><div class="mute">${s.cloth ? "Clothing" : s.kid ? "Kids' shoe" : "Shoe"} size</div><div class="num">${num(s.size)}</div></div><div style="text-align:right"><div class="mute">${s.cond}</div><div class="num">$${s.price}</div></div></div>
+      <div style="padding:16px 18px"><h2 style="font-size:20px;line-height:1.25">${s.name}</h2>${s.gone ? `<p class="mute" style="margin-top:6px">This one sold.</p>` : ""}${about(s)}</div>${s.off && !s.gone ? `<section class="deal"><h3>${ic("fire")}Hot deal</h3><div><span>${x.name}</span><b>$${s.price}</b></div><div class="mute"><span>StockX</span><s>$${s.market}</s></div><p>You save $${s.off}</p></section>` : ""}${otherSizes(s)}</div>
+      <div class="foot" style="--sc:${x.color}">${s.gone ? `<button class="go" data-a="want:${id}-${s.size}">${askedFor(s.name, s.size) >= 0 ? `Alert set for size ${num(s.size)}` : `Tell me if a ${num(s.size)} comes back`}</button>` : `<button class="go sc" data-a="buy:${id}">Buy now</button><button class="ghost ico" data-a="${inBag ? "go:bag" : `bag:${id}`}">${swap(`bag:${id}`, inBag, "bag", "check")}${inBag ? "In your cart, view it" : "Add to cart"}</button>`}</div>`; },
+  };
+  const NAV = [["home", "Home"], ["grid", "Shop", "shop"], ["search", "Search", "seek"], ["bell", "Alerts", "alerts"], ["user", "You", "you"]];
+
+  let last = "", lastSheet = null, lastOpened = "";
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, EASE = "cubic-bezier(.22,1,.36,1)";
+  let arrive = "enter";
+  const edge = (t) => { const max = t.scrollWidth - t.clientWidth, l = t.scrollLeft > 2, r = max > 2 && t.scrollLeft < max - 2; t.dataset.fade = l && r ? "both" : l ? "left" : r ? "right" : ""; };
+  let lastTwo = false;
+  const rest = (t) => t?.querySelectorAll("img[data-src]").forEach((i) => { i.src = i.dataset.src; i.removeAttribute("data-src"); });
+  for (const n of ["pointerdown", "pointerenter"]) el.addEventListener(n, (e) => rest(e.target.closest?.(".track")), true);
+  const reach = (t) => {
+    if (!t) return;
+    const bar = t.querySelector(".bar.two,.vbar,.dialbar"), z = el.currentCSSZoom || 1;
+    if (bar) bar.classList.toggle("stuck", t.scrollTop > 8 && bar.getBoundingClientRect().top - t.getBoundingClientRect().top < (bar.matches(".dialbar") ? -18 : 2) * z);
+    (t.closest(".sheet") || el).querySelector(":scope>.totop")?.classList.toggle("on", t.scrollTop > t.clientHeight);
+  };
+  const edges = () => el.querySelectorAll(".hs:not(.track)").forEach(edge);
+  // The photo moves from where it was (a card, or the shoe's page) to here
+  const photo = (box) => box?.querySelector(".gal,.pic");
+  const fly = (to, was) => {
+    if (!to || !was || calm()) return;
+    const r = to.getBoundingClientRect(); if (!r.width) return;
+    const tile = to.closest(".tile"); if (tile) tile.style.zIndex = 4;
+    to.style.transformOrigin = "0 0";
+    to.animate([{ transform: `translate(${(was.left - r.left) / (to.currentCSSZoom || 1)}px,${(was.top - r.top) / (to.currentCSSZoom || 1)}px) scale(${was.width / r.width})` }, { transform: "none" }], { duration: 320, easing: EASE }).finished.finally(() => { to.style.transformOrigin = ""; if (tile) tile.style.zIndex = ""; });
+  };
+  const pulse = (b, saved) => {
+    if (!b || b.disabled || b.tagName !== "BUTTON" || calm()) return;
+    const quiet = b.matches(".line,.ck,.dial button,.shoe>button,.mini>button");
+    b.style.setProperty("--pop", b.offsetWidth > 200 ? 1.02 : saved ? 1.08 : 1.05);
+    b.classList.remove("pulse", "rung"); void b.offsetWidth;
+    b.classList.add("pulse"); if (!quiet) b.classList.add("rung");
+    setTimeout(() => b.classList.remove("pulse", "rung"), 650);
+  };
+  // Each list remembers its own place: the same screen, store, size and
+  // filters open where they were left
+  const spot = () => JSON.stringify([st.screen, st.store, st.kind, st.size, st.cs, st.ks, st.f, st.screen === "seek" ? st.fq : ""]);
+  let lastSpot = "";
+  const save = () => {
+    if (!KEEP || !touched || !el.isConnected) return;
+    const page = el.querySelector(".scroll");
+    if (page) { delete tops[lastSpot]; tops[lastSpot] = page.scrollTop; }
+    tops = Object.fromEntries(Object.entries(tops).slice(-30));
+    const photos = [...el.querySelectorAll("[data-g]")].filter((t) => t.scrollLeft).map((t) => [t.dataset.g, t.scrollLeft]);
+    try { localStorage.setItem(KEEP, JSON.stringify({ version: VERSION, st, tops, photos, body: el.querySelector(".sheet .body")?.scrollTop || 0 })); } catch { /* storage off: lasts for this visit */ }
+    el.dispatchEvent(new Event("kept"));
+  };
+  const settle = () => {
+    const page = el.querySelector(".scroll"), body = el.querySelector(".sheet .body");
+    if (page) page.scrollTop = tops[lastSpot] || 0;
+    if (body) body.scrollTop = kept.body;
+    for (const [g, x] of kept.photos) { const t = el.querySelector(`[data-g="${g}"]`); if (t) t.scrollLeft = x; }
+  };
+  function draw() {
+    const old = el.querySelector(".scroll"), top = old?.scrollTop || 0, body = el.querySelector(".sheet .body")?.scrollTop || 0, focus = el.contains(document.activeElement) && document.activeElement.dataset.a, typing = el.contains(document.activeElement) && document.activeElement.dataset.for;
+    const at = [...el.querySelectorAll("[data-g]")].filter((t) => t.scrollLeft).map((t) => [t.dataset.g, t.scrollLeft]);
+    const key = st.screen + st.store + st.kind, [kind, arg] = (st.sheet || "").split(":");
+    const pinned = st.screen === "home" && last.startsWith("home") && !!old?.querySelector(".dialbar.stuck");
+    // A list switched while the dial is pinned starts below the bubbles
+    st.room = pinned && (!!st.room || key !== last || spot() !== lastSpot);
+    const behind = st.sheet ? "inert" : "", before = lastSpot;
+    // Two columns or one: the shoe they were looking at stays in view
+    const eye = old && key === last && !!st.two !== lastTwo && top > 60 ? [...old.querySelectorAll(".grid .shoe")].find((x) => x.getBoundingClientRect().bottom > old.getBoundingClientRect().top + 90)?.querySelector("[data-a^='shoe:']").dataset.a : null;
+    lastTwo = !!st.two;
+    el.innerHTML = (["join", "welcome"].includes(st.screen) ? screens[st.screen]() : st.screen === "search" && !st.joined.length ? `<div class="scroll">${screens.search()}</div>` : `<div class="scroll ${st.room ? "room" : ""}" ${behind}>${screens[st.screen]()}</div><nav aria-label="App" ${behind}>${NAV.map(([i, t, g = i]) => `<button data-a="go:${g}" ${st.screen === g || (g === "shop" && ["browse", "find"].includes(st.screen)) ? 'aria-current="page"' : ""}>${ic(i)}${t}</button>`).join("")}</nav><button class="totop" data-top aria-label="Back to top">${ic("up")}</button>`) +
+      (st.sheet ? `<div class="shade ${!lastSheet && last ? "in" : ""}" data-a="close"></div><section class="sheet ${["shoe", "filter", "brands", "sizes"].includes(kind) || (kind === "alert" && !st.d.name) ? "full" : ""} ${st.sheet !== lastSheet && last ? arrive : ""} ${kind === "drops" ? "tall" : kind === "menu" ? "side" : ""}" role="dialog" aria-label="${kind}">${sheets[kind](+arg)}</section>` : "");
+    if (old) { delete tops[lastSpot]; tops[lastSpot] = top; }
+    lastSpot = spot();
+    // Too few pairs to fill the screen: room below, so the dial can stay pinned
+    if (st.room) {
+      const l = el.querySelector(".scroll"), d = l?.querySelector(".dialbar");
+      if (d) { const z = el.currentCSSZoom || 1, need = Math.ceil((d.getBoundingClientRect().top - l.getBoundingClientRect().top) / z) + 22 - (l.scrollHeight - l.clientHeight); if (need > 0) l.style.paddingBottom = `${parseFloat(getComputedStyle(l).paddingBottom) + need}px`; }
+    }
+    if (el.querySelector(".scroll")) el.querySelector(".scroll").scrollTop = key === last ? top : tops[lastSpot] || 0;
+    const list = el.querySelector(".scroll"), bar = list?.querySelector(".bar.two,.dialbar");
+    // New filters, new list: back to its start, with Filter still at the top
+    if (bar && (key === last ? before !== lastSpot : pinned)) { list.scrollTop = 0; const at = (bar.getBoundingClientRect().top - list.getBoundingClientRect().top) / (el.currentCSSZoom || 1); list.scrollTop = Math.min(key === last ? top : Infinity, at + (bar.matches(".dialbar") ? 20 : 0)); }
+    // Already pinned before the tap: it comes back small, without shrinking again
+    if (bar) { bar.classList.add("still"); reach(list); requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.remove("still"))); }
+    if (eye) { const c = list.querySelector(`.grid [data-a="${eye}"]`)?.closest(".shoe"); if (c) list.scrollTop += c.getBoundingClientRect().top / (el.currentCSSZoom || 1) - list.getBoundingClientRect().top / (el.currentCSSZoom || 1) - 78; }
+    if (st.sheet === lastSheet && st.sheet) el.querySelector(".sheet .body").scrollTop = body;
+    else if (st.sheet?.startsWith("drops:")) el.querySelector(".sheet .body").scrollTop = st.dropTop;
+    for (const [g, x] of at) { const t = el.querySelector(`[data-g="${g}"]`); if (t) t.scrollLeft = x; }
+    requestAnimationFrame(() => { edges(); reach(el.querySelector(".scroll")); reach(el.querySelector(".sheet[aria-label=drops] .body")); });
+    for (const box of el.querySelectorAll(".scroll,.sheet .body")) { const B = box.getBoundingClientRect(); for (const i of box.querySelectorAll(".track img:first-child")) { const r = i.getBoundingClientRect(); if (r.top > B.bottom) break; if (r.bottom > B.top) i.loading = "eager"; } }
+    el.querySelectorAll(".big .track").forEach(dots);
+    const opened = `${st.sheet}|${st.sheet === "alert" ? st.d.name : ""}`, close = opened !== lastOpened && el.querySelector("[data-near]");
+    if (close) close.parentElement.scrollLeft = close.offsetLeft - close.parentElement.offsetLeft - (kind === "alert" ? 120 : 18);
+    lastOpened = opened;
+    const feed = el.querySelector(".feed");
+    if (feed) roll(feed);
+    const dial = el.querySelector(".dial"), on = dial?.querySelector("[aria-pressed=true]");
+    if (on) dial.scrollLeft = on.offsetLeft - dial.offsetLeft - (dial.clientWidth - 92) / 2;
+    if (focus) (st.sheet && st.sheet !== lastSheet ? el.querySelector(".sheet button") : [...el.querySelectorAll("button")].find((b) => b.dataset.a === focus))?.focus({ preventScroll: true });
+    if (typing) el.querySelector(`[data-for=${typing}]`)?.focus({ preventScroll: true });
+    if (st.sheet && el.firstElementChild.matches(".welcome,.join")) el.firstElementChild.inert = true;
+    last = key; lastSheet = st.sheet; if (["browse", "find"].includes(st.screen)) st.shop = st.screen;
+    save();
+  }
+
+  const kindOf = (name) => { const s = S.find((x) => x.name === name); return s?.cloth ? "cloth" : s?.kid ? "kid" : "shoe"; };
+  const named = (name, x) => { const k = x?.kind ?? kindOf(name); Object.assign(st.d, { name, img: x?.img || 0, kind: k, size: { shoe: st.size, kid: st.ks ?? null, cloth: st.cs }[k] }); };
+  const flipIn = (l, v) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
+  const use = (g) => { const was = st.owner || "shop"; if (was === g) return; st[`f_${was}`] = st.f; st.f = st[`f_${g}`] || noFilters(); st.owner = g; };
+  const remember = () => { const q = st.fq.trim(); if (q.length > 1) st.recent = [q, ...st.recent.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6); };
+  const say = (text) => { el.querySelector(".toast")?.remove(); const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = text; el.append(t); setTimeout(() => t.remove(), 1800); };
+  const MINE = ["joined", "bag", "saved", "recent", "size", "cs", "ks", "store", "kind", "al", "women"];
+  const signedIn = (user) => {
+    st.user = user; st.sheet = null;
+    if (!st.joined.length) {
+      if (st.kept) { for (const k of MINE) st[k] = st.kept[k]; st.screen = "home"; st.kept = null; }
+      else if (st.sg.up) st.screen = "search";
+      else { st.joined = [0, 1]; st.size = 9.5; st.cs = "M"; st.store = 0; st.screen = "home"; }
+    }
+    setTimeout(() => say(st.sg.up ? "Account created" : "Logged in"));
+  };
+  const acts = {
+    hits: (v) => (st.hits = v === "1"), myalerts: () => { st.hits = false; st.screen = "alerts"; }, savedon: (v) => (st.saved[v].on = !st.saved[v].on),
+    alon: () => (st.al.on = !st.al.on), alphone: () => (st.al.phone = !st.al.phone), alemail: () => (st.al.email = !st.al.email),
+    more: () => (st.more = !st.more), open: (v) => (st.open = st.open === v ? null : v), set: (v) => { st.open = v; st.sheet = "alertset"; },
+    readall: (v) => (st.readall = +v),
+    // A phone opens its own share menu; a computer copies the link
+    share: (v) => { if (st.sheet?.startsWith("drops:")) st.dropTop = el.querySelector(".sheet .body").scrollTop; st.sh = { back: st.sheet }; st.shared = null; st.sheet = `share:${v}`; },
+    copylink: (v) => {
+      const { url } = sharing(S[v]);
+      // The check shows only once it's really copied
+      const copied = (ok) => {
+        if (!el.isConnected) return;
+        if (ok) { st.shared = +v; st.did = `copylink:${v}`; draw(); st.did = null; } else say("Couldn't copy the link");
+      };
+      const byHand = () => { const t = document.createElement("textarea"); t.value = url; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand("copy"); } catch { /* not allowed */ } t.remove(); return ok; };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => copied(true), () => copied(byHand())); else setTimeout(() => copied(byHand()));
+    },
+    allhits: () => (st.allhits = !st.allhits), szopen: (v) => (st.szopen = +v),
+    look: (v) => { use("seek"); st.screen = "seek"; st.fq = v; st.sheet = null; st.f = noFilters(); remember(); }, forget: () => (st.recent = []),
+    sx: (v) => { remember(); const a = ask(); acts.newalert(); acts.dname(v); acts.told(a); }, back: () => (st.screen = st.prev || "home"),
+    // These open Listings already filtered, in every size unless one was picked
+    szall: (v) => { st.szk = v; st.sheet = "sizes"; }, szk: (v) => (st.szk = v),
+    toList: (f) => { use("shop"); st.sheet = null; st.f = { ...noFilters(), ...f }; st.screen = "browse"; },
+    view: (v) => (st.two = v === "two"),
+    hot: () => (st.f.hot = !st.f.hot), upto: (v) => { st.f.lo = null; st.f.hi = +v; },
+    mysize: () => { for (const [k, l] of Object.entries(st.al.sizes)) if (l) st.f.sizes[k] = l.length ? [...l] : ["none"]; for (const k in st.f.sizes) if (st.f.sizes[k][0] === "none") delete st.f.sizes[k]; },
+    unsay: (v) => { const t = ask().said[v].text; st.fq = st.fq.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['’`]"), "i"), " ").replace(/\s+/g, " ").trim(); },
+    hotdeals: () => { acts.allstock(); st.f.hot = true; st.f.sort = SORTS.length - 1; st.kind = landsOn((s) => s.off)[0]; },
+    allstock: () => { st.kind = sells("Sneakers") ? "shoe" : "cloth"; acts.toList({ sizes: { shoe: [], kid: [], cloth: [] } }); },
+    bycond: (v) => { acts.allstock(); st.f.conds = [v]; st.kind = landsOn((s) => s.cond === v)[0]; },
+    bysize: (v) => { const [k, z] = v.split("-"); st.kind = k; if (k === "kid" && st.ks === undefined) st.ks = null; acts.toList({ sizes: { [k]: [k === "shoe" ? +z : z] } }); },
+    // A brand opens in Listings, every size, ready to filter
+    bybrand: (v) => acts.toList({ page: v }), line: (v) => (st.f.line = v || null),
+    leave: () => { st.f = noFilters(); st.screen = "find"; },
+    want: (v) => {
+      const i = v.indexOf("-"), x = S[v.slice(0, i)], z = typeof x.size === "string" ? v.slice(i + 1) : +v.slice(i + 1);
+      let at = askedFor(x.name, z);
+      const just = at < 0;
+      if (just) { at = 0; st.saved.unshift({ name: x.name, sid: x.id, kind: kindOf(x.name), size: z, max: null, cond: null, on: true }); }
+      st.from = { id: x.id, screen: st.screen };
+      acts.myalerts(); acts.edit(at); st.d.just = just; st.d.back = true;
+    },
+    backshoe: () => { const { id, screen } = st.from; acts.dsave(); st.screen = screen; st.sheet = `shoe:${id}`; },
+    seealerts: () => { st.sheet = null; acts.myalerts(); },
+    alsize: (v) => {
+      const [k, z] = v.split("-"), l = st.al.sizes;
+      l[k] = z === "all" ? (l[k] === null ? [] : null) : flipIn(l[k] ?? [], k === "shoe" ? +z : z);
+      l[k]?.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      // Picking a kids' size adds the Kids tab on Home; clearing them removes it
+      if (k === "kid") { st.ks = l.kid === null ? null : l.kid.includes(st.ks) ? st.ks : l.kid[0]; if (st.ks === undefined && st.kind === "kid") st.kind = "shoe"; }
+    },
+    allpicks: () => (st.al.picks = []), pickline: (v) => { st.al.picks = flipIn(st.al.picks, v); st.pq = ""; }, alstore: (v) => (st.al.off = flipIn(st.al.off, +v)),
+    // Their own words as the alert: "any Foamposite"
+    askfor: () => { remember(); const a = ask(); acts.newalert(); named(a.words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")); acts.told(a); },
+    // Size, price and condition they already said go straight into the alert
+    told: (a) => { if (!a) return; if (a.size !== null) { st.d.size = a.size; st.d.kind = typeof a.size === "number" ? "shoe" : /\d/.test(a.size) ? "kid" : "cloth"; } if (a.hi !== null) st.d.max = a.hi; if (a.cond) st.d.cond = a.cond; },
+    newalert: (v) => { st.d = { at: null, q: "", name: "", kind: "shoe", size: null, max: null, cond: null }; if (v) { named(S[v].name); st.d.size = S[v].size; } st.sheet = "alert"; },
+    edit: (v) => { st.d = { ...st.saved[v], at: +v, q: "" }; st.sheet = "alert"; },
+    dname: (v) => named(STOCKX[v].name, STOCKX[v]), dtyped: () => st.d.q.trim() && named(st.d.q.trim()),
+    dsize: (v) => (st.d.size = v === "any" ? null : st.d.kind === "shoe" ? +v : v), dcond: (v) => (st.d.cond = v || null),
+    dsave: () => { const { name, img, sid, kind, size, max, cond, at } = st.d, x = { name, img, sid, kind, size, max, cond, on: true }; if (at === null) st.saved.unshift(x); else st.saved[at] = x; acts.myalerts(); st.sheet = null; },
+    ddelete: () => { st.saved.splice(st.d.at, 1); st.sheet = null; },
+    size: (v) => { delete st.f.sizes[st.kind]; st[KIND[st.kind][0]] = v === "all" ? null : st.kind === "shoe" ? +v : v; if (st.screen === "home") st.tip = false; }, who: (v) => { st.who = v; if (v !== "k") st.women = v === "w"; }, pickkid: (v) => (st.ks = st.ks === v ? undefined : v),
+    forkid: () => { if (st.ks === undefined) { st.ks = null; st.tip = true; } st.kind = "kid"; st.screen = "home"; if (!sells("Sneakers")) st.store = "all"; }, tip: () => (st.tip = false), skip: () => { st.f = noFilters(); st.size = st.cs = null; st.ks = undefined; acts.join(); },
+    // Tap a picked size again to clear it
+    pickshoe: (v) => (st.size = st.size === +v ? null : +v), pickcloth: (v) => (st.cs = st.cs === v ? null : v),
+    kind: (v) => { if (st.kind !== v) { st.f.brands = []; st.f.line = null; } st.kind = v; }, closet: () => { st.kind = "cloth"; st.screen = "home"; if (!sells("Clothing")) st.store = "all"; }, go: (v) => {
+      if (v === "seek") { if (st.screen === "seek") { st.fq = ""; st.f = noFilters(); } use("seek"); } else if (v === "shop") use("shop");
+      // Shop opens where they left it; tapped again, it goes back to its front
+      if (v === "shop") { const inside = ["browse", "find"].includes(st.screen); if (!inside && st.shop === "browse") { st.sheet = null; st.screen = "browse"; return; } v = "find"; if (inside) st.f = noFilters(); }
+      if (st.f.page && v === "find") st.f = noFilters(); if (v === "bag" && st.screen !== "bag") st.prev = st.screen; st.sheet = null; st.screen = v; }, sheet: (v) => { st.sheet = v; st.pq = ""; st.open = null; }, buy: (v) => { if (st.sheet?.startsWith("drops:")) st.dropTop = el.querySelector(".sheet .body").scrollTop; st.co = { items: [+v], back: st.sheet }; st.sheet = "checkout"; }, checkout: (v) => { st.co = { items: st.bag.filter((i) => S[i].store === +v), back: null }; st.sheet = "checkout"; }, pay: () => (st.co.sent = true),
+    close: () => { if (st.sheet === "confirm") { st.sheet = st.cf.back; return; } if (st.sheet?.startsWith("share:")) { st.sheet = st.sh.back; return; } if (st.sheet === "checkout") { st.sheet = st.co.back; return; } const back = st.sheet?.startsWith("shoe:") && st.under; st.sheet = back || null; st.under = null; },
+    drops: (v) => { st.sheet = `drops:${v}`; st.dk = st.kind; st.dropTop = 0; }, dk: (v) => { st.dk = v; el.querySelector(".sheet .body").scrollTop = 0; },
+    shoe: (v) => {
+      if (st.screen === "seek" && !st.sheet) remember();
+      if (st.sheet?.startsWith("drops:")) { st.under = st.sheet; st.dropTop = el.querySelector(".sheet .body").scrollTop; } else if (!st.sheet?.startsWith("shoe:")) st.under = null;
+      st.sheet = `shoe:${v}`;
+    },
+    join: () => {
+      const z = st.al.sizes, none = st.size === null && st.cs === null && !st.ks;
+      if (!st.joined.length) { st.tip = true; st.al.sizes = { shoe: none ? null : st.size === null ? [] : [st.size], cloth: none ? null : st.cs === null ? [] : [st.cs], kid: st.ks ? [st.ks] : [] }; }
+      else for (const [k, v] of [["shoe", st.size], ["cloth", st.cs], ["kid", st.ks]]) if (v != null && z[k] && !z[k].includes(v)) z[k].push(v);
+      if (!st.user && !st.joined.length) { st.sg = { up: true, step: "pick", later: true }; st.sheet = "sign"; }
+      if (!st.joined.includes(st.joining)) st.joined.push(st.joining); st.store = st.joining; st.screen = "home"; 
+      st.kind = !sells("Sneakers") ? "cloth" : st.size !== null ? "shoe" : st.ks ? "kid" : st.cs !== null && sells("Clothing") ? "cloth" : "shoe"; },
+    cat: (v) => (st.cat = st.cat === v ? null : v),
+    // Already in the store: straight to it
+    pick: (v) => { st.joining = +v; if (st.joined.includes(+v)) acts.join(); else st.screen = "join"; },
+    // Stands in for the camera: the Lab's code, or the next store's
+    scan: () => { const next = STORES.find((x) => !st.joined.includes(x.id)); if (next) acts.pick(next.id); },
+    login: () => { st.sg = { up: false, step: "pick", later: false }; st.sheet = "sign"; },
+    signmode: () => { st.sg.up = !st.sg.up; st.sg.note = ""; }, signstep: (v) => { st.sg.step = v; st.sg.note = ""; }, later: () => (st.sheet = null),
+    signas: (v) => signedIn({ email: "jordan@example.com", how: v }),
+    signsubmit: () => {
+      const g = st.sg, email = el.querySelector("[data-for=em]").value.trim(), pw = el.querySelector("[data-for=pw]").value;
+      g.email = email; g.bad = true;
+      g.note = !/^\S+@\S+\.\S+$/.test(email) ? "Enter your email, like name@example.com." : pw.length < (g.up ? 8 : 1) ? (g.up ? "Use a password with at least 8 characters." : "Enter your password.") : "";
+      if (!g.note) signedIn({ email, how: "email" });
+    },
+    forgot: () => { const g = st.sg; g.email = el.querySelector("[data-for=em]").value.trim(); g.bad = !/^\S+@\S+\.\S+$/.test(g.email); g.note = g.bad ? "Enter your email first, then tap Forgot password." : `If ${esc(g.email)} has an account, a link to set a new password is on its way.`; },
+    askfirst: (v) => { st.cf = { what: v, back: st.sheet }; st.sheet = "confirm"; },
+    unbag: (v) => { if (st.sheet?.startsWith("drops:")) st.dropTop = el.querySelector(".sheet .body").scrollTop; st.cf = { what: "cart", id: +v, back: st.sheet }; st.sheet = "confirm"; },
+    yes: () => {
+      const c = st.cf; st.sheet = c.back;
+      if (c.what === "cart") { acts.drop(c.id); st.did = `drop:${c.id}`; return; }
+      // Their account keeps everything for next time; deleting keeps nothing
+      st.kept = c.what === "logout" ? Object.fromEntries(MINE.map((k) => [k, st[k]])) : null;
+      Object.assign(st, { user: null, joined: [], bag: [], saved: [], recent: [], size: null, cs: null, ks: undefined, store: 0, kind: "shoe", sheet: null, screen: "welcome", f: noFilters(), f_shop: null, f_seek: null, fq: "", shop: null });
+      setTimeout(() => say(c.what === "logout" ? "Logged out" : "Account deleted"));
+    }, find: () => { st.sheet = null; st.q = ""; st.cat = null; st.screen = "search"; }, ask: () => (st.asked = st.q.trim().toLowerCase()), store: (v) => { st.store = v === "all" ? v : +v; st.sheet = null; if (!sells(cloth() ? "Clothing" : "Sneakers")) acts.kind(cloth() ? "shoe" : "cloth"); },
+    brand: (v) => (st.f.brands = st.f.brands.includes(v) ? st.f.brands.filter((b) => b !== v) : [...st.f.brands, v]), cond: (v) => (st.f.conds = flipIn(st.f.conds, v)), sort: (v) => (st.f.sort = +v), stock: () => (st.f.stock = !st.f.stock), noprice: () => (st.f.lo = st.f.hi = null),
+    fsize: (v) => { const i = v.indexOf("-"), k = v.slice(0, i), t = v.slice(i + 1), z = k === "shoe" && t !== "every" ? +t : t; st.f.sizes[k] = t === "every" ? [] : flipIn(sizesOn(k), z).sort((a, b) => order.indexOf(a) - order.indexOf(b)); }, clear: () => (st.f = { ...noFilters(), sizes: { shoe: [], kid: [], cloth: [] }, page: st.f.page, sort: st.f.sort }),
+    bag: (v) => !st.bag.includes(+v) && st.bag.push(+v), drop: (v) => (st.bag = st.bag.filter((i) => i !== +v)),
+  };
+  const SAVES = ["bag", "want", "alsize", "join", "dsave", "pay", "ask", "askfor", "savedon", "pickline", "alstore"];
+  let drag = null, moved = false;
+  el.addEventListener("click", (e) => {
+    if (moved) { moved = false; return; }
+    const a = e.target.closest("[data-a]");
+    if (!a) return pulse(e.target.closest("button"));
+    const id = a.dataset.a, i = id.indexOf(":"), [k, v] = i < 0 ? [id] : [id.slice(0, i), id.slice(i + 1)];
+    const leaving = k === "close" && st.sheet?.startsWith("shoe:") ? st.sheet : null;
+    const was = k === "shoe" ? photo(a.closest(".shoe,.mini") || a)?.getBoundingClientRect() : leaving ? photo(el.querySelector(".hero"))?.getBoundingClientRect() : null;
+    arrive = leaving ? "" : was ? "grow" : "enter"; st.did = id;
+    acts[k]?.(v); draw(); st.did = null; arrive = "enter";
+    const live = (x) => [...el.querySelectorAll("[data-a]")].filter((b) => b.dataset.a === x && !b.closest("[inert]"));
+    if (k === "shoe") fly(photo(el.querySelector(".hero")), was);
+    else if (leaving) fly(photo(live(leaving).map((b) => b.closest(".shoe,.mini")).find(Boolean)), was);
+    else if (k === "bag") { pulse(el.querySelector(".foot .ico"), true); pulse(live(`unbag:${v}`)[0], true); pulse([...el.querySelectorAll("[data-a=\"go:bag\"].bagbtn")].filter((b) => !b.closest("[inert]")).pop()); }
+    else pulse(live(id).find((b) => b.tagName === "BUTTON"), SAVES.includes(k));
+    if (k === "go" && v === "seek" && !st.fq) el.querySelector("[data-for=browse]").focus({ preventScroll: true });
+    if (k === "newalert" && !v) el.querySelector("[data-for=alert]").focus({ preventScroll: true });
+  });
+  // Photos wipe in the first time each one loads
+  const shown = new Set();
+  el.addEventListener("load", (e) => { const m = e.target; if (m.tagName !== "IMG" || shown.has(m.src)) return; shown.add(m.src); if (m.closest(".tile,.hero") && m.matches(".pic,.track img:first-child")) m.classList.add("wipe"); }, true);
+  // Dragging photos with a mouse, with a rubber band past the first and
+  // last one (phones do both on their own)
+  el.addEventListener("pointerdown", (e) => { moved = false; const t = e.pointerType === "mouse" && !e.button && e.target.closest(".track"); drag = t ? { t, x: e.clientX, left: t.scrollLeft } : null; });
+  el.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const { t, x, left } = drag, dx = e.clientX - x, max = t.scrollWidth - t.clientWidth, want = left - dx;
+    if (Math.abs(dx) > 5) moved = true;
+    if (!moved) return;
+    t.style.scrollSnapType = "none"; t.style.transition = "none"; t.scrollLeft = want;
+    const over = want < 0 ? -want : want > max ? max - want : 0;
+    t.style.transform = over ? `translateX(${Math.sign(over) * 48 * (1 - 1 / (Math.abs(over) / 90 + 1))}px)` : "";
+  });
+  const letGo = (e) => {
+    if (!drag) return;
+    const { t, x, left } = drag, dx = e.clientX - x, w = t.clientWidth; drag = null;
+    if (!moved) return;
+    const to = Math.max(0, Math.min(t.children.length - 1, Math.round(left / w) + (dx < -40 ? 1 : dx > 40 ? -1 : 0)));
+    t.style.transition = calm() ? "none" : `transform .42s ${EASE}`; t.style.transform = "";
+    t.scrollTo({ left: to * w, behavior: calm() ? "auto" : "smooth" });
+    setTimeout(() => { t.style.scrollSnapType = t.style.transition = ""; }, 480);
+    // Let go outside the photos: no click follows to clear this
+    setTimeout(() => (moved = false), 0);
+  };
+  el.addEventListener("pointerup", letGo); el.addEventListener("pointerleave", letGo);
+  el.addEventListener("input", (e) => { if (!["search", "number", "range"].includes(e.target.type)) return;
+    // The slider and the typed price follow each other
+    if (["max", "maxbox"].includes(e.target.dataset.for)) {
+      const typed = e.target.dataset.for === "maxbox", v = parseInt(e.target.value, 10), bar = el.querySelector("[data-for=max]"), box = el.querySelector("[data-for=maxbox]");
+      st.d.max = !(v > 0) || (!typed && v >= TOP) ? null : v;
+      if (typed) bar.value = Math.min(st.d.max ?? TOP, TOP); else box.value = st.d.max ?? "";
+      bar.style.setProperty("--p", `${payPct(st.d.max)}%`); bar.setAttribute("aria-valuetext", payText(st.d.max));
+      return;
+    }
+     // Filter price: two handles that never cross, and the boxes, in step
+    if (["lo", "hi", "los", "his"].includes(e.target.dataset.for)) {
+      const f = st.f, w = e.target.dataset.for, at = (k) => el.querySelector(`[data-for=${k}]`), n = parseInt(e.target.value, 10);
+      const TOP = cap();
+      if (w === "los") { const v = Math.min(n, Math.min(f.hi ?? TOP, TOP) - 10); f.lo = v > 0 ? v : null; e.target.value = f.lo ?? 0; at("lo").value = f.lo ?? ""; }
+      else if (w === "his") { const v = Math.max(n, Math.min(f.lo ?? 0, TOP - 10) + 10); f.hi = v < TOP ? v : null; e.target.value = f.hi ?? TOP; at("hi").value = f.hi ?? ""; }
+      else { f[w] = n >= 0 ? n : null; at(`${w}s`).value = Math.min(f[w] ?? (w === "lo" ? 0 : TOP), TOP); }
+      at("his").setAttribute("aria-valuetext", payText(f.hi));
+      el.querySelector(".slide.two").style.cssText = span(f, TOP);
+      el.querySelector(".showbtn").textContent = showText();
+      return;
+    } if (e.target.dataset.for === "browse") { st.fq = e.target.value; el.querySelector(".res").innerHTML = seekBody(); return; } if (e.target.dataset.for === "picks") { st.pq = e.target.value; el.querySelector(".pk").innerHTML = pickList(); return; } if (e.target.dataset.for === "alert") { st.d.q = e.target.value; el.querySelector(".match").innerHTML = suggest(); return; } st.q = e.target.value; el.querySelector(".found").innerHTML = found(); });
+  // Photo dots follow the swipe, and the arrows step one photo
+  const dots = (t) => { const i = Math.round(t.scrollLeft / t.clientWidth), g = t.parentElement; g.querySelectorAll(".dots i").forEach((d, n) => d.classList.toggle("on", n === i)); const [l, r] = g.querySelectorAll(".arr"); if (l) { l.disabled = i === 0; r.disabled = i === t.children.length - 1; } };
+  el.addEventListener("scroll", (e) => { const c = e.target.classList; if (c?.contains("track")) { rest(e.target); dots(e.target); } else if (c?.contains("hs")) edge(e.target); else if (c?.contains("scroll") || c?.contains("body")) reach(e.target); }, true);
+  // From far down, jump to one screen from the top and glide the rest:
+  // gliding the whole way loads every photo at once, which crashed iPhones
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-top]"); if (!b) return;
+    const t = b.closest(".sheet")?.querySelector(".body") || el.querySelector(".scroll");
+    if (calm()) { t.scrollTop = 0; return; }
+    if (t.scrollTop > t.clientHeight * 1.5) t.scrollTop = t.clientHeight;
+    requestAnimationFrame(() => t.scrollTo({ top: 0, behavior: "smooth" }));
+  });
+  // More: the phone's own list (Instagram, Snapchat, AirDrop)
+  el.addEventListener("click", (e) => { const b = e.target.closest("[data-more]"); if (!b) return; e.preventDefault(); const s = S[b.dataset.more], { url, text } = sharing(s); navigator.share({ title: s.name, text, url }).catch(() => {}); });
+  // One deal open at a time; a tap anywhere else closes it
+  el.addEventListener("click", (e) => { const b = e.target.closest("[data-hot]"); el.querySelectorAll("[data-hot]").forEach((x) => x.setAttribute("aria-expanded", x === b && x.getAttribute("aria-expanded") !== "true")); });
+  el.addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (!b) return; const t = b.parentElement.querySelector(".track"); t.scrollBy({ left: +b.dataset.step * t.clientWidth, behavior: "smooth" }); });
+  el.addEventListener("change", (e) => {
+    const f = st.f;
+    if (!["lo", "hi", "los", "his"].includes(e.target.dataset.for)) return;
+    // Typed the wrong way round: swap them
+    if (f.lo !== null && f.hi !== null && f.lo > f.hi) [f.lo, f.hi] = [f.hi, f.lo];
+    setTimeout(draw, 150);
+  });
+  // Swiping the dial picks the size it stops on, same as tapping it
+  const stopped = () => {
+    const dial = el.querySelector(".dial"); if (!dial || st.sheet || st.screen !== "home") return;
+    const box = dial.getBoundingClientRect(), mid = box.left + box.width / 2, far = (b) => { const r = b.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); };
+    const b = [...dial.children].reduce((a, c) => (far(c) < far(a) ? c : a));
+    if (b.getAttribute("aria-pressed") === "true") return;
+    acts.size(b.dataset.a.slice(5)); draw();
+  };
+  let still = 0, later = 0;
+  el.addEventListener("scroll", (e) => {
+    if (e.target.classList?.contains("dial")) { clearTimeout(still); if (!("onscrollend" in window)) still = setTimeout(stopped, 200); }
+    if (!later) later = setTimeout(() => { later = 0; save(); }, 200);
+  }, true);
+  el.addEventListener("scrollend", (e) => { if (e.target.classList?.contains("dial")) stopped(); }, true);
+  for (const n of ["pointerdown", "wheel", "keydown", "click"]) el.addEventListener(n, () => (touched = true), { capture: true, passive: true });
+  el.addEventListener("input", save);
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" && ["em", "pw"].includes(e.target.dataset.for)) el.querySelector("[data-a=signsubmit]").click();
+    if (e.key === "Enter" && e.target.dataset.for === "browse") { remember(); e.target.blur(); save(); } });
+  // The last moment a phone gives an app before closing it
+  addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", () => document.hidden && save());
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.sheet) { acts.close(); draw(); } });
+  draw();
+  if (kept) { settle(); const at = Date.now(); let moved = false; for (const n of ["pointerdown", "wheel", "keydown"]) el.addEventListener(n, () => (moved = true), { once: true, passive: true }); document.fonts.ready.then(() => !moved && Date.now() - at < 3000 && el.isConnected && settle()); }
+}
+// Phone, tablet or sideways. Frames shrink to fit the window, so a whole
+// tablet always shows.
+const DEVICE = { "": "", "#tablet": "tab", "#sideways": "tab side" }[location.hash] ?? "";
+document.body.className = DEVICE;
+const fitFrames = () => { document.querySelector(".row").style.zoom = DEVICE ? Math.min(1, (document.documentElement.clientWidth - 32) / (DEVICE === "tab" ? 820 : 1180)) : ""; };
+fitFrames(); addEventListener("resize", fitFrames);
+document.querySelectorAll("[data-device]").forEach((b) => {
+  b.setAttribute("aria-pressed", b.dataset.device === DEVICE);
+  b.onclick = () => { history.replaceState(null, "", { "": location.pathname, tab: "#tablet", "tab side": "#sideways" }[b.dataset.device]); location.reload(); };
+});
+document.querySelectorAll(".phone").forEach((el) => {
+  const row = document.createElement("div"), key = `syncstock-app3:${el.dataset.start}`;
+  let phone = el;
+  const open = () => { const next = phone.cloneNode(false); next.dataset.keep = ""; next.addEventListener("kept", () => (row.hidden = false)); phone.replaceWith(next); phone = next; mount(next); };
+  row.className = "try"; row.innerHTML = "<button>Close and reopen the app</button><button>Start over</button>";
+  try { row.hidden = !localStorage.getItem(key); } catch { row.hidden = true; }
+  el.before(row);
+  const [again, over] = row.children;
+  again.onclick = () => { phone.style.opacity = 0; setTimeout(open, 350); };
+  over.onclick = () => { try { localStorage.removeItem(key); } catch { /* nothing saved */ } open(); row.hidden = true; };
+  open();
+});
+</script>
+</body>
+</html>

@@ -25,6 +25,12 @@
       "runtimeArgs": ["--prefix", "server", "start"],
       "port": 5000,
       "env": { "RESEND_API_KEY": "" }
+    },
+    {
+      "name": "app-prototypes",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--prefix", "client", "vite", "docs/app-prototypes", "--port", "5199", "--strictPort"],
+      "port": 5199
     }
   ]
 }

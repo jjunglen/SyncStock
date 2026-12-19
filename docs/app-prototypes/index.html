@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncStock shopper app prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#d9dbdf;color:#101113;font:500 14px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;padding:28px 20px 40px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+img{display:block;max-width:100%}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;gap:36px;justify-content:center;flex-wrap:wrap}
+figure{width:375px;max-width:100%}
+figcaption{margin-bottom:12px}
+figcaption b{font-size:18px}
+figcaption span{display:block;color:#4b4e55}
+.phone{position:relative;height:780px;border-radius:40px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;box-shadow:0 24px 50px rgb(16 17 19/.22)}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.hs{display:flex;overflow-x:auto;scrollbar-width:none}
+.num{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;letter-spacing:-.03em;line-height:1}
+.mute{color:var(--mute)}
+.name{font-weight:600;line-height:1.3;text-wrap:pretty}
+.pic{width:100%;aspect-ratio:1.5;object-fit:cover;object-position:50% 78%;mix-blend-mode:multiply}
+.empty{padding:40px 24px;text-align:center;color:var(--mute)}
+
+/* A: pick a size, see the shelf */
+.a{--bg:#fff;--ink:#101113;--mute:#6a6d75;--acc:#e9680c}
+.a header{padding:22px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.a header b{font-size:16px}
+.a .dial{padding:14px calc(50% - 46px) 6px;gap:0;scroll-snap-type:x mandatory}
+.a .dial button{flex:0 0 92px;height:84px;scroll-snap-align:center;text-align:center;font-size:30px;color:#b9bcc3;transition:font-size .2s,color .2s}
+.a .dial button[aria-pressed=true]{font-size:60px;color:var(--ink)}
+.a .sum{text-align:center;padding-bottom:18px}
+.a .sum b{color:#b94f05}
+.a .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 12px;padding:0 16px 110px}
+.a .grid>button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.a .tile{background:#eff0f3;border-radius:18px;padding:30px 4px 12px;position:relative;margin-bottom:10px}
+.a .ago{position:absolute;left:12px;top:10px;font-size:12px;color:#55585f}
+.a .new .ago{color:#b94f05;font-weight:700}
+.a .wide{grid-column:1/-1}
+.a .wide .tile{padding:30px 12px 16px}
+.a .wide .name{font-size:17px}
+.a .meta{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.a .price{font-size:17px}
+.a nav{position:absolute;left:16px;right:16px;bottom:16px;height:64px;border-radius:32px;background:#101113;color:#fff;display:flex;justify-content:space-around;align-items:center}
+.a nav button{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:#b3b6bd}
+.a nav [aria-current]{color:#fff}
+.a nav .scan{background:var(--acc);color:#fff}
+
+/* B: a running feed of drops */
+.b{--bg:#0e0f12;--ink:#f6f6f4;--mute:#a0a3ab;--acc:#ff8a3c}
+.b header{padding:24px 20px 14px;display:flex;justify-content:space-between;align-items:center}
+.b header b{font-size:16px}
+.b .sz{background:#25272d;border-radius:20px;padding:7px 14px;font-weight:600}
+.b .drop{padding:8px 0 22px}
+.b .when{display:flex;align-items:baseline;gap:12px;padding:0 20px 12px}
+.b .when .num{font-size:34px}
+.b .strip{gap:10px;padding:0 20px;scroll-snap-type:x mandatory;scroll-padding:20px}
+.b .card{flex:0 0 250px;scroll-snap-align:start;background:#f1f1ee;color:#101113;border-radius:22px;padding:14px 16px 16px;display:flex;flex-direction:column}
+.b .card:only-child{flex-basis:335px}
+.b .card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:12px}
+.b .card .num{font-size:24px}
+.b .buy{background:#101113;color:#fff;border-radius:20px;padding:9px 18px;font-weight:600}
+.b .gone .pic{opacity:.35}
+.b .gone .buy{background:#d8d8d3;color:#55575c}
+.b nav{display:flex;border-top:1px solid #25272d;padding:10px 12px 22px}
+.b nav button{flex:1;text-align:center;font-size:12px;color:var(--mute);display:grid;justify-items:center;gap:4px}
+.b nav [aria-current]{color:var(--acc)}
+
+/* C: the store's wall, brand by brand */
+.c{--bg:#f4f5f7;--ink:#14161a;--mute:#656972;--acc:#1f3fd6}
+.c header{background:var(--acc);color:#fff;padding:24px 18px 76px;display:flex;justify-content:space-between;align-items:center}
+.c header b{font-size:18px}
+.c header div{display:flex;gap:16px}
+.c .brands{margin-top:-58px;gap:10px;padding:0 16px 4px}
+.c .brand{display:flex;flex-direction:column;justify-content:flex-start;flex:0 0 132px;height:156px;border-radius:20px;padding:14px;position:relative;overflow:hidden;background:var(--t);font-weight:700;font-size:16px;line-height:1.15}
+.c .brand small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.c .brand img{position:absolute;width:148px;height:100px;object-fit:cover;object-position:50% 78%;max-width:none;right:-22px;bottom:0;transform:rotate(-12deg);mix-blend-mode:multiply}
+.c .brand[aria-pressed=true]{box-shadow:inset 0 0 0 3px #14161a}
+.c .tabs{display:flex;gap:22px;padding:20px 18px 12px;font-size:20px;font-weight:700;color:#8b8f98}
+.c .tabs [aria-pressed=true]{color:var(--ink)}
+.c .list{padding:0 16px 20px;display:grid;gap:10px}
+.c .item{background:#fff;border-radius:20px;display:grid;grid-template-columns:132px 1fr;gap:12px;padding:12px;width:100%;align-items:center}
+.c .item .num{font-size:22px;margin-top:8px}
+.c .chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.c .chips span{border-radius:8px;padding:3px 8px;font-size:12px;background:#eceef2}
+.c .chips .mine{background:#dfe5ff;color:#1a33ad;font-weight:700}
+.c nav{display:flex;background:#fff;padding:10px 12px 22px}
+.c nav button{flex:1;text-align:center;font-size:12px;color:var(--mute);display:grid;justify-items:center;gap:4px}
+.c nav [aria-current]{color:var(--acc);font-weight:700}
+
+/* Shoe page, shared */
+.sheet{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;padding:22px 20px 26px;transform:translateY(100%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s;z-index:3}
+.sheet.open{transform:none;visibility:visible}
+.sheet .top{display:flex;justify-content:space-between}
+.sheet .hero{background:#eff0f3;border-radius:26px;padding:30px 8px;margin:16px 0 20px}
+.sheet .pair{display:flex;justify-content:space-between;align-items:flex-end}
+.sheet .pair .num{font-size:46px}
+.sheet h2{font-size:20px;line-height:1.25;margin:16px 0 6px;text-wrap:balance}
+.sheet .go{margin-top:auto;background:var(--acc);color:#fff;border-radius:18px;padding:17px;text-align:center;font-weight:700;font-size:16px}
+.b .sheet .go{color:#101113}
+.a .sheet .go{background:#b94f05}
+.sheet .bag{padding:14px;text-align:center;font-weight:600}
+@media(max-width:800px){body{padding:20px 0}.row{gap:44px}figcaption{padding:0 20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="row">
+  <figure><figcaption><b>A. Size dial</b><span>Spin to your size and the shelf changes</span></figcaption><div class="phone a" id="a"></div></figure>
+  <figure><figcaption><b>B. Drop feed</b><span>Every drop by the minute, newest first</span></figcaption><div class="phone b" id="b"></div></figure>
+  <figure><figcaption><b>C. Brand wall</b><span>The store's color, brands up top</span></figcaption><div class="phone c" id="c"></div></figure>
+</main>
+<script>
+// Real in-stock shoes from the store; the "minutes ago" are sample times
+const CDN = "https://cdn.shopify.com/s/files/1/0702/0399/8482/files/";
+const S = [
+  ["Jordan 4 Retro Military Blue (2024)", "Jordan", 9.5, 125, "Pre-owned", 2, "33b908d6-ec3c-4e05-8f4c-04d708a4d006"],
+  ["Nike Air Foamposite One Eggplant (2024)", "Nike", 9.5, 260, "New", 2, "9d2c2736-dd2a-4747-b52d-7db7a32e84b7"],
+  ["Jordan 1 Retro Low OG Zion Williamson Voodoo Alternate", "Jordan", 9.5, 135, "New", 2, "0654a0f0-6981-43cb-936e-a510e4fcc639"],
+  ["Nike KD 4 Galaxy (2024)", "Nike", 9.5, 215, "New", 48, "cd9093d5-0cdb-430c-8854-63ca71537a39"],
+  ["Nike Dunk High Retro Premium Armory Navy", "Nike", 9.5, 70, "New", 48, "0061ab1c-cb7b-4c0d-ad20-d99e430e9b11"],
+  ["Nike Air Max 95 OG Levi's Light Orewood Brown", "Nike", 9.5, 90, "Pre-owned", 190, "129499af-11b3-473e-a597-bf8c2a22a00d"],
+  ["Jordan 1 Retro High OG University Blue (2021)", "Jordan", 9, 230, "New", 2, "f4a009af-e017-4b56-954b-82f0379f0742"],
+  ["Jordan 3 Retro Seoul 2.0", "Jordan", 9, 130, "New", 48, "bf2d4452-fb60-4fd9-bc80-9be465186478"],
+  ["Jordan 3 Retro Levis Indigo", "Jordan", 9, 165, "New", 190, "e5e60964-075d-464e-a39f-b85c04e3b7b6"],
+  ["adidas Adistar XLG 2.0 Black Green", "adidas", 9, 60, "Pre-owned", 190, "d8a9f3e2-e434-4288-aab1-8d2c1e07acae"],
+  ["Jordan 5 Retro Black University Blue (2026)", "Jordan", 8.5, 165, "Pre-owned", 2, "de01b28c-7740-4a26-848c-c4579629dcab"],
+  ["ASICS Gel-Kayano 14 Kith Cream Antler", "ASICS", 10, 150, "Pre-owned", 48, "71d47fe5-190d-4f01-9f2b-8d06979a6017"],
+  ["New Balance 993 MiUSA Aim Leon Dore Pine Grove", "New Balance", 13, 500, "New", 2, "801f9e60-d91c-465f-8043-7e62ba092f84"],
+  ["New Balance 1906R Salehe Bembury Heat Be Hot Lava", "New Balance", 13, 440, "New", 2, "8dfa43f0-e163-477e-8df7-19ee657820d2"],
+  ["New Balance 990v4 MiUSA JJJJound Mushroom", "New Balance", 13, 325, "New", 48, "9fab4ae3-a1e4-4668-9d4e-8f04434564af"],
+  ["Nike Shox R419 Corteiz Metallic Silver", "Nike", 13, 300, "New", 190, "f4bfbc6f-29e9-4259-98ac-a1f06c5bb467"],
+].map(([name, brand, size, price, cond, ago, f], id) => ({ id, name, brand, size, price, cond, ago, img: `${CDN}${f}.png?width=600` }));
+const STORE = "The Laboratory DTX";
+const I = {
+  home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
+  scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  bag: '<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  share: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const $ = (s, el = document) => el.querySelector(s);
+const ago = (m) => (m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`);
+const pic = (s) => `<img class="pic" src="${s.img}" alt="" loading="lazy">`;
+const sheet = '<section class="sheet" aria-label="Shoe details" inert></section>';
+
+function openShoe(phone, id) {
+  const s = S[id], el = $(".sheet", phone);
+  el.innerHTML = `<div class="top"><button data-close aria-label="Close">${ic("close")}</button><button aria-label="Share">${ic("share")}</button></div>
+    <div class="hero">${pic(s)}</div>
+    <div class="pair"><div><div class="mute">Size</div><div class="num">${s.size}</div></div><div style="text-align:right"><div class="mute">${s.cond}</div><div class="num">$${s.price}</div></div></div>
+    <h2>${s.name}</h2><p class="mute">Landed ${ago(s.ago)}. One pair in this size.</p>
+    <button class="go">Buy now</button><button class="bag">Add to bag</button>`;
+  el.inert = false;
+  el.classList.add("open");
+  $("[data-close]", el).focus({ preventScroll: true });
+}
+document.addEventListener("click", (e) => {
+  const phone = e.target.closest(".phone");
+  if (!phone) return;
+  const shoe = e.target.closest("[data-shoe]");
+  if (shoe) return openShoe(phone, +shoe.dataset.shoe);
+  if (e.target.closest("[data-close]")) { const el = $(".sheet", phone); el.classList.remove("open"); el.inert = true; }
+});
+
+// A
+const A = $("#a"), SIZES = [8.5, 9, 9.5, 10, 13];
+A.innerHTML = `<div class="scroll"><header><b>${STORE}</b><button aria-label="Bag">${ic("bag")}</button></header>
+  <div class="dial hs">${SIZES.map((z) => `<button class="num" data-size="${z}">${z}</button>`).join("")}</div><div class="shelf" aria-live="polite"></div></div>
+  <nav aria-label="App A"><button aria-current="page" aria-label="Home">${ic("home")}</button><button aria-label="Search">${ic("search")}</button><button class="scan" aria-label="Scan a store's code">${ic("scan")}</button><button aria-label="Alerts">${ic("bell")}</button><button aria-label="Profile">${ic("user")}</button></nav>${sheet}`;
+function pickA(z, smooth) {
+  const list = S.filter((s) => s.size === z).sort((x, y) => x.ago - y.ago), fresh = list.filter((s) => s.ago < 10).length;
+  const dial = $(".dial", A);
+  dial.querySelectorAll("button").forEach((b) => {
+    const on = +b.dataset.size === z;
+    b.setAttribute("aria-pressed", on);
+    if (on) dial.scrollTo({ left: b.offsetLeft - dial.offsetLeft - (dial.clientWidth - 92) / 2, behavior: smooth ? "smooth" : "instant" });
+  });
+  $(".shelf", A).innerHTML = `<p class="sum">${fresh ? `<b>${fresh} just landed</b>, ` : ""}${list.length} in your size</p><div class="grid">${list.map((s, i) =>
+    `<button data-shoe="${s.id}" class="${i === 0 ? "wide " : ""}${s.ago < 10 ? "new" : ""}"><div class="tile"><span class="ago">${ago(s.ago)}</span>${pic(s)}</div><div class="${i === 0 ? "meta" : ""}"><div class="name">${s.name}</div><div class="num price">$${s.price}</div></div></button>`).join("")}</div>`;
+}
+$(".dial", A).addEventListener("click", (e) => { const b = e.target.closest("[data-size]"); if (b) pickA(+b.dataset.size, true); });
+pickA(9.5);
+
+// B
+const B = $("#b"), TIMES = { 2: "2:14", 48: "1:28", 190: "11:06" };
+B.innerHTML = `<div class="scroll"><header><b>${STORE}</b><button class="sz">Size 9.5</button></header>${[2, 48, 190].map((m) => {
+  const list = S.filter((s) => s.size === 9.5 && s.ago === m);
+  return `<section class="drop"><div class="when"><span class="num">${TIMES[m]}</span><span class="mute">${ago(m)}, ${list.length} ${list.length === 1 ? "pair" : "pairs"} in 9.5</span></div><div class="strip hs">${list.map((s) => {
+    const gone = s.ago > 100;
+    return `<article class="card ${gone ? "gone" : ""}">${pic(s)}<div class="name">${s.name}</div><div class="foot"><span class="num">$${s.price}</span><button class="buy" ${gone ? "disabled" : `data-shoe="${s.id}"`}>${gone ? "Gone" : "Get it"}</button></div></article>`;
+  }).join("")}</div></section>`;
+}).join("")}</div>
+  <nav aria-label="App B">${[["home", "Drops"], ["search", "Browse"], ["scan", "Scan"], ["bell", "Alerts"], ["user", "You"]].map(([i, t], n) => `<button ${n ? "" : 'aria-current="page"'}>${ic(i)}${t}</button>`).join("")}</nav>${sheet}`;
+
+// C
+const C = $("#c"), BR = [["Jordan", "#f6c9c2", 10], ["Nike", "#bfe3d4", 1], ["New Balance", "#d9dce2", 13], ["adidas", "#c6d4ff", 9], ["ASICS", "#f7e0a3", 11]];
+let brand = null, tab = "mine";
+C.innerHTML = `<div class="scroll"><header><b>${STORE}</b><div><button aria-label="Search">${ic("search")}</button><button aria-label="Bag">${ic("bag")}</button></div></header>
+  <div class="brands hs">${BR.map(([b, t, i]) => `<button class="brand" style="--t:${t}" data-brand="${b}" aria-pressed="false">${b}<small>${S.filter((s) => s.brand === b).length} pairs</small><img src="${S[i].img}" alt=""></button>`).join("")}</div>
+  <div class="tabs"><button data-tab="mine">Your size</button><button data-tab="new">Just in</button><button data-tab="all">All</button></div><div class="list" aria-live="polite"></div></div>
+  <nav aria-label="App C">${[["home", "Home"], ["bell", "Alerts"], ["scan", "Scan"], ["user", "You"]].map(([i, t], n) => `<button ${n ? "" : 'aria-current="page"'}>${ic(i)}${t}</button>`).join("")}</nav>${sheet}`;
+function drawC() {
+  const list = S.filter((s) => (!brand || s.brand === brand) && (tab === "all" || (tab === "new" ? s.ago < 60 : s.size === 9.5))).sort((x, y) => x.ago - y.ago);
+  C.querySelectorAll("[data-brand]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.brand === brand));
+  C.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+  $(".list", C).innerHTML = list.map((s) => `<button class="item" data-shoe="${s.id}">${pic(s)}<div><div class="name">${s.name}</div><div class="chips"><span class="${s.size === 9.5 ? "mine" : ""}">${s.size}</span><span>${ago(s.ago)}</span></div><div class="num">$${s.price}</div></div></button>`).join("") || `<p class="empty">No ${brand} in 9.5 right now. Set an alert and you'll hear first.</p>`;
+}
+C.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-brand]"), t = e.target.closest("[data-tab]");
+  if (b) brand = brand === b.dataset.brand ? null : b.dataset.brand;
+  if (t) tab = t.dataset.tab;
+  if (b || t) drawC();
+});
+drawC();
+</script>
+</body>
+</html>
