@@ -1,24 +1,27 @@
-import { LuCircleCheck } from "react-icons/lu";
-import Button from "../components/ui/Button.jsx";
 import MarketingHeader from "../components/marketing/MarketingHeader.jsx";
 import Footer from "../components/marketing/Footer.jsx";
 import BlackHoleBackground from "../components/ui/BlackHoleBackground.jsx";
+import PlanCards from "../components/marketing/PlanCard.jsx";
 import FAQSection from "../components/marketing/FAQSection.jsx";
-import { PLAN } from "../lib/plan.js";
+import { PLAN, FREE_PLAN } from "../lib/plan.js";
 
 // Billing questions (the home page has the product ones)
 const PRICING_FAQS = [
   {
-    q: "How does the free trial work?",
-    a: `Connect your Shopify store and you get ${PLAN.trialDays} days with everything included. Your whole catalog syncs and shoppers can sign up and set alerts during the trial. The first charge comes after it ends.`,
+    q: "Is the Free plan really free?",
+    a: `Yes. There's no charge and no time limit. Your whole catalog syncs, any number of shoppers can sign up, and you get ${FREE_PLAN.emailLimit} alert emails a month.`,
+  },
+  {
+    q: `What happens after ${FREE_PLAN.emailLimit} emails?`,
+    a: `Alert emails pause until the 1st of the next month. Shoppers still get push and in-app alerts, and your dashboard shows how many emails weren't sent. ${PLAN.name} has no email limit, and your first ${PLAN.trialDays} days on it are free.`,
   },
   {
     q: "How am I billed?",
-    a: `Through Shopify, on the same bill as your other apps: $${PLAN.price} a month. There's no separate card to add and no contract.`,
+    a: `Free has no bill. ${PLAN.name} is $${PLAN.price} a month through Shopify, on the same bill as your other apps. There's no separate card to add and no contract.`,
   },
   {
-    q: "Is there a limit on alerts or products?",
-    a: "No. Email, push and in-app alerts are unlimited, and your full catalog syncs, including what you listed before installing. You don't pay more as more shoppers sign up. When text alerts launch, 200 texts a month are included.",
+    q: "Is there a limit on products or shoppers?",
+    a: `No, on either plan. Your full catalog syncs, including what you listed before installing, and you don't pay more as more shoppers sign up.`,
   },
   {
     q: "Do my shoppers pay anything?",
@@ -44,43 +47,15 @@ export default function PricingPage() {
           <BlackHoleBackground />
         </div>
 
-        <div className="relative z-10 max-w-lg mx-auto px-4 pt-32 pb-20 text-center">
+        <div className="relative z-10 max-w-4xl mx-auto px-4 pt-32 pb-20 text-center">
           <h1 className="font-display text-3xl font-semibold mb-2">
             Simple, transparent pricing
           </h1>
           <p className="text-text-muted mb-10">
-            One plan. No tiers to compare, no hidden fees.
+            Start free. Upgrade when your shoppers want more.
           </p>
 
-          <div className="rounded-2xl border border-border bg-surface p-8 text-left">
-            <div className="mb-6">
-              <div className="font-medium text-lg">{PLAN.name}</div>
-              <p className="text-text-muted text-sm">{PLAN.info}</p>
-              <div className="mt-4 flex items-end gap-1">
-                <span className="text-4xl font-extrabold">${PLAN.price}</span>
-                <span className="text-text-muted text-sm mb-1">/month</span>
-              </div>
-              <p className="mt-1 text-sm text-text-muted">
-                {PLAN.trialDays}-day free trial · billed through Shopify
-              </p>
-            </div>
-
-            <div className="space-y-3 mb-8">
-              {PLAN.features.map((feature) => (
-                <div key={feature} className="flex items-start gap-2">
-                  <LuCircleCheck
-                    size={16}
-                    className="text-live mt-0.5 shrink-0"
-                  />
-                  <p className="text-sm text-text-muted">{feature}</p>
-                </div>
-              ))}
-            </div>
-
-            <Button to="/signup" variant="primary" className="w-full">
-                Get started
-              </Button>
-          </div>
+          <PlanCards to="/signup" />
         </div>
         </section>
         <div className="relative z-10">

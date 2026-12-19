@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../lib/api.js";
-import { PLAN } from "../../lib/plan.js";
+import { PLAN, FREE_PLAN } from "../../lib/plan.js";
 import { openInWholeWindow, shopifyIdToken, startShopifyInstall } from "../../lib/shopifyAdmin.js";
 
 // The SyncStock sales channel's home in the Shopify admin (the first page
@@ -93,8 +93,9 @@ export default function ChannelHome() {
             description={
               <>
                 SyncStock is for stores selling in the United States. Setup takes a few minutes: your
-                account, your shopper site address, and the Pro plan (${PLAN.price}/month, billed by Shopify, with a{" "}
-                {PLAN.trialDays}-day free trial). SyncStock takes no commission on your sales.
+                account, your shopper site address, and a plan: Free ({FREE_PLAN.emailLimit} alert emails a month)
+                or {PLAN.name} (unlimited, ${PLAN.price}/month, billed by Shopify, with a {PLAN.trialDays}-day free
+                trial). SyncStock takes no commission on your sales.
               </>
             }
           >
@@ -219,7 +220,7 @@ function StatusBanner({ data, onSetup, onPermissions }) {
       </s-banner>
     );
   }
-  if (data.billing_status === "pending" || data.status !== "active") {
+  if (data.status !== "active") {
     return (
       <s-banner tone="warning" heading="SyncStock isn't live yet">
         Approve your SyncStock plan in Shopify to put your SyncStock site live.

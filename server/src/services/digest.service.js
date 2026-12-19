@@ -12,6 +12,7 @@ const {
 } = require("../models/index.js");
 const { sendDigestEmail } = require("./email.service.js");
 const { sendDigestText } = require("./sms.service.js");
+const { canSendAlertEmail, holdAlertEmail } = require("./planUsage.service.js");
 const { smsAvailable } = require("../utils/storeSettings.js");
 const { sendPushNotification } = require("./push.service.js");
 const { sendAppNotification } = require("./appPush.service.js");
@@ -169,6 +170,12 @@ const deliverDigest = async (storeId, userId, queuedItems) => {
       user[channel] ? items.filter((item) => settingsFor(item)?.[channel]) : [];
 
     emailItems = wants("notify_email");
+    // A Free store that has used its emails for the month: no email, but
+    // the in-app and push alerts below still go out
+    if (emailItems.length > 0 && !(await canSendAlertEmail(store))) {
+      await holdAlertEmail(store, account.id, emailItems.length);
+      emailItems = [];
+    }
     if (emailItems.length > 0) {
       const alertMatches = emailItems.filter((i) => i.alert_id);
       const sizeMatches = emailItems.filter((i) => !i.alert_id);

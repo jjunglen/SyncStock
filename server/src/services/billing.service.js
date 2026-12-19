@@ -6,8 +6,15 @@ const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
 // the merchant approves it in Shopify, and the store only goes live once
 // Shopify confirms it's ACTIVE. Changes after that (cancelled, payment
 // problems) arrive on the app_subscriptions/update webhook.
+// The Free plan has no Shopify subscription at all; it's limited to
+// FREE_PLAN.emailLimit alert emails a month (planUsage.service.js).
+const FREE_PLAN = {
+  // Must match FREE_PLAN.emailLimit in client/src/lib/plan.js
+  emailLimit: 25,
+};
+
 const PLAN = {
-  name: "SyncStock Pro",
+  name: "SyncStock Starter",
   price: 19,
   // Only the first subscription gets a trial — reinstalling doesn't
   // restart it
@@ -102,8 +109,22 @@ const subscriptionStatus = async (store, subscriptionId) => {
   return data.node?.status || null;
 };
 
+// What a store becomes once Shopify says its subscription is active (the
+// billing callback and the webhook can arrive in either order)
+const paidFields = (store) => ({
+  plan: "starter",
+  billing_status: "active",
+  billing_started_at: store.billing_started_at || new Date(),
+  sms_enabled: true,
+  // Paying stores show on Joined stores (syncstock.io/stores) once
+  // they're set up; only the platform admin can hide one
+  ...(!store.billing_started_at && { app_listed: true }),
+});
+
 module.exports = {
   PLAN,
+  FREE_PLAN,
+  paidFields,
   isBillingExempt,
   createSubscription,
   subscriptionStatus,

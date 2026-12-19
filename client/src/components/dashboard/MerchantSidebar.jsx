@@ -1,3 +1,4 @@
+import { planName } from "../../lib/plan.js";
 import { useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -76,23 +77,12 @@ const NAV_ITEMS = [
 ];
 
 // Under the store name: the store's real plan and billing state
-// (Store.plan / billing_status), not a fixed "Pro plan"
+// (Store.plan / billing_status)
 const planLabel = (store) => {
   if (!store) return "";
-  if (store.plan === "internal") return "Flagship store";
-  if (!store.plan) return "No plan yet";
-  switch (store.billing_status) {
-    case "pending":
-      return "Pro plan · awaiting approval";
-    case "frozen":
-      return "Pro plan · billing paused";
-    case "cancelled":
-    case "declined":
-    case "expired":
-      return "Plan inactive";
-    default:
-      return "Pro plan";
-  }
+  if (store.plan === "internal" || !store.plan) return planName(store);
+  // Shopify couldn't charge them: on Free until it can
+  return `${planName(store)} plan${store.billing_status === "frozen" ? " · billing paused" : ""}`;
 };
 
 // Expanded/collapsed is remembered per browser, so it stays the same

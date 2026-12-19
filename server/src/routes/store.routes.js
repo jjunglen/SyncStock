@@ -13,6 +13,8 @@ const {
   checkDomain,
   updateSubdomain,
   selectPlan,
+  getPlanUsage,
+  upgradePlan,
   getOnboarding,
   getStore,
   getCustomers,
@@ -87,6 +89,9 @@ router.get("/", resolveStoreFromSubdomain, getStore);
 // ignores image bodies), capped a little above the 300 KB limit so the
 // controller can explain the limit itself.
 router.get("/mine", ...admin, getMyStore);
+// The Free plan: emails used this month, and moving to Starter
+router.get("/usage", ...admin, getPlanUsage);
+router.post("/upgrade", ...admin, upgradePlan);
 router.get("/settings", ...admin, getSettings);
 // Is SyncStock's button on the live theme; and the one-time approval of
 // read-only theme access (opened in the whole window)

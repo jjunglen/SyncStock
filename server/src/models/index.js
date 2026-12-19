@@ -24,6 +24,7 @@ const SearchLog = require("./SearchLog.js");
 const SiteVisit = require("./SiteVisit.js");
 const AlertEmail = require("./AlertEmail.js");
 const SellPhoto = require("./SellPhoto.js");
+const HeldEmail = require("./HeldEmail.js");
 
 Store.hasMany(User, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Inventory, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -50,6 +51,8 @@ Store.hasMany(SearchLog, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(SiteVisit, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(AlertEmail, { foreignKey: "store_id", onDelete: "CASCADE" });
 Account.hasMany(AlertEmail, { foreignKey: "account_id", onDelete: "CASCADE" });
+Store.hasMany(HeldEmail, { foreignKey: "store_id", onDelete: "CASCADE" });
+Account.hasMany(HeldEmail, { foreignKey: "account_id", onDelete: "CASCADE" });
 Account.hasMany(ProductView, { foreignKey: "account_id", onDelete: "CASCADE" });
 // App notification devices go with the account
 Account.hasMany(DeviceToken, { foreignKey: "account_id", onDelete: "CASCADE" });
@@ -118,6 +121,7 @@ module.exports = {
   SearchLog,
   SiteVisit,
   AlertEmail,
+  HeldEmail,
   Store,
   Account,
   User,

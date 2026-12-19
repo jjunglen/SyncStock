@@ -10,7 +10,7 @@ import { PreviewMode } from "../../lib/previewMode.js";
 // would expose its customers and revenue. It can't be clicked (inert)
 // and fetches nothing.
 
-const PREVIEW_STORE = { name: "Your Store", plan: "pro", subdomain: null };
+const PREVIEW_STORE = { name: "Your Store", plan: "starter", subdomain: null };
 
 const DAY = 24 * 60 * 60 * 1000;
 const minutesAgo = (m) => new Date(Date.now() - m * 60 * 1000).toISOString();

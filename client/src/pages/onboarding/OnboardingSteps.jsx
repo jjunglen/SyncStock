@@ -6,7 +6,6 @@ import {
   LuCreditCard,
   LuUserPlus,
   LuCheck,
-  LuCircleCheck,
   LuTriangleAlert,
   LuEye,
   LuEyeOff,
@@ -15,13 +14,13 @@ import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
 import BlackHoleBackground from "../../components/ui/BlackHoleBackground.jsx";
 import api from "../../lib/api.js";
-import { PLAN } from "../../lib/plan.js";
+import { PLAN, FREE_PLAN } from "../../lib/plan.js";
 import { IN_SHOPIFY_ADMIN, openInWholeWindow, startShopifyInstall } from "../../lib/shopifyAdmin.js";
 
 // Merchant setup, after connecting Shopify (step 1):
 //   2. Create account → verify email (/email-verification)
 //   3. Choose subdomain
-//   4. Plan & payment, approved in Shopify → store goes live
+//   4. Plan: Free goes live right away; Starter once approved in Shopify
 //   5. Restock alerts button on their theme (TurnOnButton.jsx)
 // Progress is saved on the store (onboarding_step), so a merchant can
 // leave and come back: logging in resumes at the saved step.
@@ -61,6 +60,7 @@ export default function OnboardingSteps() {
     return "";
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [plan, setPlan] = useState("free");
 
   const [subdomain, setSubdomain] = useState("");
   const [fullName, setFullName] = useState("");
@@ -181,9 +181,9 @@ export default function OnboardingSteps() {
     if (step === "plan") {
       setIsSubmitting(true);
       try {
-        const res = await api.put("/store/plan", { plan: "pro" });
+        const res = await api.put("/store/plan", { plan });
         const approvalUrl = res.data.data?.confirmation_url;
-        // Paying stores approve the subscription in Shopify, which sends
+        // Starter is approved in Shopify (Free needs nothing), which sends
         // them on to the button step once it's active
         if (approvalUrl) {
           // Inside the Shopify admin, Shopify's approval page takes the
@@ -324,36 +324,50 @@ export default function OnboardingSteps() {
               </div>
             </div>
 
-            {/* Step 4 — plan & payment (approved in Shopify) */}
+            {/* Step 4 — plan (Starter is approved in Shopify) */}
             <div className="min-w-0 shrink-0 grow-0 basis-full">
               <div className="flex flex-col items-center gap-3 py-4 text-center">
                 <div className="flex size-14 items-center justify-center rounded-full bg-primary/10">
                   <LuCreditCard size={26} className="text-text" />
                 </div>
                 <div>
-                  <p className="font-semibold">Confirm your plan</p>
-                  <p className="mt-1 text-text-muted text-sm">
-                    {PLAN.trialDays}-day free trial, then ${PLAN.price}/month.
-                  </p>
+                  <p className="font-semibold">Choose your plan</p>
+                  <p className="mt-1 text-text-muted text-sm">You can upgrade any time from your dashboard.</p>
                 </div>
-                <div className="w-full rounded-xl border border-border bg-surface-muted p-4 mt-2 text-left">
-                  <div className="flex items-end gap-1 mb-3">
-                    <span className="text-2xl font-extrabold">${PLAN.price}</span>
-                    <span className="text-text-muted text-sm mb-0.5">/month</span>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-xs text-text-muted pb-1">
-                      Billed through Shopify on your regular invoice. Cancel anytime by
-                      uninstalling SyncStock.
-                    </p>
-                    {PLAN.features.slice(0, 4).map((f) => (
-                      <div key={f} className="flex items-start gap-2">
-                        <LuCircleCheck size={14} className="text-live mt-0.5 shrink-0" />
-                        <p className="text-xs text-text-muted">{f}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <fieldset className="mt-2 w-full space-y-2.5 text-left">
+                  <legend className="sr-only">Plan</legend>
+                  {[FREE_PLAN, PLAN].map((p) => (
+                    <label
+                      key={p.key}
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary/40 ${
+                        plan === p.key ? "border-primary bg-surface-muted" : "border-border hover:border-text/20"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="plan"
+                        value={p.key}
+                        checked={plan === p.key}
+                        onChange={() => setPlan(p.key)}
+                        className="mt-1 size-4 shrink-0 accent-primary"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="font-semibold">{p.name}</span>
+                          <span className="text-sm">
+                            <span className="font-bold">${p.price}</span>
+                            <span className="text-text-muted">/month</span>
+                          </span>
+                        </span>
+                        <span className="mt-1 block text-xs text-text-muted">
+                          {p.key === "free"
+                            ? `${p.emailLimit} alert emails a month, unlimited shoppers, push and in-app alerts. No card needed.`
+                            : `Unlimited alert emails. ${p.trialDays}-day free trial for new subscribers, then billed on your Shopify invoice.`}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
               </div>
             </div>
           </div>
@@ -376,7 +390,7 @@ export default function OnboardingSteps() {
             Back
           </Button>
           <Button className="flex-1" variant="primary" disabled={isSubmitting} onClick={handleNext}>
-            {isSubmitting ? <Spinner size={18} /> : isLast ? "Start free trial" : "Next"}
+            {isSubmitting ? <Spinner size={18} /> : isLast ? (plan === "free" ? "Start free" : "Continue to Shopify") : "Next"}
           </Button>
         </div>
       </div>

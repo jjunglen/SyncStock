@@ -24,6 +24,7 @@ import {
 } from "react-icons/lu";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
 import ThemeSetupBanner from "./ThemeSetupBanner.jsx";
+import PlanUsageCard from "./PlanUsageCard.jsx";
 import WelcomeSupportCard from "./WelcomeSupportCard.jsx";
 import StoryStatsCard from "./StoryStatsCard.jsx";
 import MerchantOverview from "./MerchantOverview.jsx";
@@ -71,6 +72,7 @@ export default function MerchantDashboard() {
       <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-auto">
         <WelcomeSupportCard />
         <ThemeSetupBanner />
+        <PlanUsageCard />
         <MerchantOverview />
         <div className="mt-4">
           <StoryStatsCard stories={stories} />

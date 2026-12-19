@@ -1,3 +1,4 @@
+import { planName } from "../../lib/plan.js";
 import { useState, useEffect } from "react";
 import { LuUser, LuStore, LuCircleCheck } from "react-icons/lu";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
@@ -120,7 +121,7 @@ export default function AccountSettings() {
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Plan</span>
-              <span className="capitalize">{store?.plan}</span>
+              <span>{store ? planName(store) : ""}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Status</span>

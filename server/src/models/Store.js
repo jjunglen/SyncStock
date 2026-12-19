@@ -82,8 +82,10 @@ const Store = sequelize.define(
     type: DataTypes.STRING,
     allowNull: true,
     },
+    // free | starter ($19) | internal (the flagship store). "pro" is what
+    // Starter was called until Dec 2026; treated the same
     plan: {
-    type: DataTypes.ENUM("pro", "internal"),
+    type: DataTypes.ENUM("free", "starter", "pro", "internal"),
     allowNull: true,
     },
     // Where the merchant is in onboarding, so they can leave and come
@@ -175,7 +177,7 @@ const Store = sequelize.define(
       allowNull: true,
       validate: { is: /^#[0-9a-f]{6}$/i },
     },
-    // Shopify billing (billing.service.js): exempt (flagship store),
+    // Shopify billing (billing.service.js): exempt (flagship store), free,
     // pending, active, cancelled, declined, expired or frozen
     billing_status: {
       type: DataTypes.STRING(20),

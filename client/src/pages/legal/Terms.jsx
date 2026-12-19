@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import LegalPage from "../../components/legal/LegalPage.jsx";
 import { LEGAL } from "../../lib/legal.js";
-import { PLAN } from "../../lib/plan.js";
+import { PLAN, FREE_PLAN } from "../../lib/plan.js";
 
 // Draft — have a lawyer review before launch (see lib/legal.js)
 export default function Terms() {
@@ -92,9 +92,12 @@ export default function Terms() {
 
       <h2>Fees</h2>
       <p>
-        The {PLAN.name} plan costs ${PLAN.price} per month, plus any
+        The Free plan costs nothing and includes {FREE_PLAN.emailLimit} alert
+        emails per calendar month; after that, alert emails pause until the
+        next month. The {PLAN.name} plan costs ${PLAN.price} per month, plus any
         applicable taxes, unless a different price is shown when you sign up.
-        New stores get a {PLAN.trialDays}-day free trial. Fees are billed in
+        A store's first {PLAN.name} subscription starts with a{" "}
+        {PLAN.trialDays}-day free trial. Fees are billed in
         advance through your Shopify account, on your Shopify invoice, and
         aren't refundable except where the law requires. We'll give you at least 30 days' notice before changing
         your price. You can cancel at any time, and cancellation takes effect

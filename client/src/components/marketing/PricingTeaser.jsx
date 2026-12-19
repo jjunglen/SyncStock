@@ -7,7 +7,7 @@ export default function PricingTeaser() {
         Simple, transparent pricing
       </h2>
       <p className="text-text-muted mb-6">
-        One plan. Everything included. No hidden fees.
+        Start free. Upgrade when it&apos;s working.
       </p>
       <Button to="/pricing" variant="primary" size="lg">
           Go to pricing

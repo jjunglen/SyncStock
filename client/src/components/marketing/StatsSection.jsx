@@ -10,7 +10,7 @@ const STATS = [
   { label: "a whole drop in", value: "1", suffix: "alert", description: "sent once your listing finishes, with final photos" },
   { label: "reach shoppers on", value: "3", suffix: "channels", description: "email, push, and in-app, all included" },
   { label: "sales counted within", value: "7", suffix: "days", description: "of a shopper clicking an alert, only when they check out" },
-  { label: "one plan,", value: `$${PLAN.price}`, suffix: "/mo", description: "every feature included" },
+  { label: "start for", value: "$0", suffix: "/mo", description: `or $${PLAN.price} a month for unlimited emails` },
 ];
 
 export default function StatsSection() {
