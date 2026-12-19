@@ -131,8 +131,12 @@ button.k-inset { display: block; }
 .k-gal img { opacity: 0; transition: opacity .35s; }
 .k-gal img.k-in { opacity: 1; }
 .k-photo img.k-fit { object-fit: contain; }
-/* A pair's page shows each photo whole, centered, with even room around it */
-.k-large .k-photo img { object-fit: contain; object-position: 50% 50%; padding: 4% 5%; }
+/* A pair's page: as big as the frame allows. The main shot fills the width
+   (only the empty space above a shoe is trimmed; a wide shot fits whole),
+   the rest show whole */
+.k-large :is(.k-track, .k-photo) { aspect-ratio: 1.2; }
+.k-large .k-photo img { padding: 0 3%; }
+.k-large .k-photo img.k-fit { object-position: 50% 60%; }
 .k-whole :is(.k-track, .k-photo) { aspect-ratio: 1.2; }
 .k-whole.k-gal img, .k-large .k-photo:not(:first-child) img { object-fit: contain; object-position: 50% 50% !important; }
 .k-wide .k-whole :is(.k-track, .k-photo) { aspect-ratio: 1.5; }
@@ -378,7 +382,7 @@ button.k-inset { display: block; }
 .k-sheet-shoe { height: 100%; max-height: none; border-radius: 0; overflow-y: auto; overscroll-behavior: contain; display: block; padding-top: calc(10px + env(safe-area-inset-top)); animation: k-fade .18s ease-out; }
 .k-shoehead { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; padding: 0 14px 8px; height: 52px; margin-bottom: -4px; pointer-events: none; }
 .k-shoehead button { pointer-events: auto; }
-.k-hero { border-radius: 26px; padding: 26px 8px 16px; margin: 6px 18px 18px; position: relative; z-index: 1; transform-origin: 0 0; }
+.k-hero { border-radius: 26px; padding: 14px 4px; margin: 6px 18px 18px; position: relative; z-index: 1; transform-origin: 0 0; }
 .k-sheet-shoe .k-info { animation: k-settle .3s var(--k-ease); }
 .k-thumbs { position: relative; z-index: 1; display: none; gap: 8px; padding: 12px 8px 0; flex-wrap: wrap; }
 .k-thumbs button { width: 58px; height: 58px; border-radius: 12px; background: #fff; border: 2px solid transparent; padding: 3px; }

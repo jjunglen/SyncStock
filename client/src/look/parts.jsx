@@ -14,7 +14,7 @@ const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").match
 // Fades a photo in. One shot wider than its frame fits whole, so a shoe
 // never loses its toe or heel; the rest fill the frame.
 const showPhoto = (img) => {
-  if (img.naturalWidth / img.naturalHeight > (img.clientWidth / img.clientHeight) * 1.03) img.classList.add("k-fit");
+  if (img.naturalWidth / img.naturalHeight > (img.clientWidth / img.clientHeight) * 0.94) img.classList.add("k-fit");
   img.classList.add("k-in");
 };
 
