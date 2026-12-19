@@ -11,7 +11,7 @@ export const MARKETING = {
   },
   "/pricing": {
     title: "Pricing — SyncStock",
-    description: "One plan for any Shopify store: automatic catalog sync, unlimited restock alerts and a shopper browse dashboard. 30-day free trial.",
+    description: "One plan for any Shopify store: automatic catalog sync, unlimited restock alerts and a shopper browse dashboard. 7-day free trial.",
   },
   "/privacy": { title: "Privacy Policy — SyncStock", description: "How SyncStock collects, uses and protects store and shopper data." },
   "/terms": { title: "Terms of Service — SyncStock", description: "The terms for using SyncStock as a store or a shopper." },

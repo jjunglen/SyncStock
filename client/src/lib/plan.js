@@ -5,7 +5,7 @@ export const PLAN = {
   // the price and trial on the App Store listing
   price: 19,
   // Must match PLAN.trialDays in server/src/services/billing.service.js
-  trialDays: 30,
+  trialDays: 7,
   info: "Everything included, for any Shopify store",
   features: [
     "Automatic Shopify sync — including your existing catalog",

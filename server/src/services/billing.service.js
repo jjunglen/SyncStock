@@ -11,7 +11,7 @@ const PLAN = {
   price: 19,
   // Only the first subscription gets a trial — reinstalling doesn't
   // restart it
-  trialDays: 30,
+  trialDays: 7,
 };
 
 // Stores owned by these accounts never pay — the flagship store (The
