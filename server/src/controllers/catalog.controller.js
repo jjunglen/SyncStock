@@ -5,17 +5,25 @@ const { Inventory } = require("../models/index.js");
 const { shopperVisible } = require("../services/channel.service.js");
 const { withDeals } = require("../services/dealBadge.service.js");
 const { categoryWhere, asShown } = require("../services/categoryFold.service.js");
+const { departmentOf } = require("../utils/departments.js");
 
 const gzip = promisify(zlib.gzip);
+
+// The aisle an item that isn't sneakers or clothing sits in ("Lighting"):
+// the one saved with it, or for items saved before aisles, from its name
+const aisleOf = (i) => {
+  if (i.category === "trading_cards") return "Trading cards";
+  if (i.category !== "other") return "";
+  return i.attributes?.group || departmentOf({ title: i.product_name, product_type: i.attributes?.product_type }).group || "";
+};
 
 // GET /api/inventory/catalog — everything in stock, in one slim list, for
 // the new look of a store's shopper site (client/src/look). The page keeps
 // it and filters, counts and searches it right there, so those never wait.
 // The same items Browse lists (public), just all at once.
 //
-// Only stores on the new look have it. Built at most every 30 seconds per
-// store and kept compressed (the Laboratory: ~870 items, ~140 KB).
-const NEW_LOOK_STORES = ["laboratory"];
+// Built at most every 30 seconds per store and kept compressed (the
+// Laboratory: ~870 items, ~140 KB).
 const TTL_MS = 30 * 1000;
 const MAX_ITEMS = 3000;
 
@@ -52,6 +60,8 @@ const toSlim = (items) => {
       i.sku || "",
       i.description || "",
       i.deal ? [i.deal.source, i.deal.market] : 0,
+      aisleOf(i),
+      i.category === "trading_cards" ? [i.is_graded ? 1 : 0, i.grading_company || "", i.grade || ""] : 0,
     ]),
   };
 };
@@ -65,7 +75,7 @@ const build = async (store) => {
       image_url: { [Op.ne]: null },
       category: categoryWhere(store),
     },
-    attributes: ["id", "shopify_product_id", "product_name", "brand", "category", "size", "price", "condition", "created_at", "image_url", "image_urls", "sku", "description"],
+    attributes: ["id", "shopify_product_id", "product_name", "brand", "category", "size", "price", "condition", "created_at", "image_url", "image_urls", "sku", "description", "attributes", "is_graded", "grading_company", "grade"],
     order: [["created_at", "DESC"]],
     limit: MAX_ITEMS,
   });
@@ -74,9 +84,6 @@ const build = async (store) => {
 };
 
 const getCatalog = async (req, res) => {
-  if (!NEW_LOOK_STORES.includes(req.store.subdomain)) {
-    return res.status(404).json({ success: false, message: "Not found" });
-  }
   try {
     let hit = cache.get(req.store.id);
     if (!hit || Date.now() - hit.at > TTL_MS) {
@@ -104,4 +111,17 @@ const getCatalog = async (req, res) => {
   }
 };
 
-module.exports = { getCatalog };
+// GET /api/inventory/wanted — what the store doesn't have right now and a
+// shopper can get an alert for: popular, sold out
+const getWanted = async (req, res) => {
+  try {
+    const data = await require("../services/wanted.service.js").wantedFor(req.store);
+    res.set("Cache-Control", "public, max-age=300");
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error("Wanted list error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to load" });
+  }
+};
+
+module.exports = { getCatalog, getWanted };

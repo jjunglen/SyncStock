@@ -1,0 +1,107 @@
+import { useEffect, useMemo, useState } from "react";
+import api from "../lib/api.js";
+import { inApp } from "../lib/inApp.js";
+import { setTrackedAlerts } from "../lib/quickTrack.js";
+import { showToast } from "../lib/toast.js";
+import { alertsPath } from "./address.js";
+import { readPlace, savePlace, useWanted } from "./data.js";
+import { hasWords, plain } from "./engine.js";
+import { isAisle } from "./items.js";
+import { useLook } from "./shared.js";
+
+// What the alert screens (alerts.jsx) share with the rest
+
+// The whole list in its order: what sells best here, then sold out.
+// Anything that's come back since the list was made is left out.
+export function useNotHere() {
+  const wanted = useWanted();
+  const { items, status } = useLook();
+  return useMemo(() => {
+    if (!wanted) return null;
+    const have = new Set(status === "ok" ? items.map((i) => i.name.toLowerCase()) : []);
+    return ["popular", "out"].flatMap((of) =>
+      (wanted[of] || []).filter((x) => !have.has(x.name.toLowerCase())).map((x) => ({ ...x, of, text: plain(`${x.name} ${x.brand} ${x.sku}`) })),
+    );
+  }, [wanted, items, status]);
+}
+export const wordsOf = (q) => plain(q).replace(/[^a-z0-9.'&/-]+/g, " ").split(" ").filter(Boolean);
+export const matchWanted = (list, q) => {
+  const words = Array.isArray(q) ? q : wordsOf(q);
+  return words.length ? list.filter((x) => hasWords(x.text, words)) : list;
+};
+
+export function useAlertSave() {
+  const { alerts, setAlerts } = useLook();
+  const put = (list) => {
+    setAlerts(list);
+    setTrackedAlerts(list);
+  };
+  return {
+    save: async (id, changes) => {
+      const before = alerts;
+      put(alerts.map((a) => (a.id === id ? { ...a, ...changes } : a)));
+      try {
+        const res = await api.put(`/alerts/${id}`, changes);
+        put(before.map((a) => (a.id === id ? { ...a, ...changes, ...res.data.data, in_stock: a.in_stock } : a)));
+        return "";
+      } catch (err) {
+        put(before);
+        return err.response?.data?.message || "Couldn't save. Try again.";
+      }
+    },
+    remove: async (id) => {
+      const before = alerts;
+      put(alerts.filter((a) => a.id !== id));
+      try {
+        await api.delete(`/alerts/${id}`);
+        return "";
+      } catch {
+        put(before);
+        return "Couldn't delete that. Try again.";
+      }
+    },
+  };
+}
+
+// The first one on this device offers the app; after that, a short note.
+// True when it opened the pop-up (in place of the one that was open).
+const standalone = () => inApp() || window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+export function useAlertSet() {
+  const { openSheet, loadAlerts } = useLook();
+  return (what) => {
+    loadAlerts();
+    if (!readPlace().toldApp && !standalone()) {
+      savePlace({ toldApp: true });
+      openSheet({ type: "alerted", what });
+      return true;
+    }
+    showToast({ message: `Alert set for ${what}.`, link: { to: alertsPath("watch"), label: "Your alerts" } });
+    return false;
+  };
+}
+
+// A product's options ("Walnut", "30 x 40 in"). The catalog only has what's
+// in stock; sold-out ones come with the product and can get an alert.
+export function useOptions(item) {
+  const [all, setAll] = useState(null);
+  const want = isAisle(item.kind);
+  useEffect(() => {
+    if (!want) return undefined;
+    let active = true;
+    api
+      .get(`/inventory/product/${item.shopify_product_id}`)
+      .then((res) => active && setAll(res.data.data.sizes || []))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [want, item.shopify_product_id]);
+  return useMemo(() => {
+    if (!want) return [];
+    const live = (item.options || [item]).map((o) => ({ id: o.id, size: o.size, price: o.price, live: true }));
+    const ids = new Set(live.map((o) => o.id));
+    const gone = (all || []).filter((s) => !s.in_stock && s.size && !ids.has(s.id)).map((s) => ({ id: s.id, size: s.size, price: Math.round(Number(s.price) || 0), live: false }));
+    const list = [...live, ...gone];
+    return list.length > 1 ? list.sort((a, b) => a.size.localeCompare(b.size, "en", { numeric: true })) : [];
+  }, [want, item, all]);
+}

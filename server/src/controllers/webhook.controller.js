@@ -2,6 +2,7 @@ const { Inventory } = require("../models/index.js");
 const { readVariant } = require("../utils/variantDetails.js");
 const { categorizeProduct, normalizeSize } = require("../utils/categorize.js");
 const { otherSizeSettings } = require("../utils/otherSizes.js");
+const { departmentFields, withSaved } = require("../utils/departments.js");
 const { detectBrand } = require("../utils/brand.js");
 const { descriptionFromHtml } = require("../utils/productDescription.js");
 const {
@@ -56,6 +57,7 @@ const handleProductCreate = async (req, res) => {
     const variants = data.variants || [];
     const category = categorizeProduct(data);
     if (!category) return; // gift cards aren't listed
+    const attributes = departmentFields(data, category);
 
     const channel = isChannelStore(store);
     const rows = [];
@@ -73,6 +75,7 @@ const handleProductCreate = async (req, res) => {
         size: normalizeSize(size, category),
         condition: condition,
         box_status: boxCondition,
+        attributes,
         ...card,
         price: parseFloat(variant.price) || null,
         available: variant.inventory_quantity || 0,
@@ -166,22 +169,24 @@ const QUIET_AFTER_CONNECT_MS = 15 * 60 * 1000;
 const justConnected = (store) =>
   !!store.channel_connected_at && Date.now() - new Date(store.channel_connected_at).getTime() < QUIET_AFTER_CONNECT_MS;
 
-const processProductUpdate = async (store, data, { listed = false } = {}) => {
-    const variants = data.variants || [];
-    const imageUrl = data.images?.[0]?.src || null;
-    const category = categorizeProduct(data);
-    if (!category) return; // gift cards aren't listed
-    const channel = isChannelStore(store);
-
+const processProductUpdate = async (store, payload, { listed = false } = {}) => {
     // Shopify sends products/update for ANY change — a sale, a photo
     // reorder, a bulk location or tag edit. Alerts only go out for what
     // shoppers care about, so the variants are read as they were before
     // this update overwrites them.
     const before = await Inventory.findAll({
-      where: { store_id: store.id, shopify_product_id: String(data.id) },
-      attributes: ["shopify_variant_id", "available", "price", "image_url", "published"],
+      where: { store_id: store.id, shopify_product_id: String(payload.id) },
+      attributes: ["shopify_variant_id", "available", "price", "image_url", "published", "attributes"],
     });
     const beforeByVariant = new Map(before.map((row) => [row.shopify_variant_id, row]));
+
+    const data = withSaved(payload, before[0]?.attributes);
+    const variants = data.variants || [];
+    const imageUrl = data.images?.[0]?.src || null;
+    const category = categorizeProduct(data);
+    if (!category) return; // gift cards aren't listed
+    const attributes = departmentFields(data, category);
+    const channel = isChannelStore(store);
 
     // Live for shoppers? The Lab: on its Online Store. Sales-channel
     // stores: published to SyncStock (this listing webhook, or already)
@@ -241,6 +246,7 @@ const processProductUpdate = async (store, data, { listed = false } = {}) => {
         size: normalizeSize(size, category),
         condition: condition,
         box_status: boxCondition,
+        attributes,
         ...card,
         price: newPrice,
         compare_at_price: compareAtPrice || null,

@@ -27,7 +27,7 @@ export const loadStock = () => {
         const items = readCatalog(JSON.parse(data).data);
         const added = raw ? items.filter((i) => !stock.byId.has(i.id)).length : 0;
         raw = data;
-        set({ status: "ok", items, byId: new Map(items.map((i) => [i.id, i])), vocabulary: makeVocabulary(items) });
+        set({ status: "ok", items, byId: new Map(items.flatMap((i) => [[i.id, i], ...(i.options || []).map((o) => [o.id, i])])), vocabulary: makeVocabulary(items) });
         return added;
       })
       .catch((err) => {
@@ -61,6 +61,29 @@ export function useStock() {
     };
   }, []);
   return now;
+}
+
+// ---- What the store doesn't have right now (popular, sold out). Asked for once, when a screen first needs it.
+let wanted = null;
+let wantedRequest = null;
+export function useWanted() {
+  const [list, setList] = useState(wanted);
+  useEffect(() => {
+    if (wanted) return undefined;
+    let active = true;
+    wantedRequest ||= api
+      .get("/inventory/wanted")
+      .then((res) => (wanted = res.data.data))
+      .catch(() => {
+        wantedRequest = null; // asked again next time
+        return { popular: [], out: [] };
+      });
+    wantedRequest.then((l) => active && setList(l));
+    return () => {
+      active = false;
+    };
+  }, []);
+  return list;
 }
 
 // ---- The shopper: profile, alerts and inbox
@@ -131,9 +154,20 @@ export function useShopper(signedIn) {
     api.put(id ? `/notifications/${id}/read` : "/notifications/read-all").catch(() => {});
   };
 
+  const clearInbox = async () => {
+    try {
+      await api.delete("/notifications");
+      setInbox([]);
+      return true;
+    } catch {
+      showToast({ tone: "error", message: "Couldn't clear those. Try again." });
+      return false;
+    }
+  };
+
   return signedIn
-    ? { profile, saveProfile, alerts, setAlerts, loadAlerts, inbox, readInbox }
-    : { profile: null, saveProfile, alerts: [], setAlerts, loadAlerts, inbox: [], readInbox };
+    ? { profile, saveProfile, alerts, setAlerts, loadAlerts, inbox, readInbox, clearInbox }
+    : { profile: null, saveProfile, alerts: [], setAlerts, loadAlerts, inbox: [], readInbox, clearInbox };
 }
 
 // ---- Cart: the same cart and checkout as the rest of the site

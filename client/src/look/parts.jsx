@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { LuCheck, LuChevronLeft, LuChevronRight, LuFlame, LuLink, LuMail, LuMessageCircle, LuEllipsis, LuShare2, LuShoppingBag, LuX } from "react-icons/lu";
+import { LuCheck, LuChevronLeft, LuChevronRight, LuFlame, LuLink, LuMail, LuMessageCircle, LuEllipsis, LuShare2, LuShoppingBag, LuTag, LuX } from "react-icons/lu";
 import { FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
 import { shareUrl } from "../components/store/ShareButton.jsx";
 import { showToast } from "../lib/toast.js";
 import { putInCart } from "./data.js";
-import { cardSize, sizeLabel } from "./items.js";
-import { buyNow, condWord, money, showPhoto, useLook } from "./shared.js";
+import { cardSize, isAisle, sizeLabel } from "./items.js";
+import { productPath } from "../lib/productPath.js";
+import { buyNow, condOf, dealWords, money, showPhoto, useLook } from "./shared.js";
 
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -74,7 +75,7 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
   };
 
   return (
-    <div className={`k-gal ${large ? "k-large" : ""} ${item.kind === "cloth" ? "k-whole" : ""}`}>
+    <div className={`k-gal ${large ? "k-large" : ""} ${item.kind === "cloth" ? "k-whole" : item.card ? "k-whole" : isAisle(item.kind) ? "k-whole k-fill" : ""}`}>
       {/* The name under the photo is the real link; this is the bigger target */}
       <div
         ref={track}
@@ -126,17 +127,37 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
   );
 }
 
-// "Hot deal": a tap slides it open to the left with the savings
+// "Hot deal" (10% or more under the market) or "Good deal" (at it, or a
+// little under): a tap slides it open to the left with the numbers
 export function HotTag({ item }) {
   const [open, setOpen] = useState(false);
-  if (!item.off) return null;
-  const saves = `$${item.off} under ${item.marketFrom === "sales" ? "past sales" : "StockX"}`;
+  if (!item.market) return null;
+  const word = item.off ? "Hot deal" : "Good deal";
+  const saves = dealWords(item);
   return (
-    <button type="button" className="k-hot" aria-expanded={open} aria-label={`Hot deal, ${saves}`} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)}>
-      <LuFlame aria-hidden="true" />
-      <span className="k-hot-a"><span>Hot deal</span></span>
+    <button type="button" className={`k-hot ${item.off ? "" : "k-good"}`} aria-expanded={open} aria-label={`${word}, ${saves}`} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)}>
+      {item.off ? <LuFlame aria-hidden="true" /> : <LuTag aria-hidden="true" />}
+      <span className="k-hot-a"><span>{word}</span></span>
       <span className="k-hot-b"><span>{saves}</span></span>
     </button>
+  );
+}
+
+// An item's name: a real link to its page, so search engines can follow it
+// and it can be opened in a new tab. A plain tap opens it over the list.
+export function NameLink({ item, onOpen }) {
+  return (
+    <a
+      className="k-name"
+      href={productPath(item)}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        onOpen(e);
+      }}
+    >
+      {item.name}
+    </a>
   );
 }
 
@@ -144,33 +165,34 @@ export function HotTag({ item }) {
 export function Card({ item, wide = false }) {
   const { openShoe, openSheet, women } = useLook();
   const inCart = useCart().some((c) => c.id === item.id);
+  const many = item.options?.length; // in several options: picked on its page
   const open = (e) => openShoe(item, e.currentTarget.closest(".k-card"));
   return (
     <article className={`k-card ${wide ? "k-wide" : ""}`}>
       <div className="k-tile">
-        <div className="k-tag">{condWord(item.cond)}</div>
+        <div className="k-tag">{condOf(item)}</div>
         <Gallery item={item} onOpen={open} />
         <HotTag item={item} />
       </div>
-      <button type="button" className="k-name" onClick={open}>{item.name}</button>
+      <NameLink item={item} onOpen={open} />
       <div className="k-foot">
         <div className="k-cost">
           <span className="k-num">{money(item.price)}</span>
-          {item.size && <span className="k-mute">{cardSize(item.size, women)}</span>}
+          {many ? <span className="k-mute">{many} options</span> : item.size && <span className="k-mute">{cardSize(item.size, women)}</span>}
         </div>
         <div className="k-acts">
           <button type="button" className="k-act" aria-label={`Share ${item.name}`} onClick={() => openSheet({ type: "share", item })}>
             <LuShare2 />
           </button>
-          <button
+          {!many && <button
             type="button"
             className={`k-act ${inCart ? "k-in-cart" : ""}`}
             aria-label={inCart ? `In your cart, remove ${item.name}` : `Add to cart, ${item.name}`}
             onClick={() => (inCart ? openSheet({ type: "uncart", item }) : putInCart(item))}
           >
             <Swap on={inCart} off={<LuShoppingBag />} yes={<LuCheck />} />
-          </button>
-          <button type="button" className="k-buy" aria-label={`Buy now, ${item.name}`} onClick={() => buyNow(item)}>Buy now</button>
+          </button>}
+          {many ? <button type="button" className="k-buy" aria-label={`Choose an option, ${item.name}`} onClick={open}>Choose</button> : <button type="button" className="k-buy" aria-label={`Buy now, ${item.name}`} onClick={() => buyNow(item)}>Buy now</button>}
         </div>
       </div>
     </article>

@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const { Inventory } = require("../models/index.js");
 const { categorizeProduct, normalizeSize } = require("../utils/categorize.js");
+const { departmentFields, withSaved } = require("../utils/departments.js");
 const { detectBrand } = require("../utils/brand.js");
 const { readVariant } = require("../utils/variantDetails.js");
 const { otherSizeSettings } = require("../utils/otherSizes.js");
@@ -52,6 +53,46 @@ const MORE_VARIANTS_QUERY = `
     }
   }
 `;
+
+// Each product's category in Shopify's standard list, and the collections
+// it's in, read on their own so the big query above stays under its cost
+// limit. If Shopify refuses, the categories saved before are used.
+const CATEGORIES_QUERY = `
+  query ($cursor: String) {
+    products(first: 50, after: $cursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { legacyResourceId category { fullName } collections(first: 5) { nodes { title } } }
+    }
+  }
+`;
+const shopifyCategories = async (store) => {
+  const found = new Map(); // product id → { category, collection_titles }
+  try {
+    let cursor = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { products } = await shopifyGraphql(store, CATEGORIES_QUERY, { cursor });
+      for (const p of products.nodes) {
+        found.set(String(p.legacyResourceId), {
+          category: p.category ? { full_name: p.category.fullName } : null,
+          collection_titles: (p.collections?.nodes || []).map((c) => c.title),
+        });
+      }
+      if (!products.pageInfo.hasNextPage) break;
+      cursor = products.pageInfo.endCursor;
+    }
+  } catch (error) {
+    console.error(`Catalog sync for ${store.shopify_domain}: couldn't read Shopify's categories, using the saved ones:`, error.message);
+    const rows = await Inventory.findAll({
+      where: { store_id: store.id, attributes: { [Op.ne]: null } },
+      attributes: ["shopify_product_id", "attributes"],
+      raw: true,
+    });
+    for (const r of rows) {
+      if (!found.has(r.shopify_product_id)) found.set(r.shopify_product_id, withSaved({}, r.attributes));
+    }
+  }
+  return found;
+};
 
 const allVariants = async (store, product) => {
   const variants = [...product.variants.nodes];
@@ -120,6 +161,8 @@ const syncCatalog = async (store, { removeMissing = false } = {}) => {
         ? { published: channelPublished.has(String(product.id)) }
         : {};
 
+  const categories = await shopifyCategories(store);
+
   while (hasNextPage) {
     if (pages >= MAX_PAGES) {
       complete = false;
@@ -141,8 +184,10 @@ const syncCatalog = async (store, { removeMissing = false } = {}) => {
     }
 
     for (const product of pageProducts) {
+      Object.assign(product, categories.get(String(product.id)));
       const category = categorizeProduct(product);
       if (!category) continue; // gift cards aren't listed
+      const attributes = departmentFields(product, category);
       for (const variant of product.variants || []) {
         const { size, condition, boxCondition, card } = readVariant(product, variant, category, otherSizeSettings(store).option_names);
         seen.add(String(variant.id));
@@ -157,7 +202,8 @@ const syncCatalog = async (store, { removeMissing = false } = {}) => {
           size: normalizeSize(size, category),
           condition,
           box_status: boxCondition,
-        ...card,
+          attributes,
+          ...card,
           price: parseFloat(variant.price) || null,
           available: variant.inventory_quantity || 0,
           shopify_url: `${store.storefront_url}/products/${product.handle}`,

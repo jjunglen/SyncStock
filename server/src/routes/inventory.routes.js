@@ -34,6 +34,13 @@ router.get(
   resolveStoreFromSubdomain, attachCategoryFold,
   require("../controllers/catalog.controller.js").getCatalog,
 );
+// What it doesn't have right now: popular, sold out
+router.get(
+  "/wanted",
+  publicLimiter,
+  resolveStoreFromSubdomain, attachCategoryFold,
+  require("../controllers/catalog.controller.js").getWanted,
+);
 // Suggestions under the search box while typing
 router.get("/suggest", suggestLimiter, resolveStoreFromSubdomain, attachCategoryFold, suggestSearch);
 // The store's Coming soon page (when the merchant turned it on)

@@ -99,12 +99,26 @@ const conditionFromValue = (value) => {
   return null;
 };
 
+// In a sentence, "used", "worn", "like new" and "sealed" usually aren't
+// about condition ("can be used in any room", "airtight sealed lid"), so
+// there they count only where they're said as one: "Condition: used",
+// "gently used", "(used)", or on their own ("Used. Size 10.")
+const SAYS_PRE_OWNED =
+  /\b(pre[\s-]?owned|pre[\s-]?loved|(gently|lightly|previously|barely)\s+(used|worn|owned)|worn\s+(once|twice)|second[\s-]?hand|thrifted|refurbished|(used|worn|like[\s-]new)\s+condition)\b|\bcondition\s*[-:–]?\s*(used|worn|like[\s-]new)\b|\(\s*(used|worn|like[\s-]new)\s*\)|(^|[.!|•\n]\s*)(used|worn|like[\s-]new)\s*($|[.,;!|•\n])/;
+const SAYS_BRAND_NEW =
+  /\b(brand[\s-]?new|new\s+in\s+box|new\s+with(out)?\s+(box|tags?)|factory\s+sealed|never\s+(worn|used))\b|\bcondition\s*[-:–]\s*new\b/;
+// Resellers' shorthand, only for what they resell: to a home store "nib"
+// is a pen's and deadstock is a fabric
+const RESELLER_PRE_OWNED = /\b(vnds|very\s+near\s+deadstock|nds|near\s+deadstock|b[\s-]?grade)\b|\b\d(\.\d)?\s*\/\s*10\b/;
+const RESELLER_BRAND_NEW = /\b(deadstock|dead\s+stock|bnib|bnwt|bnwob|nib|nwt|nwb|nwob)\b/;
+
 // Free text: the title or description
-const conditionFromText = (text) => {
+const conditionFromText = (text, category) => {
   const t = String(text || "").replace(/<[^>]+>/g, " ").toLowerCase();
+  const reseller = category !== "other";
   if (NEVER_WORN.test(t)) return "brand_new";
-  if (PRE_OWNED.test(t)) return "pre_owned";
-  if (BRAND_NEW_PHRASES.test(t)) return "brand_new";
+  if (SAYS_PRE_OWNED.test(t) || (reseller && RESELLER_PRE_OWNED.test(t))) return "pre_owned";
+  if (SAYS_BRAND_NEW.test(t) || (reseller && RESELLER_BRAND_NEW.test(t))) return "brand_new";
   return null;
 };
 
@@ -193,17 +207,17 @@ const readVariant = (product, variant, category, sizeOptionNames = []) => {
   if (condition === "either") {
     const conditionOption = options.find((o) => /condition/i.test(o.name));
     condition =
-      (conditionOption && (conditionFromValue(conditionOption.value) || conditionFromText(conditionOption.value))) ||
+      (conditionOption && (conditionFromValue(conditionOption.value) || conditionFromText(conditionOption.value, category))) ||
       options.map((o) => conditionFromValue(o.value)).find(Boolean) ||
       (Array.isArray(product.tags) ? product.tags : String(product.tags || "").split(","))
         .map(conditionFromValue)
         .find(Boolean) ||
-      conditionFromText(product.title) ||
-      conditionFromText(product.body_html) ||
+      conditionFromText(product.title, category) ||
+      conditionFromText(product.body_html, category) ||
       "either";
   }
 
   return { size, condition, boxCondition: copyt.boxCondition, card: NO_CARD };
 };
 
-module.exports = { readVariant, sneakerSize };
+module.exports = { readVariant, sneakerSize, conditionFromText };

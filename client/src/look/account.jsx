@@ -1,28 +1,32 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuFootprints, LuLogOut, LuMoon, LuPause, LuPlay, LuPlus, LuSearch, LuSmartphone, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
+import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuSearch, LuSmartphone, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
 import { SIZES_BY_CATEGORY } from "../lib/categories.js";
-import { setTrackedAlerts } from "../lib/quickTrack.js";
-import { isPushSupported, subscribeToPush, getPushSubscriptionStatus } from "../lib/push.js";
+import { EMPTY_CARD_PREFS, cardPrefsLabel, cardPrefsOf, cardPrefsSummary, savedCardPrefs } from "../lib/alertOptions.js";
+import { getSubdomain } from "../lib/getSubdomain.js";
+import { isPushSupported, subscribeToPush, getPushSubscriptionStatus, unsubscribeFromPush } from "../lib/push.js";
 import { showToast } from "../lib/toast.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
 import LogoutEverywhere from "../components/auth/LogoutEverywhere.jsx";
+import CardPrefsPicker from "../components/dashboard/CardPrefsPicker.jsx";
 import SizeAlertPicks from "../components/dashboard/SizeAlertPicks.jsx";
 import SyncStockMark from "../components/ui/SyncStockMark.jsx";
 import { checkOut, savePlace } from "./data.js";
-import { ALERTS, NO_FILTERS, listPath } from "./address.js";
-import { cardSize, sizeLabel } from "./items.js";
+import { NO_FILTERS, alertsPath, listPath } from "./address.js";
+import { useAlertSave } from "./alerts.js";
+import { Photo } from "./alerts.jsx";
+import { cardSize, kindsOf, sizeLabel } from "./items.js";
 import { Cards, Choice, MensWomens, Row, Sheet, Switch } from "./parts.jsx";
 import { money, useLook } from "./shared.js";
 
 const SITE = "https://www.syncstock.io";
 const FAQ = [
   ["Is it free?", "Yes, always free for shoppers. The store pays for SyncStock, not you."],
-  ["Do I need an account?", "No to browse what's in stock. Only to save your sizes and alerts, so we know where to reach you."],
-  ["How fast will I hear about a restock?", "Within a few minutes of it going live. We wait until the store finishes listing a drop, so you get one message with everything in your size, not ten."],
+  ["Do I need an account?", "No to browse what's in stock. Only to save your alerts, so we know where to reach you."],
+  ["How fast will I hear about a restock?", "Within a few minutes of it going live. We wait until the store finishes listing a drop, so you get one message with everything you want, not ten."],
   ["How do I stop alerts?", "Turn any channel off under You, or delete an alert."],
 ];
 const Faq = ({ open }) => (
@@ -33,14 +37,15 @@ const Faq = ({ open }) => (
 
 // ================================================================ First visit, signed out
 export function Front() {
-  const { items, storeName, go, women } = useLook();
+  const { items, storeName, go, women, wear } = useLook();
   const top = items.find((i) => i.kind === "shoe" && i.size) || items[0];
   return (
     <>
+      <StoreSchema kinds={kindsOf(items).map(([, label]) => label)} />
       <section className="k-front">
         <div>
-          <h1>Never miss your size at {storeName}</h1>
-          <p>Save your sizes, pick what you want, and we'll tell you the moment it's back, by email or push.</p>
+          <h1>Never miss {wear ? "your size" : "a restock"} at {storeName}</h1>
+          <p>{wear ? "Save your sizes, pick" : "Pick"} what you want, and we'll tell you the moment it's back, by email or push.</p>
           <div className="k-two">
             <Link className="k-go" to="/store/signup">Create your alerts</Link>
             <button type="button" className="k-go k-line1" onClick={() => go("/browse")}>Browse inventory</button>
@@ -49,15 +54,15 @@ export function Front() {
         {top && (
           <div className="k-ping">
             <span className="k-thumb"><img src={cardImage(top.photos[0], 300)} alt="" /></span>
-            <span><b>Back in your size</b><br />{top.name}{top.size ? `, size ${sizeLabel(top.size, women)}` : ""}<br /><span className="k-mute">Email sent, push sent</span></span>
+            <span><b>{wear ? "Back in your size" : "Back in stock"}</b><br />{top.name}{top.size ? `, size ${sizeLabel(top.size, women)}` : ""}<br /><span className="k-mute">Email sent, push sent</span></span>
           </div>
         )}
       </section>
-      <div className="k-title"><h2>In stock right now</h2><button type="button" className="k-link" onClick={() => go(listPath({ ...NO_FILTERS, kind: "shoe" }))}>Browse everything</button></div>
+      <div className="k-title"><h2>In stock right now</h2><button type="button" className="k-link" onClick={() => go(listPath(NO_FILTERS))}>Browse everything</button></div>
       <Cards items={items.slice(0, 8)} listKey="front" />
       <div className="k-title" id="how-it-works"><h2>How it works</h2></div>
       <div className="k-steps">
-        {[[LuBell, "Alerts the second your size drops", "By email, push or your inbox on this site."], [LuSearch, "Search the whole store", "By name, SKU or size, even with a typo."], [LuTrendingDown, "Price-drop alerts", "Hear when something you want gets cheaper."]].map(([Icon, t, d]) => <div key={t}><Icon aria-hidden="true" /><b>{t}</b><p>{d}</p></div>)}
+        {[[LuBell, wear ? "Alerts the second your size drops" : "Alerts the second it's back", "By email, push or your inbox on this site."], [LuSearch, "Search the whole store", wear ? "By name, SKU or size, even with a typo." : "By name or SKU, even with a typo."], [LuTrendingDown, "Price-drop alerts", "Hear when something you want gets cheaper."]].map(([Icon, t, d]) => <div key={t}><Icon aria-hidden="true" /><b>{t}</b><p>{d}</p></div>)}
       </div>
       <div className="k-title"><h2>Questions and answers</h2></div>
       <Faq />
@@ -65,24 +70,33 @@ export function Front() {
   );
 }
 
+// For search engines: who this store is (its name, address and logo) and
+// its website. Each product's page carries its own.
+function StoreSchema({ kinds }) {
+  const store = useStoreInfo();
+  const sub = getSubdomain() || (import.meta.env.DEV && import.meta.env.VITE_DEV_STORE);
+  if (!store?.name || !sub) return null;
+  const site = `https://${sub}.syncstock.io`;
+  const about = kinds.slice(0, 6).join(", ");
+  const data = [
+    { "@context": "https://schema.org", "@type": "OnlineStore", "@id": `${site}/#store`, name: store.name, url: `${site}/`, ...(store.logo_url && { logo: store.logo_url, image: store.logo_url }), description: `${about ? `${about} in stock at ${store.name}` : `Shop ${store.name}`}. Get an alert the moment what you want is back.` },
+    { "@context": "https://schema.org", "@type": "WebSite", name: store.name, url: `${site}/`, publisher: { "@id": `${site}/#store` } },
+  ];
+  return data.map((d) => <script key={d["@type"]} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(d).replace(/</g, "\\u003c") }} />);
+}
+
 export function Footer() {
-  const { go, signedIn, openSheet } = useLook();
+  const { go, signedIn, openSheet, items, wear } = useLook();
+  const kinds = kindsOf(items).slice(0, 4);
   const sells = useStoreInfo()?.sell_enabled;
   return (
     <footer className="k-footer">
-      <nav aria-label="Shop"><b>Shop</b><Link to={listPath({ ...NO_FILTERS, kind: "shoe" })}>Sneakers</Link><Link to={listPath({ ...NO_FILTERS, kind: "cloth" })}>Clothing</Link><Link to={listPath({ ...NO_FILTERS, hot: true, sort: "savings" })}>Hot deals</Link>{sells && <Link to="/store/sell">Sell your items</Link>}</nav>
-      <nav aria-label="Your account"><b>Your account</b>{signedIn ? <><Link to="/store/profile">Profile and sizes</Link><Link to={ALERTS}>Your alerts</Link></> : <><button type="button" onClick={() => go("/store/signup")}>Sign up for alerts</button><button type="button" onClick={() => go("/store/login")}>Log in</button></>}<button type="button" onClick={() => openSheet({ type: "how" })}>How alerts work</button></nav>
+      <nav aria-label="Shop"><b>Shop</b>{kinds.map(([k, label]) => <Link key={k} to={listPath({ ...NO_FILTERS, kind: k })}>{label}</Link>)}{items.some((i) => i.off) && <Link to={listPath({ ...NO_FILTERS, hot: true, sort: "savings" })}>Hot deals</Link>}{sells && <Link to="/store/sell">Sell your items</Link>}</nav>
+      <nav aria-label="Your account"><b>Your account</b>{signedIn ? <><Link to="/store/profile">{wear ? "Profile and sizes" : "Profile"}</Link><Link to={alertsPath("watch")}>Your alerts</Link></> : <><button type="button" onClick={() => go("/store/signup")}>Sign up for alerts</button><button type="button" onClick={() => go("/store/login")}>Log in</button></>}<button type="button" onClick={() => openSheet({ type: "how" })}>How alerts work</button></nav>
       <nav aria-label="About"><b>About</b><a href={`${SITE}/stores`}>More stores on SyncStock</a><a href={`${SITE}/privacy`}>Privacy Policy</a><a href={`${SITE}/terms`}>Terms of Service</a><a href={`${SITE}/cookies`}>Cookie Policy</a></nav>
       <p>Powered by SyncStock</p>
     </footer>
   );
-}
-
-// A row's photo. A sold pair's photo can be gone from the store: a plain
-// icon then, not a broken picture
-function Photo({ src }) {
-  const [bad, setBad] = useState(null);
-  return src && bad !== src ? <img src={cardImage(src, 200)} alt="" loading="lazy" onError={() => setBad(src)} /> : <LuFootprints className="k-nophoto" aria-hidden="true" />;
 }
 
 // ================================================================ Alerts
@@ -136,21 +150,23 @@ function Arrivals() {
 // The top of Home. Until alerts are set up: the three steps, with the next
 // one as the button. After that: what they're watching and the new arrivals.
 export function AlertsHead() {
-  const { profile, alerts, mySizes, openSheet, go } = useLook();
+  const { profile, alerts, mySizes, openSheet, go, wear } = useLook();
+  const find = () => go(alertsPath("find"));
   const ways = [profile?.notify_email && "email", profile?.notify_inapp && "push"].filter(Boolean);
   const steps = [
-    ["Save your sizes", mySizes.length > 0, "Add your sizes", () => openSheet({ type: "sizes" })],
-    ["Pick a shoe to watch", alerts?.length > 0, "Pick a shoe", () => go("/store/track")],
+    ...(wear ? [["Save your sizes", mySizes.length > 0, "Add your sizes", () => openSheet({ type: "sizes" })]] : []),
+    [wear ? "Pick a shoe to watch" : "Pick something to watch", alerts?.length > 0, wear ? "Pick a shoe" : "Find it", find],
     ["Choose email or push", ways.length > 0, "Choose how", () => openSheet({ type: "notify" })],
   ];
+  const title = wear ? "Never miss your size" : "Never miss a restock";
   const next = profile && alerts ? steps.find((s) => !s[1]) : null;
   if (next) {
     return (
       <section className="k-hear" aria-label="Set up your alerts">
         <div>
           <Logos />
-          <h2>Never miss your size</h2>
-          <p>Three quick steps, and we'll tell you the moment it lands.</p>
+          <h2>{title}</h2>
+          <p>{steps.length === 3 ? "Three" : "Two"} quick steps, and we'll tell you the moment it lands.</p>
           <button type="button" className="k-go" onClick={next[3]}>{next[2]}</button>
         </div>
         <ol>
@@ -165,121 +181,20 @@ export function AlertsHead() {
       </section>
     );
   }
-  const n = alerts?.length || 0;
+  const n = (alerts || []).filter((a) => a.active).length;
   return (
     <section className="k-hear" aria-label="Your alerts">
       <div>
         <Logos />
-        <h2>Never miss your size</h2>
+        <h2>{title}</h2>
         <p>{n ? `You have ${n} ${n === 1 ? "alert" : "alerts"} on. We'll reach you by ${ways.join(" and ")}.` : "We'll tell you the moment it lands."}</p>
         <div className="k-all-go">
-          <button type="button" className="k-go" onClick={() => go("/store/track")}><LuPlus aria-hidden="true" />New alert</button>
-          <button type="button" className="k-go k-line1" onClick={() => go(ALERTS)}>Your alerts</button>
+          <button type="button" className="k-go" onClick={find}><LuBell aria-hidden="true" />{wear ? "Find a pair" : "Find something"}</button>
+          <button type="button" className="k-go k-line1" onClick={() => go(alertsPath("watch"))}>Your alerts</button>
         </div>
       </div>
       <Arrivals />
     </section>
-  );
-}
-
-export function Alerts() {
-  const { inbox, readInbox, alerts, openSheet, go, byId, women } = useLook();
-  const [all, setAll] = useState(false);
-  const list = inbox || [];
-  const shown = all ? list : list.slice(0, 3);
-  const unread = list.some((n) => !n.read);
-  const heading = useRef(null);
-  // Closing from far down goes back to the top of the list
-  const close = () => {
-    setAll(false);
-    requestAnimationFrame(() => heading.current?.getBoundingClientRect().top < 100 && window.scrollTo(0, 0));
-  };
-  const open = (n) => {
-    if (!n.read) readInbox(n.id);
-    if (n.inventory_id) go(`/store/dashboard?item=${n.inventory_id}${n.alert_id ? `&alert=${n.alert_id}` : "&from=alert"}`);
-  };
-  return (
-    <div className="k-narrow">
-      <div className="k-title"><h1>Alerts</h1><Link className="k-go k-go-small" to="/store/track"><LuPlus aria-hidden="true" />New alert</Link></div>
-      <div ref={heading} className={`k-title k-tight ${all ? "k-pin" : ""}`}>
-        <h2>New for you</h2>
-        <span className="k-links">
-          {unread && <button type="button" className="k-link" onClick={() => readInbox()}>Mark all read</button>}
-          {list.length > 3 && <button type="button" className="k-pill" aria-expanded={all} onClick={() => (all ? close() : setAll(true))}>{all ? "Show fewer" : `See all ${list.length}`}<LuChevronDown className="k-turn" aria-hidden="true" /></button>}
-        </span>
-      </div>
-      {inbox === null ? <p className="k-mute k-inset">Loading</p> : !list.length ? <p className="k-mute k-inset">When something you want comes in, it shows up here.</p> : shown.map((n) => (
-        <button key={n.id} type="button" className="k-row" onClick={() => open(n)}>
-          <span className="k-thumb"><Photo src={n.image_url} /></span>
-          <span className="k-grow"><span className="k-row-name">{n.message}</span><span className="k-mute">{new Date(n.sent_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{n.inventory_id && !byId.has(n.inventory_id) ? ", sold" : ""}</span></span>
-          {!n.read && <i className="k-dot"><span className="sr-only">New</span></i>}
-        </button>
-      ))}
-      {all && <button type="button" className="k-link k-inset" onClick={close}>Show fewer</button>}
-      <div className="k-title"><h2>Watching{alerts?.length ? ` (${alerts.length})` : ""}</h2></div>
-      {alerts && !alerts.length && <p className="k-mute k-inset">Looking for something specific? Add it here and we'll tell you as soon as it's in stock.</p>}
-      {(alerts || []).map((a) => <AlertRow key={a.id} alert={a} onEdit={() => openSheet({ type: "editalert", id: a.id })} women={women} />)}
-      <button type="button" className="k-set" onClick={() => openSheet({ type: "notify" })}><span className="k-grow">Alert settings</span><LuChevronRight aria-hidden="true" /></button>
-    </div>
-  );
-}
-
-const priceWords = (a) => {
-  const lo = Number(a.min_price) || null;
-  const hi = Number(a.max_price) || null;
-  return lo && hi ? `$${lo} to $${hi}` : hi ? `up to $${hi}` : lo ? `$${lo} and up` : "any price";
-};
-
-function useAlertSave() {
-  const { alerts, setAlerts } = useLook();
-  const put = (list) => {
-    setAlerts(list);
-    setTrackedAlerts(list);
-  };
-  return {
-    save: async (id, changes) => {
-      const before = alerts;
-      put(alerts.map((a) => (a.id === id ? { ...a, ...changes } : a)));
-      try {
-        const res = await api.put(`/alerts/${id}`, changes);
-        put(before.map((a) => (a.id === id ? { ...a, ...changes, ...res.data.data, in_stock: a.in_stock } : a)));
-        return "";
-      } catch (err) {
-        put(before);
-        return err.response?.data?.message || "Couldn't save. Try again.";
-      }
-    },
-    remove: async (id) => {
-      const before = alerts;
-      put(alerts.filter((a) => a.id !== id));
-      try {
-        await api.delete(`/alerts/${id}`);
-        return "";
-      } catch {
-        put(before);
-        return "Couldn't delete that. Try again.";
-      }
-    },
-  };
-}
-
-function AlertRow({ alert: a, onEdit, women }) {
-  const { save } = useAlertSave();
-  const { go } = useLook();
-  const toggle = async (active) => {
-    const problem = await save(a.id, { active });
-    if (problem) showToast({ tone: "error", message: problem });
-  };
-  return (
-    <div className={`k-row ${a.active ? "" : "k-off"}`}>
-      <span className="k-thumb k-white"><Photo src={a.image_url} /></span>
-      <span className="k-grow">
-        <button type="button" onClick={onEdit} aria-label={`Edit alert for ${a.product_name}`}><span className="k-row-name">{a.product_name}</span></button>
-        <span className="k-mute">{[a.size ? `Size ${sizeLabel(a.size, women)}` : "Any size", priceWords(a), a.condition_preference === "brand_new" ? "new" : a.condition_preference === "pre_owned" ? "pre-owned" : ""].filter(Boolean).join(", ")}</span>
-        {a.in_stock && <button type="button" className="k-pill k-nowin" onClick={() => go(`/store/dashboard?item=${a.in_stock.id}&alert=${a.id}`)}>In stock now, {money(Math.round(Number(a.in_stock.price)))}</button>}
-      </span>
-      <Switch on={a.active} label={`Notifications for ${a.product_name}`} onChange={toggle} />
-    </div>
   );
 }
 
@@ -290,6 +205,8 @@ export function EditAlertSheet({ id, onClose }) {
   const [lo, setLo] = useState(() => Number(a?.min_price) || "");
   const [hi, setHi] = useState(() => Number(a?.max_price) || "");
   const [cond, setCond] = useState(a?.condition_preference || "either");
+  const isCard = a?.category === "trading_cards";
+  const [prefs, setPrefs] = useState(() => (a ? cardPrefsOf(a) : EMPTY_CARD_PREFS));
   const [error, setError] = useState("");
   if (!a) return null;
   const done = async (run) => {
@@ -303,16 +220,16 @@ export function EditAlertSheet({ id, onClose }) {
       onClose={onClose}
       foot={
         <>
-          <button type="button" className="k-go" onClick={() => done(() => save(id, { min_price: lo ? Number(lo) : null, max_price: hi ? Number(hi) : null, condition_preference: cond }))}>Save</button>
+          <button type="button" className="k-go" onClick={() => done(() => save(id, { min_price: lo ? Number(lo) : null, max_price: hi ? Number(hi) : null, ...(isCard ? { card_prefs: prefs } : { condition_preference: cond }) }))}>Save</button>
           <button type="button" className="k-quiet k-danger" onClick={() => done(() => remove(id))}>Delete alert</button>
         </>
       }
     >
-      <div className="k-row"><span className="k-thumb k-white">{a.image_url && <img src={cardImage(a.image_url, 200)} alt="" />}</span><span className="k-grow"><span className="k-row-name">{a.product_name}</span><span className="k-mute">{a.size ? `Size ${sizeLabel(a.size, women)}` : "Any size"}</span></span></div>
+      <div className="k-row"><span className="k-thumb k-white">{a.image_url && <img src={cardImage(a.image_url, 200)} alt="" />}</span><span className="k-grow"><span className="k-row-name">{a.product_name}</span><span className="k-mute">{a.size ? (/^[\dA-Z/.]{1,9}$/.test(a.size) ? `Size ${sizeLabel(a.size, women)}` : a.size) : isCard ? cardPrefsLabel(a) : ["sneakers", "clothing"].includes(a.category) ? "Any size" : ""}</span></span></div>
       <h3>Price</h3>
       <div className="k-price"><label><span>$</span><input type="number" inputMode="numeric" min="0" value={lo} placeholder="0" aria-label="Lowest price" onChange={(e) => setLo(e.target.value)} /></label><span className="k-mute">to</span><label><span>$</span><input type="number" inputMode="numeric" min="0" value={hi} placeholder="Any" aria-label="Highest price" onChange={(e) => setHi(e.target.value)} /></label></div>
-      <h3>Condition</h3>
-      <Choice className="k-threes" label="Condition" options={[["either", "Either"], ["brand_new", "New"], ["pre_owned", "Pre-owned"]]} value={cond} onChange={setCond} />
+      {isCard ? <div className="k-inset k-tw"><CardPrefsPicker value={prefs} onChange={setPrefs} kinds={a.attributes?.card_type === "sealed" ? ["sealed"] : null} /></div> : <><h3>Condition</h3>
+      <Choice className="k-threes" label="Condition" options={[["either", "Either"], ["brand_new", "New"], ["pre_owned", "Pre-owned"]]} value={cond} onChange={setCond} /></>}
       {error && <p className="k-oops" role="alert">{error}</p>}
     </Sheet>
   );
@@ -321,7 +238,7 @@ export function EditAlertSheet({ id, onClose }) {
 // ================================================================ You
 const sizesOf = (sizes, category) => (SIZES_BY_CATEGORY[category] || []).filter((z) => sizes.includes(z));
 export function You() {
-  const { profile, saveProfile, mySizes, women, openSheet, alerts, go } = useLook();
+  const { profile, saveProfile, mySizes, women, openSheet, alerts, go, wear } = useLook();
   const store = useStoreInfo();
   const row = (label, value, onClick) => <button key={label} type="button" className="k-set" onClick={onClick}><span>{label}</span><span className="k-grow k-val">{value}</span><LuChevronRight aria-hidden="true" /></button>;
   const say = (category) => sizesOf(mySizes, category).map((z) => sizeLabel(z, women && category === "sneakers")).join(", ") || "Add yours";
@@ -336,20 +253,30 @@ export function You() {
       <div className="k-title"><h1>You</h1></div>
       {!profile ? <p className="k-mute k-inset" role="status">Loading</p> : (
         <>
-          <div className="k-title k-tight"><h2>Your sizes</h2></div>
-          {row("Shoe size", say("sneakers"), () => openSheet({ type: "sizes", category: "sneakers" }))}
-          {row("Clothing size", say("clothing"), () => openSheet({ type: "sizes", category: "clothing" }))}
+          {wear && (
+            <>
+              <div className="k-title k-tight"><h2>Your sizes</h2></div>
+              {row("Shoe size", say("sneakers"), () => openSheet({ type: "sizes", category: "sneakers" }))}
+              {row("Clothing size", say("clothing"), () => openSheet({ type: "sizes", category: "clothing" }))}
+            </>
+          )}
+          {store?.enabled_categories?.includes("trading_cards") && (
+            <>
+              <div className="k-title k-tight"><h2>Trading cards</h2></div>
+              {row("You collect", savedCardPrefs(profile) ? cardPrefsSummary(savedCardPrefs(profile)) : "Anything", () => openSheet({ type: "cards" }))}
+            </>
+          )}
           <div className="k-title k-tight"><h2>Notifications</h2></div>
-          <div className="k-set">
+          {wear && <div className="k-set">
             <span className="k-grow">All new arrivals in your size<br /><span className="k-mute">{!profile.notify_size_alerts ? "Get told about every new pair that fits you" : picks ? `On, only for ${picks.join(", ")}` : "On, for everything that fits you"}</span></span>
             <Switch on={profile.notify_size_alerts && !picks} label="All new arrivals in your size" onChange={allArrivals} />
-          </div>
-          {row("Only certain shoes", picks && profile.notify_size_alerts ? `${picks.length} picked` : "Choose", async () => {
+          </div>}
+          {wear && row("Only certain shoes", picks && profile.notify_size_alerts ? `${picks.length} picked` : "Choose", async () => {
             // Picking shoes means wanting them: turns new arrivals on
             if (profile.notify_size_alerts || (await saveProfile({ notify_size_alerts: true }))) openSheet({ type: "notify", pick: true });
           })}
           {row("Send alerts by", [profile.notify_email && "Email", profile.notify_inapp && "push"].filter(Boolean).join(", ") || "Off", () => openSheet({ type: "notify" }))}
-          {row("Watching", `${alerts?.length || 0} ${alerts?.length === 1 ? "alert" : "alerts"}`, () => go(ALERTS))}
+          {row("Watching", `${alerts?.length || 0} ${alerts?.length === 1 ? "alert" : "alerts"}`, () => go(alertsPath("watch")))}
           {store?.sms_available && row("Text messages", profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number", () => go("/store/profile?all=1"))}
           <div className="k-title k-tight"><h2>Account</h2></div>
           {row("Name and email", profile.email, () => openSheet({ type: "me" }))}
@@ -377,7 +304,7 @@ export function SizesSheet({ category, onClose }) {
 
 // pick: opens ready to pick shoes ("Only certain shoes")
 export function NotifySheet({ onClose, pick = false }) {
-  const { profile, saveProfile, mySizes, women, openSheet } = useLook();
+  const { profile, saveProfile, mySizes, women, openSheet, wear } = useLook();
   // What they're picking. An empty list is "Only what I pick" with nothing
   // picked yet: it stays on screen, but isn't saved, since nothing picked
   // would mean no alerts at all. undefined: whatever is saved.
@@ -385,11 +312,26 @@ export function NotifySheet({ onClose, pick = false }) {
   const store = useStoreInfo();
   const [push, setPush] = useState(null);
   const [asked, setAsked] = useState(false);
+  const [changing, setChanging] = useState(false);
   if (!asked) {
     setAsked(true);
     if (isPushSupported()) getPushSubscriptionStatus().then(setPush).catch(() => {});
   }
   if (!profile) return null;
+  const setPushOn = async (on) => {
+    if (changing) return;
+    setChanging(true);
+    try {
+      await (on ? subscribeToPush() : unsubscribeFromPush());
+      setPush(on ? "subscribed" : "not-subscribed");
+      showToast({ message: on ? "Push is on for this device" : "Push is off for this device" });
+    } catch (e) {
+      // They may have just blocked it
+      getPushSubscriptionStatus().then(setPush).catch(() => {});
+      showToast({ tone: "error", message: on ? e.message || "Couldn't turn on push" : "Couldn't turn push off. Try again." });
+    }
+    setChanging(false);
+  };
   const set = (label, hint, key) => (
     <div className="k-set"><span className="k-grow"><b>{label}</b><br /><span className="k-mute">{hint}</span></span><Switch on={profile[key]} label={label} onChange={(on) => saveProfile({ [key]: on })} /></div>
   );
@@ -400,22 +342,36 @@ export function NotifySheet({ onClose, pick = false }) {
     const keep = next?.length ? next : null;
     if ((keep || saved) && !(await saveProfile({ size_alert_picks: keep }))) setDraft(undefined);
   };
-  const wear = [...sizesOf(mySizes, "sneakers").map((z) => sizeLabel(z, women)), ...sizesOf(mySizes, "clothing")];
+  const worn = [...sizesOf(mySizes, "sneakers").map((z) => sizeLabel(z, women)), ...sizesOf(mySizes, "clothing")];
   return (
     <Sheet title="Alert settings" onClose={onClose} kind="tall" foot={<button type="button" className="k-go" onClick={onClose}>Done</button>}>
-      {set("New arrivals in your size", "Any new pair that fits, even shoes you aren't tracking", "notify_size_alerts")}
-      {profile.notify_size_alerts && (mySizes.length ? (
+      {wear && set("New arrivals in your size", "Any new pair that fits, even shoes you aren't tracking", "notify_size_alerts")}
+      {wear && profile.notify_size_alerts && (mySizes.length ? (
         <div className="k-inset k-tw">
-          <SizeAlertPicks picks={picks} sizes={wear} onChange={choosePicks} />
+          <SizeAlertPicks picks={picks} sizes={worn} onChange={choosePicks} />
         </div>
       ) : <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "sizes" })}>Add your sizes first</button>)}
       <h3>Send alerts by</h3>
       {set("Email", "When something you want drops", "notify_email")}
       {set("Inbox on this site", "Shows under Alerts, and sends push if it's on", "notify_inapp")}
-      {isPushSupported() && push !== "subscribed" && push !== true && (
-        <div className="k-set"><span className="k-grow"><b>Push on this device</b><br /><span className="k-mute">Pops up even when the site is closed</span></span><button type="button" className="k-pill" onClick={() => subscribeToPush().then(() => { setPush(true); showToast({ message: "Push is on for this device" }); }).catch((e) => showToast({ tone: "error", message: e.message || "Couldn't turn on push" }))}>Turn on</button></div>
+      {isPushSupported() && (
+        <div className="k-set">
+          <span className="k-grow"><b>Push on this device</b><br /><span className="k-mute">{push === "denied" ? "Blocked. Allow notifications for this site in your browser's settings" : "Pops up even when the site is closed"}</span></span>
+          {push !== "denied" && <Switch on={push === "subscribed"} label="Push on this device" onChange={setPushOn} />}
+        </div>
       )}
       {!store?.sms_available && <div className="k-set"><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">Coming soon</span></span></div>}
+    </Sheet>
+  );
+}
+
+// What kind of trading cards they collect: new card alerts start with it
+export function CardsSheet({ onClose }) {
+  const { profile, saveProfile } = useLook();
+  const [prefs, setPrefs] = useState(() => savedCardPrefs(profile) || EMPTY_CARD_PREFS);
+  return (
+    <Sheet title="Trading cards" note="New card alerts start with these" onClose={onClose} kind="tall" foot={<button type="button" className="k-go" onClick={async () => { if (await saveProfile({ card_prefs: prefs })) onClose(); }}>Save</button>}>
+      <div className="k-inset k-tw"><CardPrefsPicker value={prefs} onChange={setPrefs} mode="profile" /></div>
     </Sheet>
   );
 }
@@ -441,7 +397,7 @@ export function MeSheet({ onClose }) {
 
 // ================================================================ Menu, help, log out
 export function MenuSheet({ onClose }) {
-  const { signedIn, go, openSheet, theme, toggleTheme, navigate } = useLook();
+  const { signedIn, go, openSheet, theme, toggleTheme, navigate, wear } = useLook();
   const cart = useCart();
   const sells = useStoreInfo()?.sell_enabled;
   const [busy, setBusy] = useState(false);
@@ -461,7 +417,7 @@ export function MenuSheet({ onClose }) {
       {cart.length ? <div className="k-ends"><button type="button" className="k-go" disabled={busy} onClick={pay}>{busy ? "Opening checkout" : `Check out, ${money(Math.round(total))}`}</button></div> : <p className="k-mute k-inset">Nothing in it yet.</p>}
       <h3>More</h3>
       {sells && row(LuBanknote, "Sell your items", () => go("/store/sell"), "Beta")}
-      {signedIn && row(LuUser, "Profile and sizes", () => go("/store/profile"))}
+      {signedIn && row(LuUser, wear ? "Profile and sizes" : "Profile", () => go("/store/profile"))}
       {row(LuCircleHelp, "How alerts work", () => openSheet({ type: "how" }))}
       {row(LuSmartphone, "Add to your home screen", () => openSheet({ type: "install" }))}
       {row(theme === "dark" ? LuSun : LuMoon, theme === "dark" ? "Light mode" : "Dark mode", toggleTheme)}
@@ -495,7 +451,7 @@ export function LogoutSheet({ onClose }) {
   };
   return (
     <Sheet title="Log out?" onClose={onClose} foot={<><button type="button" className="k-go" disabled={busy} onClick={out}>Log out</button><button type="button" className="k-quiet" onClick={onClose}>Stay logged in</button></>}>
-      <p className="k-mute k-inset">Your sizes and alerts will be here when you log back in.</p>
+      <p className="k-mute k-inset">Your alerts will be here when you log back in.</p>
     </Sheet>
   );
 }

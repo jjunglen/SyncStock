@@ -1,24 +1,29 @@
 import { productPath } from "../lib/productPath.js";
+import { isAisle } from "./items.js";
 
 // What a list shows lives in its address, so Back, refresh, a shared link
 // and "where they left off" all open the same list. /browse on its own is
 // the Shop front; with ?q= it's Search; with anything else, a list.
 
-export const NO_FILTERS = { kind: null, brand: null, brands: [], line: null, conds: [], sizes: [], lo: null, hi: null, hot: false, sort: "" };
+export const NO_FILTERS = { kind: null, brand: null, brands: [], line: null, conds: [], card: null, sizes: [], lo: null, hi: null, hot: false, sort: "" };
 
 const KIND_PARAM = { shoe: "sneakers", cloth: "clothing", kid: "kids" };
 const PARAM_KIND = { sneakers: "shoe", clothing: "cloth", kids: "kid" };
+// An aisle goes by its name (?category=Lighting). Old links say "other"
+const kindParam = (k) => (isAisle(k) ? k.slice(2) : KIND_PARAM[k]);
+const paramKind = (v) => PARAM_KIND[v] || (v && !["all", "other", "trading_cards"].includes(v) ? `a:${v}` : null);
 const list = (p, k) => (p.get(k) || "").split(",").map((x) => x.trim()).filter(Boolean);
 const amount = (p, k) => (/^\d{1,6}$/.test(p.get(k) || "") ? +p.get(k) : null);
 
 export const readFilters = (search) => {
   const p = new URLSearchParams(search);
   return {
-    kind: PARAM_KIND[p.get("category")] || null,
+    kind: paramKind(p.get("category")),
     brand: p.get("brand") || null,
     brands: list(p, "brands"),
     line: p.get("model") || null,
     conds: list(p, "condition").filter((c) => c === "brand_new" || c === "pre_owned"),
+    card: /^(sealed|raw(_(NM|LP|MP))?|graded(_(PSA|BGS|CGC|OTHER))?)$/.test(p.get("card") || "") ? p.get("card") : null,
     sizes: list(p, "size"),
     lo: amount(p, "min_price"),
     hi: amount(p, "max_price"),
@@ -30,11 +35,12 @@ export const readFilters = (search) => {
 export const listPath = (f, q) => {
   const p = new URLSearchParams();
   if (q !== undefined) p.set("q", q);
-  if (f.kind) p.set("category", KIND_PARAM[f.kind]);
+  if (f.kind) p.set("category", kindParam(f.kind));
   if (f.brand) p.set("brand", f.brand);
   if (f.brands?.length) p.set("brands", f.brands.join(","));
   if (f.line) p.set("model", f.line);
   if (f.conds?.length) p.set("condition", f.conds.join(","));
+  if (f.card) p.set("card", f.card);
   if (f.sizes?.length) p.set("size", f.sizes.join(","));
   if (f.lo != null) p.set("min_price", f.lo);
   if (f.hi != null) p.set("max_price", f.hi);
@@ -47,6 +53,8 @@ export const listPath = (f, q) => {
 
 export const HOME = "/store/dashboard";
 export const ALERTS = "/store/dashboard?tab=alerts";
+// Its tabs: finding a pair (how it opens), what's new, what they watch
+export const alertsPath = (show, q) => `${ALERTS}${show ? `&show=${show}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
 // Which screen an address is
 export const screenFor = ({ pathname, search }) => {

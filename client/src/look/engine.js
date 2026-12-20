@@ -34,9 +34,13 @@ const apart = (a, b) => {
   return d[a.length][b.length];
 };
 
+// Shoes or clothing: the words for those (sizes, models, nicknames) mean
+// something here. At a home store "shoe rack" is just a rack.
+export const isWearStore = (items) => items.some((i) => ["shoe", "kid", "cloth"].includes(i.kind));
+
 export const makeVocabulary = (items) => {
   const words = new Map();
-  for (const text of [...items.map((i) => i.text), ...LINES, ...POPULAR]) {
+  for (const text of [...items.map((i) => i.text), ...(isWearStore(items) ? [...LINES, ...POPULAR] : [])]) {
     for (const w of plain(text).split(/[^a-z0-9]+/)) if (w.length > 2 && !/\d/.test(w)) words.set(w, (words.get(w) || 0) + 1);
   }
   return { words, fixed: new Map() };
@@ -73,10 +77,11 @@ const LETTERS = { small: "S", medium: "M", large: "L", "extra large": "XL" };
 // can be taken back. Women's sizes are 1.5 above men's.
 export function readSearch(raw, { items, vocabulary, women = false }) {
   if (!raw.trim()) return null;
+  const wear = isWearStore(items);
   let rest = ` ${raw.toLowerCase().replace(/[’`]/g, "'")} `;
   const a = { size: null, mine: false, cond: null, lo: null, hi: null, hot: false, kind: null, cheap: false, said: [], dropped: [], missed: [], words: [], fixed: false };
-  const take = (re, fn) => {
-    const m = rest.match(re);
+  const take = (re, fn, only = true) => {
+    const m = only && rest.match(re);
     if (!m) return false;
     const label = fn(m);
     if (!label) return false;
@@ -94,7 +99,7 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   take(/\b(women'?s|wmns|ladies'?|men'?s)\s*(?:size\s*|sz\s*)?(\d{1,2}(?:\.5)?)(?=\s)/, (m) => {
     const z = +m[2] - (m[1][0] === "m" ? 0 : 1.5);
     return real(z) && put(z);
-  });
+  }, wear);
   const hers = /\b(?:women'?s|wmns|ladies'?)\b/.test(rest) && /\d/.test(rest);
   const theirs = (n) => (hers || (women && !/\bmen'?s\b/.test(rest)) ? n - 1.5 : n);
 
@@ -121,8 +126,8 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   if (!take(/\b(?:brand new|deadstock|unworn|ds|new(?! balance))\b/, () => ((a.cond = "brand_new"), ["cond", "New"]))) {
     take(/\b(?:pre-? ?owned|used|worn|vnds|second ?hand)\b/, () => ((a.cond = "pre_owned"), ["cond", "Pre-owned"]));
   }
-  take(/\b(?:in )?my size\b/, () => ((a.mine = true), ["size", "Your size"]));
-  if (!a.mine && a.size === null) {
+  take(/\b(?:in )?my size\b/, () => ((a.mine = true), ["size", "Your size"]), wear);
+  if (wear && !a.mine && a.size === null) {
     const tries = [
       [/\b(?:size|sz)\s*(\d{1,2}(?:\.5)?)\s?([cyk])\b/, (m) => put(`${m[1]}${m[2].toUpperCase()}`)],
       [/\b(?:size|sz)\s*(\d{1,2}(?:\.5)?)(?=\s)/, (m) => real(theirs(+m[1])) && put(theirs(+m[1]))],
@@ -133,13 +138,13 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
     ];
     tries.some(([re, fn]) => take(re, fn));
   }
-  if (!take(/\b(?:kids?'?s?|toddlers?'?|youth|children'?s?|my (?:son|daughter))\b/, () => ((a.kind = "kid"), ["kind", "Kids"]))) {
+  if (wear && !take(/\b(?:kids?'?s?|toddlers?'?|youth|children'?s?|my (?:son|daughter))\b/, () => ((a.kind = "kid"), ["kind", "Kids"]))) {
     take(/\b(?:clothes|clothing|apparel)\b/, () => ((a.kind = "cloth"), ["kind", "Clothing"]));
   }
   if (a.kind) rest = rest.replace(/\b(?:shoes?|sneakers?|kicks)\b/g, " ");
-  else take(/\b(?:shoes?|sneakers?|kicks)\b/, () => ((a.kind = "shoe"), ["kind", "Shoes"]));
+  else take(/\b(?:shoes?|sneakers?|kicks)\b/, () => ((a.kind = "shoe"), ["kind", "Shoes"]), wear);
 
-  for (const [re, to] of NICKNAMES) rest = rest.replace(re, to);
+  if (wear) for (const [re, to] of NICKNAMES) rest = rest.replace(re, to);
   const typed = plain(rest).replace(/[^a-z0-9.'&/-]+/g, " ").split(" ").filter((x) => x && x !== "-" && !FILLER.has(x));
   let words = typed.map((w) => spell(w, vocabulary));
   a.fixed = words.join() !== typed.join();
@@ -149,7 +154,7 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   const known = (l) => items.some((i) => hasWords(i.text, l));
   const last = words[words.length - 1];
   if (
-    a.size === null && !a.mine && words.length > 1 && /^[1-9]\d?$/.test(last) && real(theirs(+last)) &&
+    wear && a.size === null && !a.mine && words.length > 1 && /^[1-9]\d?$/.test(last) && real(theirs(+last)) &&
     (words.filter((x) => /^\d+$/.test(x)).length > 1 || !known(words)) && known(words.slice(0, -1))
   ) {
     const z = theirs(+last);
@@ -193,6 +198,19 @@ export const loosen = (a, items, isMine) => {
 // Items marked "either" are listed as both, like the rest of the site
 export const condFits = (i, cond) => i.cond === cond || i.cond === "either";
 
+// ---- Trading cards: sealed, raw (at a condition or better) or graded (by
+// anyone, or one company). The same kinds and words as the rest of the site.
+const RAW = { raw_NM: ["NM"], raw_LP: ["NM", "LP"], raw_MP: ["NM", "LP", "MP"], raw: ["NM", "LP", "MP", "HP", "DMG"] };
+export const CARD_KINDS = [["sealed", "Sealed"], ["raw", "Raw"], ["raw_NM", "Raw, Near Mint"], ["raw_LP", "Raw, Lightly Played or better"], ["raw_MP", "Raw, Moderately Played or better"], ["graded", "Graded"], ["graded_PSA", "Graded by PSA"], ["graded_BGS", "Graded by Beckett"], ["graded_CGC", "Graded by CGC"], ["graded_OTHER", "Graded by others"]];
+export const cardFits = (i, kind) => {
+  if (!i.card) return false;
+  if (kind === "sealed") return i.cond === "sealed" || i.cond === "sealed_damaged";
+  if (RAW[kind]) return !i.is_graded && RAW[kind].includes(i.cond);
+  if (!i.is_graded) return false;
+  const by = kind.slice(7);
+  return !by || (by === "OTHER" ? !["PSA", "BGS", "CGC"].includes(i.grading_company) : i.grading_company === by);
+};
+
 // ---- Filters. f: { kind, brand (one brand's page), brands, line, conds,
 // sizes, lo, hi, hot, sort }. skip leaves one out, to count its choices.
 export const passes = (i, f, ctx, skip) => {
@@ -203,6 +221,7 @@ export const passes = (i, f, ctx, skip) => {
     (skip === "size" || !f.sizes.length || f.sizes.includes(i.size)) &&
     (skip === "brand" || !f.brands.length || f.brands.includes(i.brand)) &&
     (skip === "cond" || !f.conds.length || f.conds.some((c) => condFits(i, c))) &&
+    (skip === "card" || !f.card || cardFits(i, f.card)) &&
     (skip === "hot" || !f.hot || i.off > 0) &&
     (skip === "price" || (i.price >= (f.lo ?? 0) && i.price <= (f.hi ?? Infinity)))
   );
@@ -239,7 +258,10 @@ export function facets(items, f, ctx) {
   const inLine = open("line");
   const one = new Set(inLine.map((i) => i.brand)).size === 1;
   const lines = !f.brand && (f.line || one) ? models(inLine).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })) : [];
-  const forCond = open("cond");
+  // Only the kinds that are here, and only when there's more than one
+  const forCard = open("card");
+  const cards = CARD_KINDS.map(([key, label]) => ({ key, label, n: forCard.filter((i) => cardFits(i, key)).length })).filter((c) => c.n || c.key === f.card);
+  const forCond = open("cond").filter((i) => !i.card);
   const conds = [["brand_new", "New"], ["pre_owned", "Pre-owned"]].map(([k, label]) => ({ key: k, label, n: forCond.filter((i) => condFits(i, k)).length }));
   const forHot = open("hot");
   const prices = open("price").map((i) => i.price).filter(Boolean);
@@ -250,7 +272,9 @@ export function facets(items, f, ctx) {
     groups: ctx.ask?.size != null ? [] : groups,
     brands: brands.length > 1 || f.brands.length ? brands : [],
     lines: lines.length > 1 || f.line ? lines : [],
-    conds: conds.every((c) => c.n) || f.conds.length ? conds : [],
+    // All "new or pre-owned" isn't a choice
+    conds: (conds.every((c) => c.n) && forCond.some((i) => i.cond !== "either")) || f.conds.length ? conds : [],
+    cards: cards.filter((c) => /^(sealed|raw|graded)$/.test(c.key)).length > 1 || cards.some((c) => c.key.startsWith("graded_")) || f.card ? cards : [],
     hot: { n: forHot.filter((i) => i.off > 0).length, show: f.hot || (forHot.some((i) => i.off > 0) && !forHot.every((i) => i.off > 0)) },
     price: { low, high, top: Math.max(100, Math.ceil(high / 50) * 50), show: high > low || f.lo != null || f.hi != null },
     savings: all.filter((i) => i.off > 0).length > 1 || f.sort === "savings",
@@ -263,23 +287,25 @@ export function quickPicks(items, f, ctx) {
   const n = list.length;
   if (n < 3) return [];
   const out = [];
-  const add = (label, change, count) => count > 0 && count < n && out.push({ label, change, n: count });
+  // id: stays the same as the pick moves ("Up to $150" to "Up to $100"), so
+  // its count rolls on
+  const add = (id, label, change, count) => count > 0 && count < n && out.push({ id, label, change, n: count });
   const a = ctx.ask;
-  if (!f.sizes.length && a?.size == null && !a?.mine && ctx.mySizes.length) add("Your size", { sizes: ctx.mySizes }, list.filter(ctx.isMine).length);
+  if (!f.sizes.length && a?.size == null && !a?.mine && ctx.mySizes.length) add("mine", "Your size", { sizes: ctx.mySizes }, list.filter(ctx.isMine).length);
   const brands = tally(list, (i) => i.brand).filter((b) => b[0]).sort((x, y) => y[1] - x[1]);
   if (brands.length > 1) {
-    if (!f.brands.length && !f.brand) brands.slice(0, 2).forEach(([b, c]) => add(b, { brands: [b] }, c));
+    if (!f.brands.length && !f.brand) brands.slice(0, 2).forEach(([b, c]) => add(b, b, { brands: [b] }, c));
   } else if (!f.line && !f.brand) {
-    models(list).sort((x, y) => y[1] - x[1]).slice(0, 2).forEach(([l, c]) => add(l, { line: l }, c));
+    models(list).sort((x, y) => y[1] - x[1]).slice(0, 2).forEach(([l, c]) => add(l, l, { line: l }, c));
   }
-  if (!f.hot && !a?.hot) add("Hot deals", { hot: true }, list.filter((i) => i.off > 0).length);
+  if (!f.hot && !a?.hot) add("hot", "Hot deals", { hot: true }, list.filter((i) => i.off > 0).length);
   if (f.lo == null && f.hi == null && a?.hi == null && a?.lo == null) {
     const best = [50, 75, 100, 150, 200, 250, 300, 400, 500, 750]
       .map((x) => [x, list.filter((i) => i.price <= x).length])
       .filter((x) => x[1] > 0 && x[1] < n)
       .sort((x, y) => Math.abs(x[1] / n - 0.45) - Math.abs(y[1] / n - 0.45))[0];
-    if (best) add(`Up to $${best[0]}`, { hi: best[0] }, best[1]);
+    if (best) add("price", `Up to $${best[0]}`, { hi: best[0] }, best[1]);
   }
-  if (!f.conds.length && !a?.cond) add("New", { conds: ["brand_new"] }, list.filter((i) => condFits(i, "brand_new")).length);
+  if (!f.conds.length && !a?.cond) add("new", "New", { conds: ["brand_new"] }, list.filter((i) => condFits(i, "brand_new")).length);
   return out.slice(0, 5);
 }

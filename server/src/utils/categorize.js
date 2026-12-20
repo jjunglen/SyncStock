@@ -1,3 +1,5 @@
+const { shopifyCategoryOf, mainFromShopify, groupFromWords } = require("./departments.js");
+
 // Decides which dashboard category a Shopify product belongs to.
 // Fields are checked most-reliable first — product type, then tags, then
 // title — and the first keyword hit wins. Anything else goes to "other"
@@ -48,18 +50,38 @@ const categoryFromText = (text) => {
   return null;
 };
 
+// Aisles whose words settle it (utils/departments.js)
+const NOT_WORN = new Set(["Holiday", "Lighting", "Bath", "Storage", "Furniture", "Bedroom", "Kitchen", "Decor", "Watches", "Jewelry", "Makeup", "Skin care", "Hair care", "Fragrance"]);
+// A "Tiki Mugs Tee" is a tee. Only things that hold clothes still win over
+// these: a coat hook, a sweater storage bag
+const GARMENT = /\b(tees?|t-?shirts?|shirts?|hoodies?|sweatshirts?|crewnecks?|sweaters?|jackets?|coats?|vests?|pants|jeans|shorts|joggers|sweatpants|jerseys?|polos?|cardigans?|socks?|beanies?|caps?|hats?)\b/i;
+const HOLDS_CLOTHES = new Set(["Storage", "Bath", "Furniture"]);
+const isNotWorn = (text) => {
+  const group = groupFromWords(text);
+  return NOT_WORN.has(group) && (!GARMENT.test(text) || HOLDS_CLOTHES.has(group));
+};
+
 const GIFT_CARD = /\bgift ?cards?\b/i;
 
 // Sneakers with no "shoe" keyword anywhere (most sneaker stores just use
 // the model name: "Jordan 4 Retro Bred")
 const SNEAKER_NAMES =
-  /\b(nike|jordan|air max|air force|dunk|yeezy|adidas|new balance|asics|puma|reebok|vans|converse|salomon|hoka|ugg|crocs|timberland|birkenstock|balenciaga|kobe|lebron|foamposite|sacai|travis scott|off-white|fear of god|clarks|mschf|onitsuka|mizuno|saucony|bape sta|retro|samba|gazelle|spezial|superstar|ultraboost|nmd|9060|990v\d|2002r|1906r?|gel-\w+)\b/i;
+  /\b(nike|jordan|air max|air force|dunk|yeezy|adidas|new balance|asics|puma|reebok|vans|converse|salomon|hoka|ugg|crocs|timberland|birkenstock|balenciaga|kobe|lebron|foamposite|sacai|travis scott|fear of god|clarks|mschf|onitsuka|mizuno|saucony|bape sta|retro (?:high|low|mid|og)|samba|gazelle|spezial|superstar|ultraboost|nmd|9060|990v\d|2002r|1906r?|gel-\w+)\b/i;
 const COPYT_VARIANT = /^\S+\s+-\s+(brand new|pre-owned)/i;
 const MEN_WOMEN_SIZE = /\d\s*M\s*\/\s*\d/i;
 
+// Variants named the way sneaker stores name them, whatever the product
+// ("One Size - Brand New" on a rug): filed exactly as before
+const RESALE_VARIANT = / - (brand new|pre-owned)/i;
+const fromResaleStore = (product) =>
+  (product.variants || []).some((v) => RESALE_VARIANT.test(v.title || "") || MEN_WOMEN_SIZE.test(v.title || ""));
+
+// "Off-White" is a sneaker brand, but in a title it's mostly a color (a
+// vase): it only counts as the vendor
 const looksLikeSneaker = (product) => {
   const variantTitles = (product.variants || []).map((v) => v.title || "");
   if (variantTitles.some((t) => COPYT_VARIANT.test(t) || MEN_WOMEN_SIZE.test(t))) return true;
+  if (/^\s*off-white\b/i.test(product.vendor || "")) return true;
   return SNEAKER_NAMES.test(`${product.title || ""} ${product.vendor || ""}`);
 };
 
@@ -75,6 +97,18 @@ const categorizeProduct = (product) => {
   // loose tags — Shopify's sample snowboards are tagged "Accessory", which
   // would otherwise file them under clothing. Blank types still use tags.
   const typeSet = !!String(product.product_type || "").trim();
+
+  // Unless its sizes say it's a sneaker store's pair or piece:
+  if (!fromResaleStore(product)) {
+    // Shopify's own category for it, when it has one
+    const fromShopify = mainFromShopify(shopifyCategoryOf(product));
+    if (fromShopify) return fromShopify;
+    // Things named for what they hold aren't that: a shoe rack, a hat
+    // hook, a coat hanger. A type the merchant set decides first.
+    const about = typeSet && categoryFromText(product.product_type) ? product.product_type : product.title;
+    if (isNotWorn(about)) return "other";
+  }
+
   const fromText =
     categoryFromText(product.product_type) ||
     (typeSet ? null : categoryFromText(tags)) ||

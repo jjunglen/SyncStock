@@ -10,10 +10,12 @@ import { isMerchantSession, useSignedIn } from "../lib/useSignedIn.js";
 import { ALERTS, HOME, screenFor, shoePath } from "./address.js";
 import { checkOut, loadStock, readPlace, savePlace, setTapped, usePlace, useShopper, useStock } from "./data.js";
 import { RemoveSheet, Sheet, ShareSheet } from "./parts.jsx";
+import { isWearStore } from "./engine.js";
 import { LookContext } from "./shared.js";
 import { BrandsSheet, DropsSheet, EverySizeSheet, FilterSheet, Home, List, Search, Shop } from "./lists.jsx";
 import { AlertSheet, Shoe } from "./shoe.jsx";
-import { Alerts, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, You } from "./account.jsx";
+import { AlertedSheet, Alerts, ClearInboxSheet } from "./alerts.jsx";
+import { CardsSheet, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, You } from "./account.jsx";
 import "./look.css";
 
 // The new look of a store's shopper site (gate.js says who sees it). One
@@ -26,7 +28,8 @@ const TrackShoe = lazy(() => import("../pages/dashboard/TrackShoe.jsx"));
 const CustomerProfile = lazy(() => import("../pages/dashboard/CustomerProfile.jsx"));
 
 const NO_SIZES = [];
-const NEEDS_LOGIN = ["home", "alerts", "you", "sell", "track"];
+// Alerts opens for everyone: finding something to watch comes before an account
+const NEEDS_LOGIN = ["home", "you", "sell", "track"];
 // Coming back within a day opens where they left off
 const KEEP_MS = 24 * 60 * 60 * 1000;
 
@@ -37,7 +40,7 @@ const spots = new Map();
 const oldLink = (location) => {
   if (location.pathname !== HOME) return null;
   const p = new URLSearchParams(location.search);
-  if (p.has("item")) return { item: p.get("item"), alert: p.has("alert") || p.get("from") === "alert" };
+  if (p.has("item")) return { item: p.get("item"), alert: p.has("alert") || p.get("from") === "alert", alertId: p.get("alert") };
   if (p.has("track")) return { item: p.get("track") };
   if (p.has("cart")) return { cart: p.get("cart") };
   if (p.get("tab") === "browse") {
@@ -88,7 +91,14 @@ export default function Look() {
     setShown({ path, screen, key: same ? shown.key : shown.key + 1, count: how === "POP" || location.state?.resume ? spots.get(path)?.count || 0 : 0, same });
   }
 
-  const mySizes = shopper.profile?.sizes || NO_SIZES;
+  // Shoes or clothing: sizes lead. Anything else goes by its aisles, and
+  // sizes saved at another store mean nothing. Before the stock is here,
+  // the store's own categories say.
+  const wear = useMemo(
+    () => (stock.status === "ok" ? isWearStore(stock.items) : !store || (store.enabled_categories || []).some((c) => c === "sneakers" || c === "clothing")),
+    [stock.status, stock.items, store],
+  );
+  const mySizes = (wear && shopper.profile?.sizes) || NO_SIZES;
   const isMine = useCallback((i) => mySizes.includes(i.size), [mySizes]);
   const ready = stock.status === "ok";
 
@@ -182,7 +192,7 @@ export default function Look() {
     if (link.to) navigate(link.to, { replace: true });
     else if (link.item) {
       const item = stock.byId.get(link.item);
-      if (item) navigate(`${shoePath(item)}${link.alert ? "&from=alert" : ""}`, { replace: true, state: { bg: { pathname: HOME, search: "" } } });
+      if (item) navigate(`${shoePath(item)}${link.alertId ? `&alert=${encodeURIComponent(link.alertId)}` : link.alert ? "&from=alert" : ""}`, { replace: true, state: { bg: { pathname: HOME, search: "" } } });
       else {
         navigate(HOME, { replace: true });
         queueMicrotask(() => setSheet({ type: "gone" }));
@@ -205,7 +215,7 @@ export default function Look() {
 
   const storeName = store?.name || "";
   const look = {
-    ...stock, ...shopper, signedIn: !!signedIn, storeName, now, kind, setKind, dial, setDial: (k, z) => setDials({ ...dial, [k]: z }),
+    ...stock, ...shopper, signedIn: !!signedIn, signedOut: signedIn === false, storeName, wear, now, kind, setKind, dial, setDial: (k, z) => setDials({ ...dial, [k]: z }),
     women, setWomen, two, setTwo, mySizes, isMine, go, navigate, openShoe, openSheet: setSheet, cartCount: cart.length,
     theme, toggleTheme, startCount: shown.count, onCount,
   };
@@ -216,7 +226,7 @@ export default function Look() {
       return <div className="k-embed"><Suspense fallback={<Loading />}><Page /></Suspense></div>;
     }
     if (screen === "you") return <You />;
-    if (screen === "alerts") return <Alerts />;
+    if (screen === "alerts") return <Alerts view={view} />;
     if (stock.status === "loading") return <Loading cards />;
     if (stock.status === "error") {
       return (
@@ -307,6 +317,9 @@ export default function Look() {
         {sheet?.type === "brands" && <BrandsSheet onClose={close} />}
         {sheet?.type === "filter" && <FilterSheet view={view} q={sheet.q} onClose={close} />}
         {sheet?.type === "alert" && <AlertSheet target={sheet.target} preset={sheet.preset} onClose={close} />}
+        {sheet?.type === "clearinbox" && <ClearInboxSheet onClose={close} />}
+        {sheet?.type === "cards" && <CardsSheet onClose={close} />}
+        {sheet?.type === "alerted" && <AlertedSheet what={sheet.what} onClose={close} />}
         {sheet?.type === "editalert" && <EditAlertSheet id={sheet.id} onClose={close} />}
         {sheet?.type === "sizes" && <SizesSheet category={sheet.category} onClose={close} />}
         {sheet?.type === "notify" && <NotifySheet pick={sheet.pick} onClose={close} />}
