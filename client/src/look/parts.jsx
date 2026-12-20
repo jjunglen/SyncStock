@@ -6,7 +6,7 @@ import { removeFromCart, useCart } from "../lib/cart.js";
 import { shareUrl } from "../components/store/ShareButton.jsx";
 import { showToast } from "../lib/toast.js";
 import { putInCart } from "./data.js";
-import { sizeLabel } from "./items.js";
+import { cardSize, sizeLabel } from "./items.js";
 import { buyNow, condWord, money, showPhoto, useLook } from "./shared.js";
 
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -141,7 +141,7 @@ export function HotTag({ item }) {
 }
 
 // ---- A pair's card. wide: the big one that leads Home
-export function Card({ item, wide = false, showSize = true }) {
+export function Card({ item, wide = false }) {
   const { openShoe, openSheet, women } = useLook();
   const inCart = useCart().some((c) => c.id === item.id);
   const open = (e) => openShoe(item, e.currentTarget.closest(".k-card"));
@@ -156,7 +156,7 @@ export function Card({ item, wide = false, showSize = true }) {
       <div className="k-foot">
         <div className="k-cost">
           <span className="k-num">{money(item.price)}</span>
-          {showSize && item.size && <span className="k-mute">Size {sizeLabel(item.size, women)}</span>}
+          {item.size && <span className="k-mute">{cardSize(item.size, women)}</span>}
         </div>
         <div className="k-acts">
           <button type="button" className="k-act" aria-label={`Share ${item.name}`} onClick={() => openSheet({ type: "share", item })}>
@@ -190,7 +190,7 @@ export function Swap({ on, off, yes }) {
 // A list of cards, 24 at a time as they scroll, so a long one stays light.
 // `listKey` starts it over; `start` picks up where they left off.
 const BATCH = 24;
-export function Cards({ items, listKey, wideFirst = false, showSize, big = false, start = 0, onCount }) {
+export function Cards({ items, listKey, wideFirst = false, big = false, start = 0, onCount }) {
   const [count, setCount] = useState({ key: listKey, n: Math.max(BATCH, start) });
   const n = count.key === listKey ? count.n : BATCH;
   const more = useRef(null);
@@ -208,7 +208,7 @@ export function Cards({ items, listKey, wideFirst = false, showSize, big = false
     <>
       <div className={`k-grid ${big ? "k-one" : ""}`}>
         {items.slice(0, n).map((i, k) => (
-          <Card key={i.id} item={i} wide={wideFirst && k === 0} showSize={showSize} />
+          <Card key={i.id} item={i} wide={wideFirst && k === 0} />
         ))}
       </div>
       {left && <div ref={more} className="k-more" role="status">Loading more</div>}
@@ -316,7 +316,7 @@ export function Row({ item, children, onOpen }) {
       <span className="k-thumb">{photo && <img src={cardImage(photo, 200)} alt="" loading="lazy" />}</span>
       <span className="k-grow">
         {onOpen ? <button type="button" onClick={onOpen}>{name}</button> : name}
-        <span className="k-mute">{[item.size && `Size ${sizeLabel(item.size, women)}`, item.price && money(Math.round(item.price))].filter(Boolean).join(", ")}</span>
+        <span className="k-mute">{[item.size && cardSize(item.size, women), item.price && money(Math.round(item.price))].filter(Boolean).join(", ")}</span>
       </span>
       {children}
     </div>
@@ -352,6 +352,12 @@ export function Choice({ options, value, onChange, label, className = "" }) {
       ))}
     </div>
   );
+}
+
+// Which numbers shoe sizes show in, wherever sizes are picked
+export function MensWomens({ className = "" }) {
+  const { women, setWomen } = useLook();
+  return <Choice className={`k-mw ${className}`} label="Men's or women's sizes" options={[["m", "Men's"], ["w", "Women's"]]} value={women ? "w" : "m"} onChange={(v) => setWomen(v === "w")} />;
 }
 
 export function Empty({ children }) {

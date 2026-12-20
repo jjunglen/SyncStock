@@ -295,7 +295,7 @@ function StoreProduct({ productId }) {
             <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-balance">{item.product_name}</h1>
             <p className="mt-3 text-2xl font-semibold">{formatPrice(chosen?.price || item.price)}</p>
             <p className="mt-1 text-sm text-text-muted">
-              {[condition, item.sku && `SKU ${item.sku}`].filter(Boolean).join(" · ")}
+              {[condition, item.sku && `SKU: ${item.sku}`].filter(Boolean).join(" · ")}
             </p>
 
             {data.sizes.some((s) => s.size) && (

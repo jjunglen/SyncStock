@@ -17,6 +17,12 @@ export const sizeLabel = (size, women = false) => {
   const m = mensOf(size);
   return m === null ? size || "One size" : String(women ? m + 1.5 : m);
 };
+// On a card: "9M / 10.5W", theirs first. Kids' and clothing: "Size 5Y"
+export const cardSize = (size, women = false) => {
+  const m = mensOf(size);
+  if (m === null) return `Size ${size}`;
+  return women ? `${m + 1.5}W / ${m}M` : `${m}M / ${m + 1.5}W`;
+};
 // Small to big: toddlers (C), kids (K), youth (Y), then men's numbers
 export const sizeOrder = (size) => {
   const m = mensOf(size);

@@ -8,8 +8,8 @@ import { POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickP
 import { AlertsHead } from "./account.jsx";
 import { NO_FILTERS, listPath, readFilters } from "./address.js";
 import { COUNTING, readPlace, savePlace } from "./data.js";
-import { sizeLabel, sizeOrder } from "./items.js";
-import { Cards, Choice, Empty, Sheet, Switch } from "./parts.jsx";
+import { cardSize, sizeLabel, sizeOrder } from "./items.js";
+import { Cards, Choice, Empty, MensWomens, Sheet, Switch } from "./parts.jsx";
 import { money, showPhoto, useLook } from "./shared.js";
 
 const HOUR = 60 * 60 * 1000;
@@ -61,7 +61,11 @@ export function Home() {
     <>
       <AlertsHead />
       {kinds.length > 1 && <Choice className="k-kinds" label="Shoes or clothing" options={kinds} value={kind} onChange={setKind} />}
-      <button type="button" className="k-dial-label" aria-haspopup="dialog" aria-label={`${sizeWord}, see every size`} onClick={everySize}>{sizeWord}<LuChevronDown aria-hidden="true" /></button>
+      <div className="k-dial-head">
+        <button type="button" className="k-dial-label" aria-haspopup="dialog" aria-label={`${sizeWord}, see every size`} onClick={everySize}>{sizeWord}<LuChevronDown aria-hidden="true" /></button>
+        {/* On a computer. Phones and tablets have it in the pop-up */}
+        {kind === "shoe" && <MensWomens />}
+      </div>
       <Dial key={kind} stops={stops} value={pick} onChange={(z) => setDial(kind, z)} onAgain={everySize}>
         {kinds.length > 1 ? (
           <div className="k-bub">
@@ -92,7 +96,7 @@ export function Home() {
               ) : <span className="k-mute">{s.items.length} in {inSize}</span>}
             </div>
             {s.items.length ? (
-              <Cards items={s.items} listKey={`${kind}${pick}${s.title}`} wideFirst={s === lead} showSize={pick === "all" || pick === "mine"} />
+              <Cards items={s.items} listKey={`${kind}${pick}${s.title}`} wideFirst={s === lead} />
             ) : lead && <p className="k-mute k-none">Nothing in {inSize}.</p>}
           </section>
         );
@@ -252,7 +256,7 @@ function Dial({ stops, value, onChange, onAgain, children }) {
 }
 
 export function EverySizeSheet({ title, stops, value, onClose }) {
-  const { kind, setDial, mySizes, women, setWomen } = useLook();
+  const { kind, setDial, mySizes, women } = useLook();
   const pick = (z) => {
     setDial(kind, z);
     onClose();
@@ -260,7 +264,7 @@ export function EverySizeSheet({ title, stops, value, onClose }) {
   };
   return (
     <Sheet title={title} note="Tap one to see what's new in it" onClose={onClose}>
-      {kind === "shoe" && <Choice label="Men's or women's" options={[["m", "Men's"], ["w", "Women's"]]} value={women ? "w" : "m"} onChange={(v) => setWomen(v === "w")} />}
+      {kind === "shoe" && <MensWomens />}
       <div className="k-sizes k-sizes-big">
         {stops.map(([z, label]) => <button key={z} type="button" aria-pressed={z === value} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => pick(z)}>{z === "all" || z === "mine" ? label : sizeLabel(z, women)}</button>)}
       </div>
@@ -420,7 +424,7 @@ function DealCard({ item }) {
   return (
     <article className="k-dealcard">
       <div className="k-tile" onClick={open}>
-        <div className="k-tag"><span>{item.cond === "pre_owned" ? "Pre-owned" : "New"}</span>{item.size && <span>Size {sizeLabel(item.size, women)}</span>}</div>
+        <div className="k-tag"><span>{item.cond === "pre_owned" ? "Pre-owned" : "New"}</span>{item.size && <span>{cardSize(item.size, women)}</span>}</div>
         <span className="k-photo"><img src={cardImage(item.photos[0], 500)} alt="" loading="lazy" /></span>
       </div>
       <button type="button" className="k-name" onClick={open}>{item.name}</button>
@@ -533,7 +537,7 @@ export function List({ view }) {
       )}
       <Listing f={f} setF={setF} ctx={ctx} count={`${list.length} ${list.length === 1 ? "item" : "items"}${sizes}`}>
         {(clear) => list.length ? (
-          <Cards items={list} listKey={view.search} big={!two} showSize={f.sizes.length !== 1} start={startCount} onCount={onCount} />
+          <Cards items={list} listKey={view.search} big={!two} start={startCount} onCount={onCount} />
         ) : (
           <Empty>
             <p>Nothing matches those filters right now.</p>
@@ -725,6 +729,7 @@ function FilterBody({ f, setF, F }) {
         return (
           <section key={g.kind}>
             <h3>{SIZE_WORD[g.kind]}</h3>
+            {g.kind === "shoe" && <MensWomens />}
             <div className="k-sizes">
               <button type="button" aria-pressed={!on.length} onClick={() => setF({ ...f, sizes: f.sizes.filter((z) => !on.includes(z)) })}>All</button>
               {g.sizes.map((s) => (

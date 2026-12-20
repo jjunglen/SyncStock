@@ -14,8 +14,8 @@ import SizeAlertPicks from "../components/dashboard/SizeAlertPicks.jsx";
 import SyncStockMark from "../components/ui/SyncStockMark.jsx";
 import { checkOut, savePlace } from "./data.js";
 import { ALERTS, NO_FILTERS, listPath } from "./address.js";
-import { sizeLabel } from "./items.js";
-import { Cards, Choice, Row, Sheet, Switch } from "./parts.jsx";
+import { cardSize, sizeLabel } from "./items.js";
+import { Cards, Choice, MensWomens, Row, Sheet, Switch } from "./parts.jsx";
 import { money, useLook } from "./shared.js";
 
 const SITE = "https://www.syncstock.io";
@@ -124,7 +124,7 @@ function Arrivals() {
           {[...list, ...list].map((i, k) => (
             <button key={`${i.id}${k}`} type="button" tabIndex={-1} onClick={(e) => openShoe(i, e.currentTarget)}>
               <span className="k-thumb"><Photo src={i.photos[0]} /></span>
-              <span className="k-grow"><b>{i.name}</b><br />{i.size ? `Size ${sizeLabel(i.size, women)}, ` : ""}{money(i.price)}</span>
+              <span className="k-grow"><b>{i.name}</b><br />{i.size ? `${cardSize(i.size, women)}, ` : ""}{money(i.price)}</span>
             </button>
           ))}
         </div>
@@ -362,14 +362,14 @@ export function You() {
 }
 
 export function SizesSheet({ category, onClose }) {
-  const { mySizes, saveProfile, women, setWomen } = useLook();
+  const { mySizes, saveProfile, women } = useLook();
   const [picked, setPicked] = useState(mySizes);
   const [tab, setTab] = useState(category || "sneakers");
   const flip = (z) => setPicked(picked.includes(z) ? picked.filter((x) => x !== z) : [...picked, z]);
   return (
     <Sheet title="Your sizes" note="Pick every size you wear" onClose={onClose} kind="tall" foot={<button type="button" className="k-go" onClick={async () => { if (await saveProfile({ sizes: picked })) onClose(); }}>Save</button>}>
       <Choice label="Shoes or clothing" options={[["sneakers", "Shoes"], ["clothing", "Clothing"]]} value={tab} onChange={setTab} />
-      {tab === "sneakers" && <Choice className="k-small" label="Men's or women's" options={[["m", "Men's"], ["w", "Women's"]]} value={women ? "w" : "m"} onChange={(v) => setWomen(v === "w")} />}
+      {tab === "sneakers" && <MensWomens className="k-small" />}
       <div className="k-sizes k-sizes-big">{SIZES_BY_CATEGORY[tab].map((z) => <button key={z} type="button" aria-pressed={picked.includes(z)} onClick={() => flip(z)}>{sizeLabel(z, women && tab === "sneakers")}</button>)}</div>
     </Sheet>
   );

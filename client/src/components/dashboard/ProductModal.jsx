@@ -187,7 +187,7 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
               </p>
               {(condition || item.sku) && (
                 <p className="mt-1 text-sm text-text-muted">
-                  {[condition, item.sku && `SKU ${item.sku}`].filter(Boolean).join(" · ")}
+                  {[condition, item.sku && `SKU: ${item.sku}`].filter(Boolean).join(" · ")}
                 </p>
               )}
 

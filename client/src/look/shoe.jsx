@@ -15,7 +15,7 @@ import OtherSizes from "../components/dashboard/OtherSizes.jsx";
 import { COUNTING, putInCart, takeTapped } from "./data.js";
 import { HOME, shoePath } from "./address.js";
 import { mensOf, sizeLabel } from "./items.js";
-import { Choice, Gallery, Sheet, Swap } from "./parts.jsx";
+import { Choice, Gallery, MensWomens, Sheet, Swap } from "./parts.jsx";
 import { buyNow, condWord, money, useLook } from "./shared.js";
 
 // Sold out, or not in the list: the store's regular product page
@@ -149,7 +149,7 @@ function Details({ item, over, onClose, fromAlert }) {
           </div>
           <p className="k-mute k-brandname">{item.brand}</p>
           <h1>{item.name}</h1>
-          {(item.sku || mensOf(item.size)) && <p className="k-mute">{[item.sku && `SKU ${item.sku}`, mensOf(item.size) && `Men's ${sizeLabel(item.size)}, women's ${sizeLabel(item.size, true)}`].filter(Boolean).join(" · ")}</p>}
+          {(item.sku || mensOf(item.size)) && <p className="k-mute">{[item.sku && `SKU: ${item.sku}`, mensOf(item.size) && `Men's ${sizeLabel(item.size)}, Women's ${sizeLabel(item.size, true)}`].filter(Boolean).join(" · ")}</p>}
           {item.says && <p className="k-says">{long ? `${item.says.slice(0, 200).replace(/\s+\S*$/, "")}...` : item.says}</p>}
           {long && <button type="button" className="k-link" onClick={() => setMore(true)}>Read more</button>}
           {viewers > 1 && <p className="k-seen"><LuEye aria-hidden="true" />{viewers} people viewed this this week</p>}
@@ -225,6 +225,7 @@ export function AlertSheet({ target, preset = {}, onClose }) {
       {chart.length > 0 && (
         <>
           <h3>Sizes</h3>
+          {target.category === "sneakers" && <MensWomens />}
           <div className="k-sizes">{chart.map((z) => <button key={z} type="button" aria-pressed={sizes.includes(z)} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => setSizes(sizes.includes(z) ? sizes.filter((x) => x !== z) : [...sizes, z])}>{sizeLabel(z, women)}</button>)}</div>
         </>
       )}

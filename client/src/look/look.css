@@ -170,6 +170,8 @@ button.k-inset { display: block; }
 .k-cost { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 6px 6px 0; }
 .k-cost .k-num { font-size: 19px; }
 .k-cost .k-mute { font-size: 12px; line-height: 1; white-space: nowrap; }
+/* Small phones: both sizes go under the price, on every card alike */
+@media (max-width: 379px) { .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-cost { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; min-height: 48px; } }
 .k-acts { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
 .k-act { position: relative; width: 36px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
 .k-act svg { width: 20px; height: 20px; }
@@ -210,6 +212,8 @@ button.k-inset { display: block; }
 .k-kinds { max-width: 420px; }
 .k-dial-label { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 6px auto -4px; min-height: 40px; padding: 0 14px; font-weight: 600; }
 .k-dial-label svg { width: 17px; height: 17px; }
+.k-dial-head .k-mw { display: none; }
+.k-mw + .k-sizes:not(.k-sizes-big) { padding-top: 10px; }
 .k-dialbar { position: sticky; top: calc(var(--k-top) - 18px); z-index: 10; background: linear-gradient(var(--k-bg) 78px, transparent 78px); height: 90px; }
 .k-dialbar.k-stuck { background: linear-gradient(var(--k-bg) 78px, var(--k-line) 78px, var(--k-line) 79px, transparent 79px); }
 .k-dial { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 8px calc(50% - 46px) 4px; position: relative; }
@@ -549,11 +553,13 @@ button.k-inset { display: block; }
   .k-find { max-width: 640px; margin-top: 26px; }
   .k-deals { border-radius: 26px; margin-inline: 18px; margin-top: 26px; }
   /* Every size in one row, each one click away */
-  .k-dial-label { pointer-events: none; }
+  .k-dial-head { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 14px 18px 8px; }
+  .k-dial-label { pointer-events: none; margin: 0; }
+  .k-dial-head .k-mw { display: flex; width: 210px; margin: 0; }
   .k-dial-label svg, .k-dialbar .k-step { display: none; }
   .k-dial { justify-content: center; align-items: center; overflow: hidden; margin-inline: 0; padding: 8px 10px 4px; cursor: auto; }
   /* Each as wide as its number plus an equal share of the room, so the gaps match */
-  .k-dialbar .k-dial button { flex: 1 1 auto; max-width: 84px; padding: 0 2px; border-radius: 12px; font-size: 16px; font-stretch: 100%; letter-spacing: 0; }
+  .k-dialbar .k-dial button { flex: 1 1 auto; min-width: 24px; max-width: 84px; padding: 0 2px; border-radius: 12px; font-size: 16px; font-stretch: 100%; letter-spacing: 0; }
   .k-dialbar .k-dial [aria-pressed="true"] { flex: 0 0 auto; max-width: none; padding: 0 16px; font-size: 32px; font-stretch: 125%; letter-spacing: -.03em; }
   .k-dialbar.k-stuck .k-dial [aria-pressed="true"] { font-size: 28px; }
   .k-dealcard { flex-basis: 268px; }
