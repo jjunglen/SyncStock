@@ -5,11 +5,12 @@ import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { searchAlertPath } from "../lib/searchAlert.js";
 import { POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickPicks, readSearch } from "./engine.js";
+import { AlertsHead } from "./account.jsx";
 import { NO_FILTERS, listPath, readFilters } from "./address.js";
 import { COUNTING, readPlace, savePlace } from "./data.js";
 import { sizeLabel, sizeOrder } from "./items.js";
 import { Cards, Choice, Empty, Sheet, Switch } from "./parts.jsx";
-import { money, useLook } from "./shared.js";
+import { money, showPhoto, useLook } from "./shared.js";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -21,7 +22,7 @@ const TINTS = ["#f6c9c2", "#bfe3d4", "#c6d4ff", "#f7e0a3", "#dccdf5", "#d9dce2"]
 // ================================================================ Home
 // What landed, in their size. The size dial stays on top as they scroll.
 export function Home() {
-  const { items, now, kind, setKind, dial, setDial, mySizes, isMine, women, openSheet, go, cartCount, profile } = useLook();
+  const { items, now, kind, setKind, dial, setDial, mySizes, isMine, women, openSheet, go, cartCount } = useLook();
   const kinds = KINDS.filter(([k]) => items.some((i) => i.kind === k) && (k !== "kid" || mySizes.some((z) => /[CYK]$/.test(z)) || kind === "kid"));
   const here = useMemo(() => items.filter((i) => i.kind === kind), [items, kind]);
 
@@ -52,12 +53,13 @@ export function Home() {
   const lead = sections.find((s) => s.items.length);
   const stops = [["all", "All"], ...(own.length > 1 ? [["mine", "Mine"]] : []), ...sizes.map((z) => [z, sizeLabel(z, women)])];
 
-  const sizeWord = kind === "shoe" ? `${women ? "Women's" : "Men's"} shoe size` : SIZE_WORD[kind];
+  const sizeWord = kind === "shoe" ? "Shop shoe size" : SIZE_WORD[kind];
   // Every size on one screen, for jumping from one end to the other
   const everySize = () => openSheet({ type: "everysize", title: sizeWord, stops, value: pick });
 
   return (
     <>
+      <AlertsHead />
       {kinds.length > 1 && <Choice className="k-kinds" label="Shoes or clothing" options={kinds} value={kind} onChange={setKind} />}
       <button type="button" className="k-dial-label" aria-haspopup="dialog" aria-label={`${sizeWord}, see every size`} onClick={everySize}>{sizeWord}<LuChevronDown aria-hidden="true" /></button>
       <Dial key={kind} stops={stops} value={pick} onChange={(z) => setDial(kind, z)} onAgain={everySize}>
@@ -73,12 +75,6 @@ export function Home() {
           {cartCount > 0 && <em>{cartCount}</em>}
         </button>
       </Dial>
-      {profile && !mySizes.length && (
-        <div className="k-tip">
-          <p><b>What's your size?</b><br />Save it and this page opens on what fits you.</p>
-          <button type="button" onClick={() => openSheet({ type: "sizes" })}>Add sizes</button>
-        </div>
-      )}
       {!lead && (
         <Empty>
           <p>Nothing new in {inSize} this week. We'll tell you the second something lands.</p>
@@ -256,7 +252,7 @@ function Dial({ stops, value, onChange, onAgain, children }) {
 }
 
 export function EverySizeSheet({ title, stops, value, onClose }) {
-  const { kind, setDial, mySizes } = useLook();
+  const { kind, setDial, mySizes, women, setWomen } = useLook();
   const pick = (z) => {
     setDial(kind, z);
     onClose();
@@ -264,34 +260,66 @@ export function EverySizeSheet({ title, stops, value, onClose }) {
   };
   return (
     <Sheet title={title} note="Tap one to see what's new in it" onClose={onClose}>
+      {kind === "shoe" && <Choice label="Men's or women's" options={[["m", "Men's"], ["w", "Women's"]]} value={women ? "w" : "m"} onChange={(v) => setWomen(v === "w")} />}
       <div className="k-sizes k-sizes-big">
-        {stops.map(([z, label]) => <button key={z} type="button" aria-pressed={z === value} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => pick(z)}>{label}</button>)}
+        {stops.map(([z, label]) => <button key={z} type="button" aria-pressed={z === value} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => pick(z)}>{z === "all" || z === "mine" ? label : sizeLabel(z, women)}</button>)}
       </div>
     </Sheet>
   );
 }
 
-// Everything that dropped today, or earlier this week, in every size
+// Everything that dropped today, or earlier this week, in every size, with
+// the same filters as a list in Shop
 export function DropsSheet({ when, onClose }) {
-  const { items, now, kind, isMine } = useLook();
-  const all = items.filter((i) => (when === "today" ? now - i.at < DAY : now - i.at >= DAY && now - i.at < WEEK));
+  const { items, now, kind, isMine, two } = useLook();
+  const all = useMemo(() => items.filter((i) => (when === "today" ? now - i.at < DAY : now - i.at >= DAY && now - i.at < WEEK)), [items, now, when]);
   const tabs = KINDS.filter(([k]) => all.some((i) => i.kind === k));
-  const [tab, setTab] = useState(tabs.some(([k]) => k === kind) ? kind : tabs[0]?.[0]);
-  const list = all.filter((i) => i.kind === tab);
+  const [f, setFilters] = useState({ ...NO_FILTERS, kind: tabs.some(([k]) => k === kind) ? kind : tabs[0]?.[0] });
+  const [filtering, setFiltering] = useState(false);
+  const top = useRef(null);
+  const ctx = useCtx(null);
+  const list = useMemo(() => listFor(all, f, ctx), [all, f, ctx]);
   const yes = list.filter(isMine);
   const no = list.filter((i) => !isMine(i));
+  // A new choice starts at the top of what it shows
+  const setF = (next) => {
+    setFilters(next);
+    top.current?.parentElement.scrollTo(0, 0);
+  };
+  const doneFiltering = () => {
+    setFiltering(false);
+    top.current?.parentElement.querySelector(".k-filterbtn")?.focus({ preventScroll: true });
+  };
+  const key = JSON.stringify(f);
   return (
-    <Sheet title={when === "today" ? "Dropped today" : "Earlier this week"} note={`${all.length} ${all.length === 1 ? "drop" : "drops"} in every size`} onClose={onClose} kind="tall" wide>
-      {tabs.length > 1 && <Choice label="Kind" options={tabs} value={tab} onChange={setTab} />}
-      {yes.length > 0 && (
-        <>
-          <h3 className="k-by">Your size</h3>
-          <Cards items={yes} listKey={`mine${tab}`} />
-        </>
-      )}
-      {yes.length > 0 && no.length > 0 && <h3 className="k-by">Other sizes</h3>}
-      <Cards items={no} listKey={`rest${tab}`} />
-    </Sheet>
+    <>
+      {/* Escape closes the filters first, then this */}
+      <Sheet title={when === "today" ? "Dropped today" : "Earlier this week"} note={`${all.length} ${all.length === 1 ? "drop" : "drops"} in every size`} onClose={filtering ? doneFiltering : onClose} kind="tall" wide>
+        <span ref={top} hidden />
+        {tabs.length > 1 && <Choice className="k-kinds" label="Kind" options={tabs} value={f.kind} onChange={(k) => setF({ ...NO_FILTERS, kind: k, sort: f.sort })} />}
+        <Listing pool={all} f={f} setF={setF} ctx={ctx} count={`${list.length} ${list.length === 1 ? "drop" : "drops"}`} onFilter={() => setFiltering(true)}>
+          {(clear) => (
+            <>
+              {!list.length && (
+                <Empty>
+                  <p>Nothing matches those filters.</p>
+                  <button type="button" className="k-go" onClick={clear}>Clear filters</button>
+                </Empty>
+              )}
+              {yes.length > 0 && (
+                <>
+                  <h3 className="k-by">Your size</h3>
+                  <Cards items={yes} listKey={`mine${key}`} big={!two} />
+                </>
+              )}
+              {yes.length > 0 && no.length > 0 && <h3 className="k-by">Other sizes</h3>}
+              {no.length > 0 && <Cards items={no} listKey={`rest${key}`} big={!two} />}
+            </>
+          )}
+        </Listing>
+      </Sheet>
+      {filtering && <FilterBox pool={all} f={f} setF={setF} ctx={ctx} onClose={doneFiltering} />}
+    </>
   );
 }
 
@@ -329,6 +357,31 @@ function BrandTiles({ tiles, max }) {
   );
 }
 
+// The top of Shop: the newest shoe, and the way into everything in stock
+function ShopAll() {
+  const { items, go, openShoe, mySizes, isMine } = useLook();
+  const newest = items.find((i) => i.kind === "shoe") || items[0];
+  const mine = mySizes.length ? items.filter((i) => isMine(i)).length : 0;
+  if (!newest) return null;
+  const open = (e) => openShoe(newest, e.currentTarget.closest("section"));
+  return (
+    <section className="k-tile k-all" aria-label="Shop everything">
+      <div className="k-all-words">
+        <button type="button" className="k-all-new" onClick={open}><b>Just dropped:</b> {newest.name}</button>
+        <h2>Shop everything</h2>
+        <p>Every sneaker and piece in the store. Filter by size, brand, condition or price.</p>
+        <div className="k-all-go">
+          <button type="button" className="k-go" onClick={() => go(listPath(NO_FILTERS))}>See all {items.length.toLocaleString("en-US")}</button>
+          {mine > 0 && <button type="button" className="k-go k-line1" onClick={() => go(listPath({ ...NO_FILTERS, sizes: mySizes }))}>{mine} in your size{mySizes.length > 1 ? "s" : ""}</button>}
+        </div>
+      </div>
+      <div className="k-photo k-all-photo" onClick={open}>
+        <img key={newest.id} src={cardImage(newest.photos[0], 900)} alt="" ref={(img) => img?.complete && img.naturalWidth > 0 && showPhoto(img)} onLoad={(e) => showPhoto(e.currentTarget)} />
+      </div>
+    </section>
+  );
+}
+
 export function Shop() {
   const { items, go, openSheet } = useLook();
   const hots = useMemo(() => items.filter((i) => i.off).sort(SORTS.savings.by), [items]);
@@ -336,6 +389,7 @@ export function Shop() {
   const has = (k) => items.some((i) => i.kind === k);
   return (
     <>
+      <ShopAll />
       {hots.length > 0 && (
         <section className="k-deals" aria-label="Hot deals">
           <div className="k-title">
@@ -399,8 +453,10 @@ const chipsFor = (f, women) => [
 
 // The shared middle of a list and a search: Filter, the count, the view,
 // one-tap picks, and filters down the side on a computer
-function Listing({ f, setF, ctx, q, count, notes, onUnsay, children }) {
-  const { items, women, two, setTwo, openSheet } = useLook();
+// pool: what it lists from, when that isn't everything in stock
+function Listing({ pool, f, setF, ctx, q, count, notes, onUnsay, onFilter, children }) {
+  const { items: stock, women, two, setTwo, openSheet } = useLook();
+  const items = pool || stock;
   const F = useMemo(() => facets(items, f, ctx), [items, f, ctx]);
   const picks = useMemo(() => quickPicks(items, f, ctx), [items, f, ctx]);
   const chips = chipsFor(f, women);
@@ -414,7 +470,7 @@ function Listing({ f, setF, ctx, q, count, notes, onUnsay, children }) {
       </aside>
       <div className="k-results">
         <div className="k-bar">
-          <button type="button" className={`k-pill k-filterbtn ${chips.length ? "k-on" : ""}`} aria-haspopup="dialog" onClick={() => openSheet({ type: "filter", q })}>
+          <button type="button" className={`k-pill k-filterbtn ${chips.length ? "k-on" : ""}`} aria-haspopup="dialog" onClick={onFilter || (() => openSheet({ type: "filter", q }))}>
             <LuSlidersHorizontal aria-hidden="true" />Filter{chips.length ? ` (${chips.length})` : ""}
           </button>
           <span className="k-mute" role="status">{count}</span>
@@ -440,7 +496,7 @@ const useCtx = (ask) => {
 };
 
 export function List({ view }) {
-  const { items, go, women, two, openSheet, startCount, onCount } = useLook();
+  const { items, go, women, two, startCount, onCount } = useLook();
   const f = useMemo(() => readFilters(view.search), [view.search]);
   const ctx = useCtx(null);
   const list = useMemo(() => listFor(items, f, ctx), [items, f, ctx]);
@@ -461,7 +517,7 @@ export function List({ view }) {
         <h1>{title}</h1>
       </div>
       {!f.brand && !f.hot && (
-        <Choice className="k-kinds" label="Shoes or clothing" options={KINDS.filter(([k]) => items.some((i) => i.kind === k))} value={f.kind || ""} onChange={(kind) => setF({ ...NO_FILTERS, kind, sort: f.sort })} />
+        <Choice className="k-kinds" label="Shoes or clothing" options={[["", "All"], ...KINDS.filter(([k]) => items.some((i) => i.kind === k))]} value={f.kind || ""} onChange={(kind) => setF({ ...NO_FILTERS, kind: kind || null, sort: f.sort })} />
       )}
       {lines.length > 1 && (
         <div className="k-models" data-scroll-fade>
@@ -482,7 +538,7 @@ export function List({ view }) {
           <Empty>
             <p>Nothing matches those filters right now.</p>
             <button type="button" className="k-go" onClick={clear}>Clear filters</button>
-            <button type="button" className="k-quiet" onClick={() => openSheet({ type: "newalert" })}>Set an alert instead</button>
+            <button type="button" className="k-quiet" onClick={() => go("/store/track")}>Set an alert instead</button>
           </Empty>
         )}
       </Listing>
@@ -631,8 +687,11 @@ export function FilterSheet({ view, q, onClose }) {
   const f = useMemo(() => readFilters(view.search), [view.search]);
   const ask = useMemo(() => (q ? loosen(readSearch(q, { items, vocabulary, women }), items, isMine) : null), [q, items, vocabulary, women, isMine]);
   const ctx = useCtx(ask);
-  const F = useMemo(() => facets(items, f, ctx), [items, f, ctx]);
-  const setF = (next) => go(listPath(next, q), { replace: true, list: true });
+  return <FilterBox pool={items} f={f} setF={(next) => go(listPath(next, q), { replace: true, list: true })} ctx={ctx} onClose={onClose} />;
+}
+
+function FilterBox({ pool, f, setF, ctx, onClose }) {
+  const F = useMemo(() => facets(pool, f, ctx), [pool, f, ctx]);
   return (
     <Sheet
       title="Filter"

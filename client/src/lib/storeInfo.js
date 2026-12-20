@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "./api.js";
+import api, { API_URL } from "./api.js";
 
 // The current store's public info (GET /store): name, logo, categories
 // shown. Fetched once per page load and shared, since the header and
@@ -34,6 +34,8 @@ export const getStoreInfo = () => {
       .get("/store")
       .then((res) => {
         const info = res.data.data;
+        // Running locally, the logo comes from the same local API
+        if (import.meta.env.DEV && info?.logo_url) info.logo_url = info.logo_url.replace(/^https?:\/\/[^/]+\/api(?=\/)/, API_URL);
         saveStoreInfo(info);
         return info;
       })

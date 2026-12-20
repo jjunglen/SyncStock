@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LuBanknote, LuBell, LuChevronDown, LuChevronRight, LuCircleHelp, LuFootprints, LuLogOut, LuMoon, LuPlus, LuSearch, LuSmartphone, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
+import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuFootprints, LuLogOut, LuMoon, LuPause, LuPlay, LuPlus, LuSearch, LuSmartphone, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
@@ -11,6 +11,7 @@ import { showToast } from "../lib/toast.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
 import LogoutEverywhere from "../components/auth/LogoutEverywhere.jsx";
 import SizeAlertPicks from "../components/dashboard/SizeAlertPicks.jsx";
+import SyncStockMark from "../components/ui/SyncStockMark.jsx";
 import { checkOut, savePlace } from "./data.js";
 import { ALERTS, NO_FILTERS, listPath } from "./address.js";
 import { sizeLabel } from "./items.js";
@@ -85,6 +86,102 @@ function Photo({ src }) {
 }
 
 // ================================================================ Alerts
+// The store's logo and ours, side by side. No logo, or one that won't
+// load: the store's first letter, like the bar at the top.
+function Logos() {
+  const { storeName } = useLook();
+  const logo = useStoreInfo()?.logo_url;
+  const [bad, setBad] = useState(null);
+  return (
+    <div className="k-logos" role="img" aria-label={`${storeName} and SyncStock`}>
+      <span>{logo && bad !== logo ? <img src={logo} alt="" onError={() => setBad(logo)} /> : <b>{storeName.replace(/^the /i, "")[0]}</b>}</span>
+      <LuX aria-hidden="true" />
+      <span><SyncStockMark size={64} onLight /></span>
+    </div>
+  );
+}
+
+// The newest arrivals, gliding up one after another like notifications.
+// Decoration for a mouse or a finger: the same pairs are in the lists
+// below, so screen readers and the keyboard skip it. The list is there
+// twice, so when the first one has gone by it starts over with no jump.
+const DAY = 24 * 60 * 60 * 1000;
+function Arrivals() {
+  const { items, now, openShoe, women } = useLook();
+  const [still, setStill] = useState(false);
+  const today = items.filter((i) => now - i.at < DAY).length;
+  const seen = new Set();
+  const list = items.filter((i) => i.photos[0] && !seen.has(i.name) && seen.add(i.name)).slice(0, 10);
+  if (list.length < 4) return null;
+  return (
+    <div className={`k-rise ${still ? "k-still" : ""}`}>
+      <div className="k-rise-head">
+        <span>{today ? <><b>{today} new</b> in the last 24 hours</> : <b>Newest in the store</b>}</span>
+        <button type="button" aria-label={still ? "Play new arrivals" : "Pause new arrivals"} onClick={() => setStill(!still)}>{still ? <LuPlay /> : <LuPause />}</button>
+      </div>
+      <div className="k-rise-view" aria-hidden="true">
+        <div className="k-rise-roll" style={{ animationDuration: `${list.length * 3.2}s` }}>
+          {[...list, ...list].map((i, k) => (
+            <button key={`${i.id}${k}`} type="button" tabIndex={-1} onClick={(e) => openShoe(i, e.currentTarget)}>
+              <span className="k-thumb"><Photo src={i.photos[0]} /></span>
+              <span className="k-grow"><b>{i.name}</b><br />{i.size ? `Size ${sizeLabel(i.size, women)}, ` : ""}{money(i.price)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The top of Home. Until alerts are set up: the three steps, with the next
+// one as the button. After that: what they're watching and the new arrivals.
+export function AlertsHead() {
+  const { profile, alerts, mySizes, openSheet, go } = useLook();
+  const ways = [profile?.notify_email && "email", profile?.notify_inapp && "push"].filter(Boolean);
+  const steps = [
+    ["Save your sizes", mySizes.length > 0, "Add your sizes", () => openSheet({ type: "sizes" })],
+    ["Pick a shoe to watch", alerts?.length > 0, "Pick a shoe", () => go("/store/track")],
+    ["Choose email or push", ways.length > 0, "Choose how", () => openSheet({ type: "notify" })],
+  ];
+  const next = profile && alerts ? steps.find((s) => !s[1]) : null;
+  if (next) {
+    return (
+      <section className="k-hear" aria-label="Set up your alerts">
+        <div>
+          <Logos />
+          <h2>Never miss your size</h2>
+          <p>Three quick steps, and we'll tell you the moment it lands.</p>
+          <button type="button" className="k-go" onClick={next[3]}>{next[2]}</button>
+        </div>
+        <ol>
+          {steps.map(([label, done, , open], i) => (
+            <li key={label}>
+              <button type="button" className={done ? "k-done" : ""} onClick={open}>
+                <i aria-hidden="true">{done ? <LuCheck /> : i + 1}</i><span className="k-grow">{label}{done && <span className="sr-only">, done</span>}</span><LuChevronRight aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+  const n = alerts?.length || 0;
+  return (
+    <section className="k-hear" aria-label="Your alerts">
+      <div>
+        <Logos />
+        <h2>Never miss your size</h2>
+        <p>{n ? `You have ${n} ${n === 1 ? "alert" : "alerts"} on. We'll reach you by ${ways.join(" and ")}.` : "We'll tell you the moment it lands."}</p>
+        <div className="k-all-go">
+          <button type="button" className="k-go" onClick={() => go("/store/track")}><LuPlus aria-hidden="true" />New alert</button>
+          <button type="button" className="k-go k-line1" onClick={() => go(ALERTS)}>Your alerts</button>
+        </div>
+      </div>
+      <Arrivals />
+    </section>
+  );
+}
+
 export function Alerts() {
   const { inbox, readInbox, alerts, openSheet, go, byId, women } = useLook();
   const [all, setAll] = useState(false);
@@ -103,15 +200,15 @@ export function Alerts() {
   };
   return (
     <div className="k-narrow">
-      <div className="k-title"><h1>Alerts</h1></div>
+      <div className="k-title"><h1>Alerts</h1><Link className="k-go k-go-small" to="/store/track"><LuPlus aria-hidden="true" />New alert</Link></div>
       <div ref={heading} className={`k-title k-tight ${all ? "k-pin" : ""}`}>
-        <h2>Landed for you</h2>
+        <h2>New for you</h2>
         <span className="k-links">
           {unread && <button type="button" className="k-link" onClick={() => readInbox()}>Mark all read</button>}
           {list.length > 3 && <button type="button" className="k-pill" aria-expanded={all} onClick={() => (all ? close() : setAll(true))}>{all ? "Show fewer" : `See all ${list.length}`}<LuChevronDown className="k-turn" aria-hidden="true" /></button>}
         </span>
       </div>
-      {inbox === null ? <p className="k-mute k-inset">Loading</p> : !list.length ? <p className="k-mute k-inset">Nothing yet. We'll tell you the second something lands.</p> : shown.map((n) => (
+      {inbox === null ? <p className="k-mute k-inset">Loading</p> : !list.length ? <p className="k-mute k-inset">When something you want comes in, it shows up here.</p> : shown.map((n) => (
         <button key={n.id} type="button" className="k-row" onClick={() => open(n)}>
           <span className="k-thumb"><Photo src={n.image_url} /></span>
           <span className="k-grow"><span className="k-row-name">{n.message}</span><span className="k-mute">{new Date(n.sent_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{n.inventory_id && !byId.has(n.inventory_id) ? ", sold" : ""}</span></span>
@@ -119,10 +216,9 @@ export function Alerts() {
         </button>
       ))}
       {all && <button type="button" className="k-link k-inset" onClick={close}>Show fewer</button>}
-      <div className="k-title"><h2>Waiting on{alerts?.length ? ` (${alerts.length})` : ""}</h2></div>
-      {alerts && !alerts.length && <p className="k-mute k-inset">Want one shoe in particular? Set an alert and hear first when it lands.</p>}
+      <div className="k-title"><h2>Watching{alerts?.length ? ` (${alerts.length})` : ""}</h2></div>
+      {alerts && !alerts.length && <p className="k-mute k-inset">Looking for something specific? Add it here and we'll tell you as soon as it's in stock.</p>}
       {(alerts || []).map((a) => <AlertRow key={a.id} alert={a} onEdit={() => openSheet({ type: "editalert", id: a.id })} women={women} />)}
-      <div className="k-ends"><Link className="k-go" to="/store/track"><LuPlus aria-hidden="true" />New alert</Link></div>
       <button type="button" className="k-set" onClick={() => openSheet({ type: "notify" })}><span className="k-grow">Alert settings</span><LuChevronRight aria-hidden="true" /></button>
     </div>
   );
@@ -253,7 +349,7 @@ export function You() {
             if (profile.notify_size_alerts || (await saveProfile({ notify_size_alerts: true }))) openSheet({ type: "notify", pick: true });
           })}
           {row("Send alerts by", [profile.notify_email && "Email", profile.notify_inapp && "push"].filter(Boolean).join(", ") || "Off", () => openSheet({ type: "notify" }))}
-          {row("Waiting on", `${alerts?.length || 0} ${alerts?.length === 1 ? "alert" : "alerts"}`, () => go(ALERTS))}
+          {row("Watching", `${alerts?.length || 0} ${alerts?.length === 1 ? "alert" : "alerts"}`, () => go(ALERTS))}
           {store?.sms_available && row("Text messages", profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number", () => go("/store/profile?all=1"))}
           <div className="k-title k-tight"><h2>Account</h2></div>
           {row("Name and email", profile.email, () => openSheet({ type: "me" }))}

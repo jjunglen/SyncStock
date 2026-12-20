@@ -41,7 +41,8 @@ export const listPath = (f, q) => {
   if (f.hot) p.set("deals", "1");
   if (f.sort) p.set("sort", f.sort);
   const s = p.toString();
-  return s ? `/browse?${s}` : "/browse?category=sneakers";
+  // Nothing picked is still a list: everything in stock
+  return s ? `/browse?${s}` : "/browse?category=all";
 };
 
 export const HOME = "/store/dashboard";

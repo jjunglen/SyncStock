@@ -7,16 +7,9 @@ import { shareUrl } from "../components/store/ShareButton.jsx";
 import { showToast } from "../lib/toast.js";
 import { putInCart } from "./data.js";
 import { sizeLabel } from "./items.js";
-import { buyNow, condWord, money, useLook } from "./shared.js";
+import { buyNow, condWord, money, showPhoto, useLook } from "./shared.js";
 
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-// Fades a photo in. One shot wider than its frame fits whole, so a shoe
-// never loses its toe or heel; the rest fill the frame.
-const showPhoto = (img) => {
-  if (img.naturalWidth / img.naturalHeight > (img.clientWidth / img.clientHeight) * 0.94) img.classList.add("k-fit");
-  img.classList.add("k-in");
-};
 
 // ---- A listing's photos: swipe (or drag with a mouse). A card carries only
 // its first photo until it's touched: loading every photo of every card
