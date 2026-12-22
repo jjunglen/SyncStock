@@ -8,6 +8,14 @@ import { installTapPulse } from "./lib/tapPulse.js";
 import { installScrollFade } from "./lib/scrollFade.js";
 import { IN_SHOPIFY_ADMIN, SHOPIFY_ADMIN_BASE, leaveIfOutsideAdmin } from "./lib/shopifyAdmin.js";
 
+// The app's files arrived: page/startup-guard.js can stand down
+window.__appStarted = true;
+try {
+  sessionStorage.removeItem("syncstock_startup_tries");
+} catch {
+  // Storage blocked
+}
+
 // Error alerts for the browser side. Off unless VITE_SENTRY_DSN is set
 // (set it on Vercel only). No performance tracing or session replays.
 if (import.meta.env.VITE_SENTRY_DSN) {

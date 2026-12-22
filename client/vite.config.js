@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { defineConfig } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
@@ -19,6 +20,23 @@ const versionFile = {
   },
 };
 
+// page/startup-guard.js goes into both pages as they're built: before the
+// app's own files, and after Shopify's App Bridge, which must stay first
+const startupGuard = {
+  name: 'startup-guard',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { filename }) {
+      const code = fs.readFileSync(new URL('./page/startup-guard.js', import.meta.url), 'utf8');
+      const at = html.indexOf('<link rel="icon"');
+      const app = html.indexOf('<script type="module"');
+      if (at < 0 || app < at) throw new Error(`startup-guard: no place for it in ${filename}`);
+      return `${html.slice(0, at)}<script>\n${code}</script>\n    ${html.slice(at)}`;
+    },
+  },
+};
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -26,6 +44,7 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     versionFile,
+    startupGuard,
   ],
   define: {
     'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
