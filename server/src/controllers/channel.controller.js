@@ -4,6 +4,7 @@ const { shopifySession } = require("../utils/shopifySession.js");
 const { shopifyStore } = require("../utils/session.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const channel = require("../services/channel.service.js");
+const { logSetup } = require("../services/setupLog.service.js");
 const autoPublish = require("../services/autoPublish.service.js");
 
 // The sales channel page inside the Shopify admin (client
@@ -56,6 +57,7 @@ const fail = (res, error, fallback) => {
 // GET /api/store/channel
 const getChannel = async (req, res) => {
   const store = req.store;
+  if (!setupDone(store)) logSetup(store, "opened_app");
   const data = {
     store_name: store.name,
     shopper_url: storeBaseUrl(store),

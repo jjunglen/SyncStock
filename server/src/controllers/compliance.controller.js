@@ -5,6 +5,7 @@ const {
   collectCustomerData,
 } = require("../services/storeData.service.js");
 const { sendOpsEmail, sendStoreEventEmail } = require("../services/email.service.js");
+const { logSetup } = require("../services/setupLog.service.js");
 
 // Shopify's three required privacy webhooks, sent to one address
 // (subscribed in shopify-app/shopify.app.toml) and told apart by the
@@ -89,6 +90,7 @@ const handleAppUninstalled = async (req, res) => {
     });
     console.log(`App uninstalled — ${req.store.shopify_domain} is offline`);
     sendStoreEventEmail("uninstalled", req.store);
+    logSetup(req.store, "uninstalled");
   } catch (error) {
     console.error("App uninstalled webhook error:", error.message);
   }

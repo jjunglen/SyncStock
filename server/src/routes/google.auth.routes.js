@@ -3,11 +3,16 @@ const router = express.Router();
 const passport = require("../config/passport.js");
 const {
   resolveStoreFromSubdomain,
+  resolveOnboardingStore,
 } = require("../middleware/tenant.middleware.js");
 const {
   googleCallback,
   redirectToLogin,
+  googleSetupLink,
+  finishGoogleSetup,
 } = require("../controllers/google.auth.controller.js");
+const { authLimiter } = require("../middleware/rateLimit.middleware.js");
+const { trackSetup } = require("../services/setupLog.service.js");
 const { safeRedirectPath } = require("../utils/storeUrl.js");
 
 // GET /api/auth/google — redirect to Google login.
@@ -34,6 +39,20 @@ router.get("/google", storeFromQuery, resolveStoreFromSubdomain, (req, res, next
     }),
   })(req, res, next);
 });
+
+// A merchant's login during setup, inside the Shopify admin: the address to
+// open, Google itself (in the whole window), and the last step back in the
+// admin. See google.auth.controller.js.
+router.post("/google/setup", resolveOnboardingStore, googleSetupLink);
+router.get("/google/setup", (req, res, next) => {
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+    session: false,
+    prompt: "select_account",
+    state: JSON.stringify({ setup: String(req.query.t || "invalid") }),
+  })(req, res, next);
+});
+router.post("/google/setup/finish", authLimiter, resolveOnboardingStore, trackSetup("account"), finishGoogleSetup);
 
 // GET /api/auth/google/callback — Google redirects here.
 // No tenant middleware needed on this route: the callback itself

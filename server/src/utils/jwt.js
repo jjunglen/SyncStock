@@ -77,6 +77,21 @@ const verifyOnboardingToken = (token) => {
   }
 };
 
+// A merchant who signed in with Google during setup inside the Shopify
+// admin, on their way back there (google.auth.controller.js). It does
+// nothing by itself: only that same shop's own Shopify session can use it.
+const signGoogleSetupToken = (storeId, google) =>
+  jwt.sign({ store_id: storeId, google, purpose: "google-setup" }, process.env.JWT_SECRET, { expiresIn: "10m" });
+
+const verifyGoogleSetupToken = (token) => {
+  try {
+    const decoded = jwt.verify(String(token || ""), process.env.JWT_SECRET);
+    return decoded.purpose === "google-setup" ? decoded : null;
+  } catch {
+    return null;
+  }
+};
+
 // Email verification link (24h). Carries where to send the person after
 // verifying: a merchant back to onboarding, or a shopper to their store.
 const signEmailVerifyToken = (accountId, { storeId = null, merchant = false, redirect = null } = {}) =>
@@ -134,6 +149,8 @@ const verifyStoriesToken = (token) => {
 };
 
 module.exports = {
+  signGoogleSetupToken,
+  verifyGoogleSetupToken,
   SESSION_DAYS,
   signStoriesToken,
   verifyStoriesToken,

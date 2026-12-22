@@ -62,8 +62,8 @@ const useTestCharges = async (store) => {
 };
 
 // Starts a subscription; returns the Shopify page where the merchant
-// approves it
-const createSubscription = async (store) => {
+// approves it. fromSetup: billingCallback then carries on with setup.
+const createSubscription = async (store, { fromSetup = false } = {}) => {
   const test = await useTestCharges(store);
   const data = await shopifyGraphql(
     store,
@@ -76,7 +76,7 @@ const createSubscription = async (store) => {
     }`,
     {
       name: PLAN.name,
-      returnUrl: `${process.env.BACKEND_URL}/api/store/billing/callback?store=${store.id}`,
+      returnUrl: `${process.env.BACKEND_URL}/api/store/billing/callback?store=${store.id}${fromSetup ? "&setup=1" : ""}`,
       trialDays: store.billing_started_at ? 0 : PLAN.trialDays,
       test,
       lineItems: [

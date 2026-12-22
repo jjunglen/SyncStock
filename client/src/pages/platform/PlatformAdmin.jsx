@@ -15,6 +15,7 @@ import api from "../../lib/api.js";
 import SyncStockMark from "../../components/ui/SyncStockMark.jsx";
 import SalesHistory from "./SalesHistory.jsx";
 import SearchMonitor from "./SearchMonitor.jsx";
+import SetupProgress from "./SetupProgress.jsx";
 import SubdomainEditor from "./SubdomainEditor.jsx";
 import Switch from "../../components/ui/Switch.jsx";
 import { WantedItem, AllWanted } from "./WantedList.jsx";
@@ -50,11 +51,13 @@ function Stat({ icon: Icon, label, value, hint }) {
   );
 }
 
+const NEEDS = { account: "No login yet", subdomain: "No site address yet", plan: "No plan yet" };
+
 // Where a store is: live, still setting up, or removed SyncStock
 function storeState(store) {
   if (store.uninstalled_at) return { label: "Uninstalled", className: "bg-danger/10 text-danger" };
   if (store.status === "active") return { label: "Live", className: "bg-live/10 text-live" };
-  if (store.onboarding_step !== "complete") return { label: `Setup: ${store.onboarding_step}`, className: "bg-warn/10 text-warn" };
+  if (store.onboarding_step !== "complete") return { label: NEEDS[store.onboarding_step] || "Setting up", className: "bg-warn/10 text-warn" };
   return { label: store.status, className: "bg-text/10 text-text-muted" };
 }
 
@@ -168,6 +171,7 @@ function Bars({ rows, labelKey, emptyText }) {
 // The page's sections, in order, for the menu bar
 const MENU = [
   { id: "overview", label: "Overview" },
+  { id: "setup", label: "Still setting up" },
   { id: "stores", label: "Stores" },
   { id: "wanted", label: "What shoppers want" },
   { id: "activity", label: "Shopper activity" },
@@ -176,7 +180,7 @@ const MENU = [
 
 // Menu bar under the header: jumps to a section, and highlights the one
 // on screen. Scrolls sideways on phones.
-function AdminMenu() {
+function AdminMenu({ hide = [] }) {
   const [current, setCurrent] = useState("overview");
 
   useEffect(() => {
@@ -200,7 +204,7 @@ function AdminMenu() {
   return (
     <nav aria-label="Admin sections" className="border-t border-border">
       <div data-scroll-fade className="mx-auto max-w-6xl flex gap-1 overflow-x-auto px-4 sm:px-6 py-2 [scrollbar-width:none]">
-        {MENU.map(({ id, label }) => (
+        {MENU.filter(({ id }) => !hide.includes(id)).map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -258,6 +262,7 @@ export default function PlatformAdmin() {
 
   const totals = overview?.totals;
   const days = overview?.recent_days || 30;
+  const settingUp = overview?.stores.filter((s) => s.setup) || [];
   const sizeGroups = demand?.sizes ? Object.entries(demand.sizes) : [];
 
   // Samples of the "store installed" and "store uninstalled" team emails
@@ -297,7 +302,7 @@ export default function PlatformAdmin() {
             Log out
           </button>
         </div>
-        <AdminMenu />
+        <AdminMenu hide={settingUp.length ? [] : ["setup"]} />
       </header>
 
       <div className="mx-auto max-w-6xl min-w-0 p-4 sm:p-6">
@@ -361,6 +366,8 @@ export default function PlatformAdmin() {
                   }
                 />
               </div>
+
+              {settingUp.length > 0 && <SetupProgress stores={settingUp} />}
 
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h2 id="stores" className="font-semibold scroll-mt-32">Stores</h2>

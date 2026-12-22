@@ -25,6 +25,7 @@ const SiteVisit = require("./SiteVisit.js");
 const AlertEmail = require("./AlertEmail.js");
 const SellPhoto = require("./SellPhoto.js");
 const HeldEmail = require("./HeldEmail.js");
+const SetupEvent = require("./SetupEvent.js");
 
 Store.hasMany(User, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Inventory, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -114,6 +115,7 @@ NotificationLog.hasMany(AlertClick, {
 });
 
 Store.hasMany(ProductDrop, { foreignKey: "store_id", onDelete: "CASCADE" });
+Store.hasMany(SetupEvent, { foreignKey: "store_id", onDelete: "CASCADE" });
 
 module.exports = {
   sequelize,
@@ -122,6 +124,7 @@ module.exports = {
   SiteVisit,
   AlertEmail,
   HeldEmail,
+  SetupEvent,
   Store,
   Account,
   User,

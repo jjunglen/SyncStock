@@ -6,6 +6,7 @@ const {
   resolveStoreForOnboarding,
   attachStoreIfPresent,
 } = require("../middleware/tenant.middleware.js");
+const { trackSetup } = require("../services/setupLog.service.js");
 const { authenticateAccount, requireFullLogin } = require("../middleware/auth.middleware.js");
 const {
   signup,
@@ -23,7 +24,7 @@ const {
 
 // resolveStoreFromSubdomain run first everywhere - established which store before anything checks who's logged in
 
-router.post("/signup", signupLimiter, resolveStoreForOnboarding, signup);
+router.post("/signup", signupLimiter, resolveStoreForOnboarding, trackSetup("account"), signup);
 router.post("/login", guessLimiter(), attachStoreIfPresent, login);
 router.post("/merchant/login", guessLimiter(), merchantLogin);
 // Email verification: the link from the email, and "send it again"

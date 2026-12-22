@@ -49,6 +49,8 @@
   /* Rounder corners: cards and boxes (rounded-xl / rounded-2xl) */
   --radius-xl: 1.4rem;
   --radius-2xl: 1.6rem;
+  /* Fields and buttons inside a card (merchant setup) */
+  --radius-field: 0.75rem;
 
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -166,6 +168,17 @@ body {
 
 .animate-appear {
   animation: appear 0.5s ease-out forwards;
+}
+
+/* Merchant setup: the next step eases in (SetupShell.jsx) */
+@keyframes setup-step {
+  from { opacity: 0; transform: translateX(12px); }
+}
+.setup-step {
+  animation: setup-step 0.4s var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-step { animation: none; }
 }
 
 .animate-appear-zoom {

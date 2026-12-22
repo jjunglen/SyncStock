@@ -1,4 +1,5 @@
 const { paidFields } = require("../services/billing.service.js");
+const { logSetup } = require("../services/setupLog.service.js");
 
 // app_subscriptions/update — Shopify tells us a store's subscription
 // changed. Only the store's current subscription counts (an old,
@@ -38,6 +39,7 @@ const handleSubscriptionUpdate = async (req, res) => {
         billing_status: finished && status !== "FROZEN" ? "free" : status.toLowerCase(),
         ...(finished && { plan: "free", sms_enabled: false }),
       });
+      if (!finished) logSetup(store, "plan_stopped", { ok: false, detail: status.toLowerCase() });
       console.log(`Subscription ${status} — ${store.shopify_domain}${finished ? " is on the Free plan" : ""}`);
     }
   } catch (error) {

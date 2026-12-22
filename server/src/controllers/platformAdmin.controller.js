@@ -5,6 +5,7 @@ const { detectBrand } = require("../utils/brand.js");
 const { Store } = require("../models/index.js");
 const { sendStoreEventEmail } = require("../services/email.service.js");
 const { isValidSubdomainFormat, subdomainTaken } = require("../utils/subdomain.js");
+const { setupProgress } = require("../utils/setupProgress.js");
 
 // SyncStock's own admin page (requirePlatformAdmin): how every store is
 // doing, and what shoppers want across all of them. Counts and product
@@ -61,6 +62,25 @@ const getOverview = async (req, res) => {
         { since },
       ).catch(() => [{}]), // before the migration: no numbers yet
     ]);
+
+    // Where each unfinished store left off
+    const unfinished = stores.filter((s) => s.onboarding_step !== "complete" && !s.uninstalled_at);
+    if (unfinished.length) {
+      const ids = { ids: unfinished.map((s) => s.id) };
+      const [owners, events] = await Promise.all([
+        select(`SELECT store_id, MIN(created_at) AS at FROM users WHERE role = 'admin' AND store_id IN (:ids) GROUP BY store_id`, ids),
+        select(
+          `SELECT store_id, event, ok, detail, times, created_at, updated_at FROM (
+             SELECT e.*, ROW_NUMBER() OVER (PARTITION BY e.store_id ORDER BY e.updated_at DESC) AS n
+             FROM setup_events e WHERE e.store_id IN (:ids)
+           ) recent WHERE n <= 100 ORDER BY updated_at DESC`,
+          ids,
+        ).catch(() => []), // before the migration: none yet
+      ]);
+      for (const s of unfinished) {
+        s.setup = setupProgress(s, owners.find((o) => o.store_id === s.id)?.at || null, events.filter((e) => e.store_id === s.id));
+      }
+    }
 
     const paying = stores.filter((s) => s.billing_status === "active" && s.plan !== "internal");
     const sum = (key) => stores.reduce((total, s) => total + (s[key] || 0), 0);

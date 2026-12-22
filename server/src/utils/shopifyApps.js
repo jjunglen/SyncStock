@@ -94,7 +94,25 @@ const appThatSignedQuery = (query, rawQuery) =>
 const appThatSigned = (body, signature) =>
   Object.keys(APPS).find((key) => isConfigured(key) && hmacMatches(APPS[key].secret(), body, signature)) || null;
 
+// The public app opens inside the Shopify admin once its app config says
+// embedded = true (shopify-app/shopify.app.public.toml). Railway's
+// SHOPIFY_PUBLIC_EMBEDDED=true switches the redirects below over at the
+// same time, so the two never disagree.
+const publicAppEmbedded = () => process.env.SHOPIFY_PUBLIC_EMBEDDED === "true";
+
+// The app inside this store's Shopify admin, optionally at a page
+// ("/onboarding/setup"). Shopify loads the rest of the admin path as the
+// frame's path from the site's root — so a page must include the admin
+// version's /shopify prefix, or the frame opens the normal site (no
+// Shopify sign-in: "Log in to continue setting up your store").
+const adminAppUrl = (shop, path = "") => {
+  const { clientId } = appCredentials("public");
+  return `https://${shop}/admin/apps/${clientId}${path ? `/shopify${path}` : ""}`;
+};
+
 module.exports = {
+  publicAppEmbedded,
+  adminAppUrl,
   APPS,
   isConfigured,
   appCredentials,

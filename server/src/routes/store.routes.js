@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { trackSetup } = require("../services/setupLog.service.js");
 const { authenticateAccount } = require("../middleware/auth.middleware.js");
 const {
   resolveStoreFromSubdomain,
@@ -73,8 +74,8 @@ router.get("/shopify/status", shopifyAppsStatus);
 // the setup link or their login; the steps after the account need the
 // logged-in owner, so they can leave and pick up where they left off.
 router.get("/onboarding", resolveOnboardingStore, getOnboarding);
-router.put("/subdomain", requireOnboardingOwner, updateSubdomain);
-router.put("/plan", requireOnboardingOwner, selectPlan);
+router.put("/subdomain", trackSetup("subdomain"), requireOnboardingOwner, updateSubdomain);
+router.put("/plan", trackSetup("plan"), requireOnboardingOwner, selectPlan);
 // Shopify sends merchants back here after approving billing
 router.get("/billing/callback", billingCallback);
 // The "Restock alerts" blocks on merchants' own Shopify sites link here

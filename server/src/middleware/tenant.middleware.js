@@ -198,6 +198,7 @@ const resolveOnboardingStore = async (req, res, next) => {
 const requireOnboardingOwner = async (req, res, next) => {
   try {
     const { store, account } = await findOnboardingStore(req);
+    req.setupStore = store; // for trackSetup, whatever happens next
     if (!store || !account) {
       return res
         .status(401)

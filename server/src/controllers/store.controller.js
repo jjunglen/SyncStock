@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const { sendStoreEventEmail } = require("../services/email.service.js");
+const { logSetup } = require("../services/setupLog.service.js");
 const { Op } = require("sequelize");
 const { Store, Inventory, User, Account } = require("../models/index.js");
 const { enabledCategories, otherCategoryName, logoUrl, smsAvailable } = require("../utils/storeSettings.js");
@@ -15,6 +16,8 @@ const { API_VERSION, shopifyGraphql } = require("../utils/shopifyGraphql.js");co
   queryHmacValid,
   appThatSignedQuery,
   APPS,
+  publicAppEmbedded,
+  adminAppUrl,
 } = require("../utils/shopifyApps.js");
 const {
   isBillingExempt,
@@ -143,22 +146,6 @@ const BETA_CLOSED_MESSAGE =
 
 // A bare x.myshopify.com domain — nothing else may reach our token requests
 const isShopDomain = (shop) => typeof shop === "string" && /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
-
-// The public app opens inside the Shopify admin once its app config says
-// embedded = true (shopify-app/shopify.app.public.toml). Railway's
-// SHOPIFY_PUBLIC_EMBEDDED=true switches the redirects below over at the
-// same time, so the two never disagree.
-const publicAppEmbedded = () => process.env.SHOPIFY_PUBLIC_EMBEDDED === "true";
-
-// The app inside this store's Shopify admin, optionally at a page
-// ("/onboarding/setup"). Shopify loads the rest of the admin path as the
-// frame's path from the site's root — so a page must include the admin
-// version's /shopify prefix, or the frame opens the normal site (no
-// Shopify sign-in: "Log in to continue setting up your store").
-const adminAppUrl = (shop, path = "") => {
-  const { clientId } = appCredentials("public");
-  return `https://${shop}/admin/apps/${clientId}${path ? `/shopify${path}` : ""}`;
-};
 
 // Was this request made inside a frame (the Shopify admin)? Browsers say
 // so in Sec-Fetch-Dest. Only without that header does Shopify's
@@ -426,7 +413,10 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
     }
   }
 
-  if (event) sendStoreEventEmail(event, store);
+  if (event) {
+    sendStoreEventEmail(event, store);
+    logSetup(store, event);
+  }
 
   await registerShopifyWebhooks(store);
   await activateWebPixel(store, access_token, shop);
@@ -636,7 +626,9 @@ const updateSubdomain = async (req, res) => {
         .json({ success: false, message: "Store not resolved" });
     }
 
-    if (req.store.status !== "pending") {
+    // By setup step, not status: a store can be "suspended" and still in
+    // setup (its paid plan wasn't approved in time, before December 2026)
+    if (req.store.onboarding_step === "complete") {
       return res.status(403).json({
         success: false,
         message: "Subdomain can only be changed during onboarding",
@@ -678,6 +670,7 @@ const updateSubdomain = async (req, res) => {
 // GET /api/store/onboarding — where this merchant is in setup
 const getOnboarding = async (req, res) => {
   const { store } = req;
+  if (store.onboarding_step !== "complete") logSetup(store, "opened_setup", { detail: store.onboarding_step });
   return res.status(200).json({
     success: true,
     data: {
@@ -691,10 +684,12 @@ const getOnboarding = async (req, res) => {
 };
 
 // PUT /api/store/plan — the last onboarding step. The flagship store
-// (billing-exempt) and the Free plan go live straight away. Starter gets a
-// Shopify subscription to approve: the reply has confirmation_url, the browser
-// goes there, and the store goes live in billingCallback once Shopify
-// confirms it's active.
+// (billing-exempt) and the Free plan go live straight away. Starter goes
+// live straight away too, on Free: Shopify only bills what the merchant
+// approves on its own page, and waiting for that left stores stuck. The
+// reply has confirmation_url, the browser goes there, and the store moves
+// up to Starter once Shopify confirms it's active (billingCallback, or the
+// app_subscriptions/update webhook).
 const selectPlan = async (req, res) => {
   try {
     const { plan } = req.body;
@@ -722,28 +717,23 @@ const selectPlan = async (req, res) => {
       });
     }
 
-    if (plan === "free") {
-      // Any subscription they started and left stays on record: if they
-      // approve it after all, the webhook moves them to Starter
-      await req.store.update({
-        plan: "free",
-        billing_status: "free",
-        sms_enabled: false,
-        onboarding_step: "complete",
-        status: "active",
-      });
-      await connectChannelAfterSetup(req.store);
-      return res.status(200).json({
-        success: true,
-        data: { plan: "free", status: req.store.status, confirmation_url: null },
-      });
-    }
+    // First, so a failure here leaves them on the plan step to try again
+    const approval = plan === "starter" ? await createSubscription(req.store, { fromSetup: true }) : null;
 
-    const { confirmationUrl, subscriptionId } = await createSubscription(req.store);
-    await req.store.update({ shopify_subscription_id: subscriptionId, billing_status: "pending" });
+    // Any subscription they started and left stays on record: if they
+    // approve it after all, the webhook moves them to Starter
+    await req.store.update({
+      plan: "free",
+      billing_status: "free",
+      sms_enabled: false,
+      onboarding_step: "complete",
+      status: "active",
+      ...(approval && { shopify_subscription_id: approval.subscriptionId }),
+    });
+    await connectChannelAfterSetup(req.store);
     return res.status(200).json({
       success: true,
-      data: { plan: "starter", status: req.store.status, confirmation_url: confirmationUrl },
+      data: { plan: "free", status: req.store.status, confirmation_url: approval?.confirmationUrl || null },
     });
   } catch (error) {
     console.error("Select plan error:", error.message);
@@ -793,9 +783,14 @@ const billingCallback = async (req, res) => {
   const inAdmin = () => store?.shopify_app === "public" && publicAppEmbedded();
   const pageUrl = (path) =>
     inAdmin() ? adminAppUrl(store.shopify_domain, path) : `${process.env.FRONTEND_URL}${path}`;
-  // A Free store upgrading goes back to its dashboard, still on Free
-  const setupUrl = (reason) =>
-    pageUrl(`${store?.onboarding_step === "complete" ? "/dashboard" : "/onboarding/setup"}?billing=${reason}`);
+  // Picked during setup (createSubscription): setup's last step is next,
+  // approved or not. Otherwise a Free store upgrading goes back to its
+  // dashboard, still on Free.
+  const fromSetup = req.query.setup === "1";
+  const setupUrl = (reason) => {
+    const page = store?.onboarding_step !== "complete" ? "/onboarding/setup" : fromSetup ? "/onboarding/button" : "/dashboard";
+    return pageUrl(`${page}?billing=${reason}`);
+  };
   try {
     store = /^[0-9a-f-]{36}$/i.test(req.query.store || "")
       ? await Store.findByPk(req.query.store)
@@ -805,7 +800,10 @@ const billingCallback = async (req, res) => {
     const status = await subscriptionStatus(store, store.shopify_subscription_id);
     if (status !== "ACTIVE") {
       const upgrading = store.onboarding_step === "complete";
-      if (!upgrading) await store.update({ billing_status: (status || "declined").toLowerCase() });
+      if (!upgrading) {
+        await store.update({ billing_status: (status || "declined").toLowerCase() });
+        logSetup(store, "plan_stopped", { ok: false, detail: store.billing_status });
+      }
       return res.redirect(setupUrl("declined"));
     }
 
@@ -817,7 +815,7 @@ const billingCallback = async (req, res) => {
     });
     if (firstSetup) await connectChannelAfterSetup(store);
     // Setup's last step: their theme's Restock alerts button (TurnOnButton.jsx)
-    return res.redirect(firstSetup ? pageUrl("/onboarding/button") : pageUrl("/dashboard?billing=active"));
+    return res.redirect(firstSetup || fromSetup ? pageUrl("/onboarding/button") : pageUrl("/dashboard?billing=active"));
   } catch (error) {
     console.error("Billing callback error:", error.message);
     return res.redirect(setupUrl("error"));
