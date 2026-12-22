@@ -28,7 +28,7 @@ const FAQ = [
   ["Is it free?", "Yes, always free for shoppers. The store pays for SyncStock, not you."],
   ["Do I need an account?", "No to browse what's in stock. Only to save your alerts, so we know where to reach you."],
   ["How fast will I hear about a restock?", "Within a few minutes of it going live. We wait until the store finishes listing a drop, so you get one message with everything you want, not ten."],
-  ["How do I stop alerts?", "Turn any channel off under You, or delete an alert."],
+  ["How do I stop alerts?", "Turn any channel off under Profile, or delete an alert."],
 ];
 const Faq = ({ open }) => (
   <div className="k-faq">
@@ -251,7 +251,7 @@ export function You() {
   };
   return (
     <div className="k-narrow">
-      <div className="k-title"><h1>You</h1></div>
+      <div className="k-title"><h1>Profile</h1></div>
       {!profile ? <p className="k-mute k-inset" role="status">Loading</p> : (
         <>
           {wear && (

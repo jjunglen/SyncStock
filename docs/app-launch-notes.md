@@ -41,10 +41,10 @@ Live since 2026-12-20.
 - Search engines: the store's details on its front page, and item names are real
   links.
 - Trading cards: filters for sealed, raw and graded (by company), the grade on
-  each card, raw or graded alerts with a lowest grade, and "You collect" under You.
+  each card, raw or graded alerts with a lowest grade, and "You collect" under Profile.
 
 ### Account, links and safety
-- **Delete my account**, or just leave one store, at the bottom of You. Apple
+- **Delete my account**, or just leave one store, at the bottom of Profile. Apple
   requires this in the app.
 - A texted or posted link to a store shows the store's own name and logo.
 - Sign-up limits count per person, so a line of customers on one store's wifi
@@ -63,7 +63,7 @@ Live since 2026-12-20.
 | Shop | Buy now: hot deals, everything in stock |
 | Search | Look for anything |
 | Alerts | Get what isn't here yet |
-| You | Sizes, notifications, account |
+| Profile | Sizes, notifications, account |
 
 ## Still to check on the live site
 - [ ] Look at it on a real iPhone (Safari), light and dark.

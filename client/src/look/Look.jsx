@@ -253,7 +253,7 @@ export default function Look() {
     ["Search", LuSearch, "/browse?q=", ["search"]],
     ["Alerts", LuBell, ALERTS, ["alerts", "track"]],
     ...(store?.sell_enabled ? [["Sell", LuBanknote, "/store/sell", ["sell"]]] : []),
-    ["You", LuUser, "/store/profile", ["you"]],
+    ["Profile", LuUser, "/store/profile", ["you"]],
   ];
   // Tapping the tab you're on goes to its top
   const tab = (e, to) => {
