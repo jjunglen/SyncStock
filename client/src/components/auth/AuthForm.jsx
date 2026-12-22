@@ -250,7 +250,7 @@ export default function AuthForm({ initialMode = "login" }) {
             />
             <input
               type="email"
-              placeholder="Email address"
+              placeholder="Email address" aria-label="Email address"
               value={formData.email}
               onChange={(e) => handleChange("email", e.target.value)}
               className={inputClass("email")}
@@ -336,7 +336,7 @@ export default function AuthForm({ initialMode = "login" }) {
               />
               <input
                 type="email"
-                placeholder="Email address"
+                placeholder="Email address" aria-label="Email address"
                 value={formData.email}
                 onChange={(e) => handleChange("email", e.target.value)}
                 onBlur={() => handleBlur("email")}
@@ -356,7 +356,7 @@ export default function AuthForm({ initialMode = "login" }) {
               />
               <input
                 type={showPassword ? "text" : "password"}
-                placeholder="Password"
+                placeholder="Password" aria-label="Password"
                 value={formData.password}
                 onChange={(e) => handleChange("password", e.target.value)}
                 onBlur={() => handleBlur("password")}

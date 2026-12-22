@@ -113,9 +113,18 @@ router.get("/sitemap.xml", async (req, res) => {
 const htmlEscape = (s) =>
   String(s).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&#39;", '"': "&quot;" })[c]);
 
+// The picture for a link to the store itself: its logo on a square tile, or
+// without a logo its newest product. Never SyncStock's own.
+const storeImage = async (store) => {
+  if (store.logo_updated_at) return `${process.env.BACKEND_URL}/api/store/app-icon/${store.id}/512.png?v=${new Date(store.logo_updated_at).getTime()}`;
+  const newest = await Inventory.findOne({ where: listable(store), attributes: ["image_url"], order: [["created_at", "DESC"]] }).catch(() => null);
+  return newest?.image_url || null;
+};
+
 // GET /api/seo/preview?store=laboratory&slug=8123456789-jordan-13
-// The link preview for a shared product (photo, name, price) in Messages,
-// WhatsApp, Instagram, X and so on. The store sites are one page app, so
+// The link preview for a shared product (photo, name, price), or with no
+// slug for the store itself (its name and logo), in Messages, WhatsApp,
+// Instagram, X and so on. The store sites are one page app, so
 // their product tags only exist once the page runs; preview bots don't run
 // it. Vercel sends just those bots here (client/vercel.json); people
 // always get the real page.
@@ -134,9 +143,11 @@ router.get("/preview", async (req, res) => {
   const price = item?.price ? ` · $${parseFloat(item.price).toFixed(0)}` : "";
   const title = item ? `${item.product_name}${price}` : store?.name || "SyncStock";
   const description = item
-    ? `${item.available > 0 ? "In stock" : "Sold out"} at ${store.name}. Get an alert when your size is back.`
-    : "Restock alerts for sneaker, streetwear and trading card stores.";
-  const image = item?.image_url || null;
+    ? `${item.available > 0 ? "In stock" : "Sold out"} at ${store.name}. Get an alert when ${["sneakers", "clothing"].includes(item.category) ? "your size is" : "it's"} back.`
+    : store
+      ? "See what's in stock and get an alert the moment what you want is back."
+      : "Restock alerts for sneaker, streetwear and trading card stores.";
+  const image = item ? item.image_url : store ? await storeImage(store) : null;
   const tags = [
     ["og:type", item ? "product" : "website"],
     ["og:site_name", store?.name || "SyncStock"],
@@ -153,7 +164,7 @@ router.get("/preview", async (req, res) => {
       `<title>${htmlEscape(title)}</title>`,
       `<meta name="description" content="${htmlEscape(description)}">`,
       ...tags.map(([k, v]) => `<meta property="${k}" content="${htmlEscape(v)}">`),
-      `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">`,
+      `<meta name="twitter:card" content="${item && image ? "summary_large_image" : "summary"}">`,
       `<meta name="twitter:title" content="${htmlEscape(title)}">`,
       `<meta name="twitter:description" content="${htmlEscape(description)}">`,
       ...(image ? [`<meta name="twitter:image" content="${htmlEscape(image)}">`] : []),

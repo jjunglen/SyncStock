@@ -55,6 +55,7 @@ export default function PricingPage() {
             Start free. Upgrade when your shoppers want more.
           </p>
 
+          <h2 className="sr-only">Plans</h2>
           <PlanCards to="/signup" />
         </div>
         </section>

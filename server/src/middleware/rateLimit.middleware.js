@@ -1,16 +1,33 @@
 const rateLimit = require("express-rate-limit");
+const { ipKeyGenerator } = require("express-rate-limit");
 
-// Login/signup/password reset — prevents brute force & credential stuffing
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: {
-    success: false,
-    message: "Too many attempts, please try again later",
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// ---- Signing in and up
+// A store's customers sign up together on its wifi (the QR sign), which is
+// one address to us. So guesses are counted per person: the address and the
+// email typed, and only the ones that fail. The address as a whole gets a
+// much bigger allowance.
+const TOO_MANY = { success: false, message: "Too many attempts, please try again later" };
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const byPersonHere = (req) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase().slice(0, 254) : "";
+  return `${ipKeyGenerator(req.ip || "")}|${email}`;
+};
+const limiter = (options) => rateLimit({ windowMs: FIFTEEN_MINUTES, message: TOO_MANY, standardHeaders: true, legacyHeaders: false, ...options });
+
+// Password guesses: 10 wrong tries at one email, 60 wrong tries in all from
+// one address (each route has its own count)
+const guessLimiter = () => [
+  limiter({ max: 60, skipSuccessfulRequests: true }),
+  limiter({ max: 10, skipSuccessfulRequests: true, keyGenerator: byPersonHere }),
+];
+// New accounts: also a cap on the ones that work, against scripts
+const signupLimiter = [limiter({ max: 100 }), ...guessLimiter()];
+// Requests that send an email: always answered the same way, so every one
+// counts. 5 for one person, 40 for one address.
+const emailLimiter = () => [limiter({ max: 40 }), limiter({ max: 5, keyGenerator: byPersonHere })];
+
+// Phone codes (each text costs money) and one-time links: every try counts
+const authLimiter = limiter({ max: 10 });
 
 // Public inventory browsing — prevents scraping. Roomy enough for a
 // shopper flipping through filters, sizes and pages (each change loads
@@ -59,4 +76,4 @@ const supportLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { authLimiter, publicLimiter, suggestLimiter, apiLimiter, supportLimiter };
+module.exports = { authLimiter, guessLimiter, signupLimiter, emailLimiter, publicLimiter, suggestLimiter, apiLimiter, supportLimiter };

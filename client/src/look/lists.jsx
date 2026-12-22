@@ -24,7 +24,7 @@ const TINTS = ["#f6c9c2", "#bfe3d4", "#c6d4ff", "#f7e0a3", "#dccdf5", "#d9dce2"]
 // ================================================================ Home
 // What landed, in their size. The size dial stays on top as they scroll.
 export function Home() {
-  const { items, now, kind: savedKind, setKind, dial, setDial, mySizes, isMine, women, wear, openSheet, go, cartCount, profile, saveProfile } = useLook();
+  const { items, now, kind: savedKind, setKind, dial, setDial, mySizes, isMine, women, wear, openSheet, go, cartCount, profile, saveProfile, storeName } = useLook();
   const real = useMemo(() => kindsOf(items), [items]);
   const kind = savedKind === "all" || real.some(([k]) => k === savedKind) ? savedKind : wear ? real[0][0] : "all";
   const kinds = real.filter(([k]) => k !== "kid" || mySizes.some((z) => /[CYK]$/.test(z)) || kind === "kid");
@@ -70,6 +70,7 @@ export function Home() {
 
   return (
     <>
+      <h1 className="sr-only">New at {storeName}</h1>
       <AlertsHead />
       {kinds.length > 1 && <KindPick kinds={wear && !kinds.some(([k]) => isAisle(k)) ? kinds : [["all", "All"], ...kinds]} value={kind} onChange={setKind} items={items} />}
       {sizes.length > 0 && <div className="k-dial-head">
@@ -441,14 +442,14 @@ function ShopAll() {
         </div>
       </div>
       <div className="k-photo k-all-photo" onClick={open}>
-        <img key={newest.id} src={cardImage(newest.photos[0], 900)} alt="" ref={(img) => img?.complete && img.naturalWidth > 0 && showPhoto(img)} onLoad={(e) => showPhoto(e.currentTarget)} />
+        <img key={newest.id} src={cardImage(newest.photos[0], 900)} alt={newest.name} ref={(img) => img?.complete && img.naturalWidth > 0 && showPhoto(img)} onLoad={(e) => showPhoto(e.currentTarget)} />
       </div>
     </section>
   );
 }
 
 export function Shop() {
-  const { items, go, openSheet, wear } = useLook();
+  const { items, go, openSheet, wear, storeName } = useLook();
   const aisles = kindsOf(items).filter(([k]) => isAisle(k));
   const hots = useMemo(() => items.filter((i) => i.off).sort(SORTS.savings.by), [items]);
   // An aisle's things rarely go by brand
@@ -456,6 +457,7 @@ export function Shop() {
   const has = (k) => items.some((i) => i.kind === k);
   return (
     <>
+      <h1 className="sr-only">Shop {storeName}</h1>
       <ShopAll />
       {hots.length > 0 && (
         <section className="k-deals" aria-label="Hot deals">
@@ -648,7 +650,7 @@ export function List({ view }) {
 
 // Type it how you'd say it
 export function Search({ view }) {
-  const { items, vocabulary, women, wear, isMine, go, two, startCount, onCount } = useLook();
+  const { items, vocabulary, women, wear, isMine, go, two, startCount, onCount, storeName } = useLook();
   const asked = new URLSearchParams(view.search).get("q") || "";
   const [text, setText] = useState(asked);
   const [seen, setSeen] = useState(asked);
@@ -694,6 +696,7 @@ export function Search({ view }) {
 
   return (
     <>
+      <h1 className="sr-only">Search {storeName}</h1>
       <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(); box.current.blur(); }}>
         <LuSearch aria-hidden="true" />
         <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={wear ? "Try jordan 4 size 10" : "Search the store"} aria-label={wear ? "Search shoes and clothing" : "Search the store"} autoComplete="off" autoCorrect="off" enterKeyHint="search" autoFocus={!asked} />

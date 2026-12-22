@@ -251,7 +251,7 @@ export default function TrackShoe() {
             <LuSearch className="text-text" size={18} />
           </div>
           <div>
-            <p className="text-base font-medium">Track a new item</p>
+            <h1 className="text-base font-medium">Track a new item</h1>
             <p className="text-xs text-text-muted">
               We'll notify you the moment it hits the store
             </p>
@@ -296,6 +296,7 @@ export default function TrackShoe() {
                   setError("");
                 }}
                 placeholder="Search by name or SKU..."
+                aria-label="Search by name or SKU"
                 className="w-full bg-surface-muted border border-border rounded-xl pl-11 pr-10 py-3 text-sm text-text focus:outline-none focus:ring-2 focus:ring-text/10"
               />
               {query && (

@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { authenticateApp } = require("../middleware/auth.middleware.js");
-const { authLimiter } = require("../middleware/rateLimit.middleware.js");
+const { guessLimiter } = require("../middleware/rateLimit.middleware.js");
 const {
   login,
   appleSignIn,
@@ -19,9 +19,9 @@ const {
 
 // The SyncStock phone app (controllers/app.controller.js). Everything
 // but sign-in and /enter needs the app's Bearer login.
-router.post("/auth/login", authLimiter, login);
-router.post("/auth/apple", authLimiter, appleSignIn);
-router.post("/auth/google", authLimiter, googleSignIn);
+router.post("/auth/login", guessLimiter(), login);
+router.post("/auth/apple", guessLimiter(), appleSignIn);
+router.post("/auth/google", guessLimiter(), googleSignIn);
 router.get("/enter", enterStore);
 
 router.use(authenticateApp);

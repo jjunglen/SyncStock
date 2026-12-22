@@ -10,7 +10,7 @@ const COOKIES = [
     name: "session_token",
     purpose: "Keeps you signed in. Scripts on the page can't read it.",
     who: "Everyone who signs in",
-    duration: "7 days",
+    duration: "60 days, or when you close the browser if you untick Remember me",
   },
   {
     name: "shopify_oauth_state",
@@ -23,7 +23,7 @@ const COOKIES = [
 const STORAGE = [
   {
     name: "syncstock_theme",
-    purpose: "Remembers light or dark mode on your dashboard.",
+    purpose: "Remembers light or dark mode.",
     duration: "Until you clear it",
   },
   {
@@ -34,6 +34,26 @@ const STORAGE = [
   {
     name: "syncstock_customer_email, syncstock_email",
     purpose: "Pre-fills your email on the sign-in form.",
+    duration: "Until you clear it",
+  },
+  {
+    name: "syncstock_look_place, syncstock_card_layout",
+    purpose: "Brings you back to where you left off: the size you picked, your recent searches, and how lists look.",
+    duration: "Until you clear it",
+  },
+  {
+    name: "syncstock_store_info",
+    purpose: "Shows the store's name and logo right away on your next visit.",
+    duration: "Until you clear it",
+  },
+  {
+    name: "syncstock_remember_me, syncstock_shopper_signed_in",
+    purpose: "Remembers your Remember me choice, and whether this browser was signed in.",
+    duration: "Until you clear it",
+  },
+  {
+    name: "syncstock_home_screen_dismissed, syncstock_theme_notice_dismissed, syncstock_sidebar_open",
+    purpose: "Remembers tips you closed and whether the dashboard menu is open.",
     duration: "Until you clear it",
   },
   {
@@ -51,9 +71,10 @@ export default function Cookies() {
       <p>
         This policy explains the cookies and similar browser storage{" "}
         {LEGAL.brand} uses. <strong>We only use what's needed to run the
-        service and remember your settings. We don't use analytics,
-        advertising, or tracking cookies</strong>, so we don't show a cookie
-        banner.
+        service and remember your settings. We don't use advertising,
+        tracking, or outside analytics cookies</strong>, so we don't show a
+        cookie banner. We do count searches and visits ourselves, without a
+        cookie; see our <Link to="/privacy">Privacy Policy</Link>.
       </p>
 
       <h2>Cookies</h2>

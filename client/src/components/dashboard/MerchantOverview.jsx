@@ -55,7 +55,7 @@ function Delta({ cur, prev }) {
 function Panel({ title, sub, children, className = "" }) {
   return (
     <div className={`min-w-0 rounded-xl border border-border bg-surface p-4 ${className}`}>
-      {title && <h3 className="text-sm font-semibold">{title}</h3>}
+      {title && <h2 className="text-sm font-semibold">{title}</h2>}
       {sub && <p className="mt-0.5 text-xs text-text-muted">{sub}</p>}
       {children}
     </div>
@@ -396,7 +396,7 @@ export default function MerchantOverview({ sample }) {
         <Panel>
           <div className="flex flex-wrap items-start gap-3">
             <div className="mr-auto min-w-0">
-              <h3 className="text-sm font-semibold">{metric.label} over time</h3>
+              <h2 className="text-sm font-semibold">{metric.label} over time</h2>
               <p className="mt-0.5 text-xs text-text-muted">
                 {range > 30 ? "3-day steps" : "Daily"}
                 {compare ? " · dashed: the previous period" : ""}

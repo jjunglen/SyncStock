@@ -95,9 +95,9 @@ export default function SellPage() {
             <LuHandCoins className="text-text" size={18} />
           </div>
           <div>
-            <p className="text-base font-medium flex items-center gap-2">
+            <h1 className="text-base font-medium flex items-center gap-2">
               Sell your items <BetaBadge />
-            </p>
+            </h1>
             <p className="text-xs text-text-muted">Send the store your items and get an offer in cash or store credit</p>
           </div>
         </div>

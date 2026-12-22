@@ -10,6 +10,7 @@ import { getSubdomain } from "../lib/getSubdomain.js";
 import { isPushSupported, subscribeToPush, getPushSubscriptionStatus, unsubscribeFromPush } from "../lib/push.js";
 import { showToast } from "../lib/toast.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
+import DeleteAccount from "../components/auth/DeleteAccount.jsx";
 import LogoutEverywhere from "../components/auth/LogoutEverywhere.jsx";
 import CardPrefsPicker from "../components/dashboard/CardPrefsPicker.jsx";
 import SizeAlertPicks from "../components/dashboard/SizeAlertPicks.jsx";
@@ -238,7 +239,7 @@ export function EditAlertSheet({ id, onClose }) {
 // ================================================================ You
 const sizesOf = (sizes, category) => (SIZES_BY_CATEGORY[category] || []).filter((z) => sizes.includes(z));
 export function You() {
-  const { profile, saveProfile, mySizes, women, openSheet, alerts, go, wear } = useLook();
+  const { profile, saveProfile, mySizes, women, openSheet, alerts, go, wear, storeName } = useLook();
   const store = useStoreInfo();
   const row = (label, value, onClick) => <button key={label} type="button" className="k-set" onClick={onClick}><span>{label}</span><span className="k-grow k-val">{value}</span><LuChevronRight aria-hidden="true" /></button>;
   const say = (category) => sizesOf(mySizes, category).map((z) => sizeLabel(z, women && category === "sneakers")).join(", ") || "Add yours";
@@ -281,7 +282,7 @@ export function You() {
           <div className="k-title k-tight"><h2>Account</h2></div>
           {row("Name and email", profile.email, () => openSheet({ type: "me" }))}
           <button type="button" className="k-set" onClick={() => openSheet({ type: "logout" })}><span className="k-grow">Log out</span></button>
-          <div className="k-inset k-tw"><LogoutEverywhere /></div>
+          <div className="k-inset k-tw"><LogoutEverywhere /><DeleteAccount storeName={storeName} /></div>
         </>
       )}
     </div>

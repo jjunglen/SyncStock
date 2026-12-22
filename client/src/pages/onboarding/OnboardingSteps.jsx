@@ -266,11 +266,11 @@ export default function OnboardingSteps() {
                   </p>
                 </div>
                 <div className="w-full space-y-2.5 mt-2 text-left">
-                  <input type="text" placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
-                  <input type="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+                  <input type="text" placeholder="Full name" aria-label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
+                  <input type="email" placeholder="Email address" aria-label="Email address" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
                   {/* One eye shows or hides both password fields */}
                   <div className="relative">
-                    <input type={showPassword ? "text" : "password"} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} pr-12`} />
+                    <input type={showPassword ? "text" : "password"} placeholder="Password" aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} pr-12`} />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
@@ -280,7 +280,7 @@ export default function OnboardingSteps() {
                       {showPassword ? <LuEyeOff size={18} /> : <LuEye size={18} />}
                     </button>
                   </div>
-                  <input type={showPassword ? "text" : "password"} placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputClass} />
+                  <input type={showPassword ? "text" : "password"} placeholder="Confirm password" aria-label="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputClass} />
                   <p className="text-xs text-text-muted">
                     By creating an account you agree to the{" "}
                     <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-text">Terms</a>{" "}

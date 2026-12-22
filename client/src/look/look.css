@@ -731,3 +731,4 @@ button.k-inset { display: block; }
 .k-listtop { gap: 22px; }
 a.k-name { color: inherit; }
 .k-tw button[aria-pressed] { min-height: 42px; padding-inline: 16px; }
+.k-tw .rounded-xl button { min-height: 42px; }

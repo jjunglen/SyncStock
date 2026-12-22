@@ -11,6 +11,9 @@ const {
   PixelClaim,
   User,
   Account,
+  SearchLog,
+  SiteVisit,
+  SellRequest,
 } = require("../models/index.js");
 
 // Deleting and exporting a store's data — used by Shopify's required
@@ -43,6 +46,53 @@ const deleteAccountIfUnused = async (accountId, transaction) => {
   const remaining = await User.count({ where: { account_id: accountId }, transaction });
   if (remaining === 0) await Account.destroy({ where: { id: accountId }, transaction });
   return remaining === 0;
+};
+
+// Pairs they offered to sell: photos go now, and anything still open is
+// closed. The store keeps the item and price, with no one's name on it.
+const closeSellRequests = async (membershipIds) => {
+  if (!membershipIds.length) return;
+  const { deletePhotos, OPEN_STATUSES } = require("./sellRequest.service.js");
+  const requests = await SellRequest.findAll({ where: { user_id: membershipIds }, attributes: ["id", "status"] });
+  for (const r of requests) {
+    await deletePhotos({ request_id: r.id });
+    if (r.status === "draft" || OPEN_STATUSES.includes(r.status)) await r.update({ status: "cancelled" });
+  }
+};
+
+// Store owners can't delete themselves here: their store would be left
+// with no one. They uninstall SyncStock in Shopify first (which deletes the
+// store 48 hours later) or email us.
+const ownsStore = async (accountId) => (await User.count({ where: { account_id: accountId, role: "admin" } })) > 0;
+
+// "Just leave this store" on the profile page
+const leaveStore = async (membership) => {
+  await closeSellRequests([membership.id]);
+  await sequelize.transaction((transaction) => deleteMembershipData(membership, transaction));
+};
+
+// "Delete my account": the account and everything tied to it, at every
+// store. Emails sent and held, phones and product views go with the
+// account's row (ON DELETE CASCADE).
+const deleteWholeAccount = async (account) => {
+  const memberships = await User.findAll({ where: { account_id: account.id } });
+  await closeSellRequests(memberships.map((m) => m.id));
+  await sequelize.transaction(async (transaction) => {
+    for (const membership of memberships) await deleteMembershipData(membership, transaction);
+    // Sales matched by email, at stores they never joined. Only for an
+    // address they proved is theirs.
+    if (account.email_verified) {
+      await Purchase.update(
+        { customer_email: null },
+        { where: sequelize.where(sequelize.fn("lower", sequelize.col("customer_email")), account.email.toLowerCase()), transaction },
+      );
+    }
+    // Searches and visits are counted by account id when signed in
+    await SearchLog.destroy({ where: { visitor: account.id }, transaction });
+    await SiteVisit.destroy({ where: { visitor: account.id }, transaction });
+    await sequelize.query("DELETE FROM product_clicks WHERE visitor = :id", { replacements: { id: account.id }, transaction });
+    await account.destroy({ transaction });
+  });
 };
 
 // shop/redact — everything for the store, including the store row
@@ -150,4 +200,4 @@ const collectCustomerData = async (store, email) => {
   };
 };
 
-module.exports = { deleteStoreData, redactCustomer, collectCustomerData };
+module.exports = { deleteStoreData, redactCustomer, collectCustomerData, ownsStore, leaveStore, deleteWholeAccount };

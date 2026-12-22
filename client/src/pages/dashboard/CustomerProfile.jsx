@@ -7,6 +7,7 @@ import SizeSelector from "../onboarding/SizeSelector.jsx";
 import api from "../../lib/api.js";
 import BetaBadge from "../../components/ui/BetaBadge.jsx";
 import { useStoreInfo } from "../../lib/storeInfo.js";
+import DeleteAccount from "../../components/auth/DeleteAccount.jsx";
 import LogoutEverywhere from "../../components/auth/LogoutEverywhere.jsx";
 import CardPrefsPicker from "../../components/dashboard/CardPrefsPicker.jsx";
 import SizeAlertPicks from "../../components/dashboard/SizeAlertPicks.jsx";
@@ -409,6 +410,7 @@ export default function CustomerProfile() {
         )}
 
         <LogoutEverywhere />
+        <DeleteAccount />
       </div>
     </div>
   );

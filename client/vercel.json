@@ -32,11 +32,62 @@
       ],
       "destination": "https://api.syncstock.io/api/seo/preview?store=:store&slug=:slug"
     },
+    {
+      "source": "/",
+      "has": [
+        { "type": "host", "value": "(?<store>[a-z0-9-]+)\\.syncstock\\.io" },
+        { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|Discordbot|TelegramBot|LinkedInBot|Pinterest|SkypeUriPreview|redditbot|Snap URL Preview|Embedly|iMessage).*" }
+      ],
+      "missing": [
+        { "type": "host", "value": "www.syncstock.io" },
+        { "type": "host", "value": "jape.syncstock.io" }
+      ],
+      "destination": "https://api.syncstock.io/api/seo/preview?store=:store"
+    },
+    {
+      "source": "/browse",
+      "has": [
+        { "type": "host", "value": "(?<store>[a-z0-9-]+)\\.syncstock\\.io" },
+        { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|Discordbot|TelegramBot|LinkedInBot|Pinterest|SkypeUriPreview|redditbot|Snap URL Preview|Embedly|iMessage).*" }
+      ],
+      "missing": [
+        { "type": "host", "value": "www.syncstock.io" },
+        { "type": "host", "value": "jape.syncstock.io" }
+      ],
+      "destination": "https://api.syncstock.io/api/seo/preview?store=:store"
+    },
+    {
+      "source": "/store/:page*",
+      "has": [
+        { "type": "host", "value": "(?<store>[a-z0-9-]+)\\.syncstock\\.io" },
+        { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|Discordbot|TelegramBot|LinkedInBot|Pinterest|SkypeUriPreview|redditbot|Snap URL Preview|Embedly|iMessage).*" }
+      ],
+      "missing": [
+        { "type": "host", "value": "www.syncstock.io" },
+        { "type": "host", "value": "jape.syncstock.io" }
+      ],
+      "destination": "https://api.syncstock.io/api/seo/preview?store=:store"
+    },
     { "source": "/shopify", "destination": "/shopify.html" },
     { "source": "/shopify/(.*)", "destination": "/shopify.html" },
     { "source": "/((?!assets/).*)", "destination": "/app.html" }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/((?!shopify).*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    },
     {
       "source": "/version.json",
       "headers": [{ "key": "Cache-Control", "value": "no-store" }]

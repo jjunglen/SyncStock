@@ -332,7 +332,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
             />
             <input
               type="email"
-              placeholder="Email address"
+              placeholder="Email address" aria-label="Email address"
               value={formData.email}
               onChange={(e) => handleChange("email", e.target.value)}
               className={inputClass("email")}
@@ -435,7 +435,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
             />
             <input
               type="text"
-              placeholder="Full name"
+              placeholder="Full name" aria-label="Full name"
               value={formData.fullName}
               onChange={(e) => handleChange("fullName", e.target.value)}
               onBlur={() => handleBlur("fullName")}
@@ -456,7 +456,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
           />
           <input
             type="email"
-            placeholder="Email address"
+            placeholder="Email address" aria-label="Email address"
             value={formData.email}
             onChange={(e) => handleChange("email", e.target.value)}
             onBlur={() => handleBlur("email")}
@@ -476,7 +476,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
             />
             <input
               type={showPassword ? "text" : "password"}
-              placeholder="Password"
+              placeholder="Password" aria-label="Password"
               value={formData.password}
               onChange={(e) => handleChange("password", e.target.value)}
               onBlur={() => handleBlur("password")}
@@ -508,7 +508,7 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
               />
               <input
                 type={showConfirmPassword ? "text" : "password"}
-                placeholder="Confirm password"
+                placeholder="Confirm password" aria-label="Confirm password"
                 value={formData.confirmPassword}
                 onChange={(e) =>
                   handleChange("confirmPassword", e.target.value)

@@ -18,6 +18,10 @@ const { storeLines } = require("../services/shoeLines.service.js");
 const { recordSearch } = require("../services/searchLog.service.js");
 const { cleanCardPrefs } = require("../utils/cardDetails.js");
 const { isValidEmail } = require("../utils/validate.js");
+const { ownsStore, leaveStore, deleteWholeAccount } = require("../services/storeData.service.js");
+const { endSession, clearSessionCookies } = require("../utils/session.js");
+
+const OWNER_NOTE = "This login owns a store, so it can't be deleted here. Uninstall SyncStock in Shopify first, or email hello@syncstock.io and we'll help.";
 
 const resolveMembership = async (req, res) => {
   if (!req.account || !req.store) {
@@ -365,11 +369,14 @@ const pickLineForProduct = async (req, res) => {
   }
 };
 
+// DELETE /api/users/profile — leaves this store only
 const deleteAccount = async (req, res) => {
   try {
     const membership = await resolveMembership(req, res);
     if (!membership) return;
-    await membership.destroy();
+    if (membership.role === "admin") return res.status(409).json({ success: false, code: "OWNS_STORE", message: OWNER_NOTE });
+    await leaveStore(membership);
+    await endSession(req, res);
     return res.status(200).json({
       success: true,
       message: "Your account has been removed from this store",
@@ -382,4 +389,20 @@ const deleteAccount = async (req, res) => {
   }
 };
 
-module.exports = { getProfile, updateProfile, deleteAccount, suggestPicks, pickLineForProduct };
+// DELETE /api/users/account { confirm: true } — the whole account, at every
+// store. Needs a full login (not one from an alert email's link).
+const deleteEverything = async (req, res) => {
+  try {
+    if (req.body?.confirm !== true) return res.status(400).json({ success: false, message: "Confirm that you want to delete your account" });
+    if (await ownsStore(req.account.id)) return res.status(409).json({ success: false, code: "OWNS_STORE", message: OWNER_NOTE });
+    await deleteWholeAccount(req.account);
+    clearSessionCookies(res);
+    console.log("Account deleted by its owner");
+    return res.status(200).json({ success: true, message: "Your account is deleted" });
+  } catch (error) {
+    console.error("Delete whole account error:", error.message);
+    return res.status(500).json({ success: false, message: "Couldn't delete your account. Try again, or email hello@syncstock.io and we'll do it for you." });
+  }
+};
+
+module.exports = { getProfile, updateProfile, deleteAccount, deleteEverything, suggestPicks, pickLineForProduct };

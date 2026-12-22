@@ -8,6 +8,7 @@ const {
   getProfile,
   updateProfile,
   deleteAccount,
+  deleteEverything,
   suggestPicks,
   pickLineForProduct,
 } = require("../controllers/user.controller.js");
@@ -17,7 +18,8 @@ router.use(authenticateAccount, resolveStoreFromSubdomainOrAdmin);
 
 router.get("/profile", getProfile);
 router.put("/profile", updateProfile);
-router.delete("/profile", requireFullLogin, deleteAccount);
+router.delete("/profile", requireFullLogin, deleteAccount); // leaves this store
+router.delete("/account", requireFullLogin, deleteEverything); // the whole account
 router.get("/size-picks/suggest", suggestPicks);
 router.get("/size-picks/line", pickLineForProduct);
 

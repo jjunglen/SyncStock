@@ -29,6 +29,19 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// Standard browser protections. The app's entry is the one page that opens
+// inside the Shopify admin, so it alone may be framed.
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+  });
+  if (!req.path.startsWith("/api/store/shopify/")) res.set("X-Frame-Options", "DENY");
+  next();
+});
 
 // Matches any *.syncstock.io subdomain, plus localhost in dev — can't
 // use a fixed origin list like a single-tenant app since merchant

@@ -12,5 +12,5 @@ export const LEGAL = {
   mailingAddress: "",
   apiHost: "Railway",
   governingLaw: "Texas",
-  effectiveDate: "December 18, 2026",
+  effectiveDate: "December 21, 2026",
 };

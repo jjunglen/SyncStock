@@ -69,6 +69,13 @@ export default function Privacy() {
           counts are shown — never who viewed an item.
         </li>
         <li>
+          What you search for, and which days you visit a store's site, kept
+          for 90 days, so we and the store can see what shoppers are looking
+          for. If you're signed in, these are linked to your account.
+          Otherwise they're linked to a scrambled code made from your IP
+          address and browser; we don't keep the IP address itself with them.
+        </li>
+        <li>
           Purchases linked to an alert: the store's order number, item, size,
           price paid, and the email on the order, which the store's Shopify
           account shares with us.
@@ -102,7 +109,9 @@ export default function Privacy() {
       <p>
         Our servers receive your IP address with each request, which we use
         to limit abuse (rate limiting) and which may appear in server logs.
-        We don't use analytics or advertising trackers. See our{" "}
+        We don't use advertising trackers or outside analytics services. If
+        something breaks, an error report (what failed, and the kind of
+        browser) helps us fix it. See our{" "}
         <Link to="/cookies">Cookie Policy</Link> for the cookies and browser
         storage we use.
       </p>
@@ -130,7 +139,8 @@ export default function Privacy() {
       <h2>Who we share it with</h2>
       <p>
         We share information only as needed to run the service, with these
-        providers:
+        providers. When part of a page loads from another company's servers,
+        that company can see your IP address.
       </p>
       <ul>
         <li><strong>Shopify</strong>: store catalogs, orders, and connection.</li>
@@ -142,6 +152,9 @@ export default function Privacy() {
           Apple, or Mozilla): delivering push notifications.
         </li>
         <li><strong>Supabase</strong>: database hosting, and private storage for photos of items you offer to sell.</li>
+        <li><strong>StockX</strong>: when you search for a shoe to track, we send the words you typed, not who you are, to find matches. Some shoe photos load from StockX's servers.</li>
+        <li><strong>Sentry</strong>: error reports, when something breaks.</li>
+        <li><strong>Google Fonts</strong>: the lettering on our pages, loaded from Google's servers.</li>
         <li><strong>Vercel</strong> and <strong>{LEGAL.apiHost}</strong>: website and server hosting.</li>
       </ul>
       <p>
@@ -159,9 +172,10 @@ export default function Privacy() {
       <h2>How long we keep it</h2>
       <p>
         We keep your information while your account is active. Password
-        reset links expire after one hour. You can ask us to delete your
-        information at any time (see below), and we'll delete it unless we
-        have to keep it by law.
+        reset links expire after one hour. You can delete your account at any
+        time (see below), and we'll delete your information unless we have to
+        keep it by law. Stores keep a record of past sales, without your name
+        or email.
       </p>
 
       <h2>Your choices</h2>
@@ -169,10 +183,11 @@ export default function Privacy() {
         <li>Update your name, email, sizes, and notification settings in your profile.</li>
         <li>Turn off email, in-app, text, or push alerts at any time.</li>
         <li>Reply STOP to any text message to stop texts.</li>
-        <li>Turn browser notifications on or off from the notification bell, or in your browser settings.</li>
+        <li>Turn push notifications on or off for a device in Alert settings, or in your browser settings.</li>
         <li>
-          Remove yourself from a store in your profile. To delete your whole
-          account and all its information, email {mail}.
+          Leave a store, or delete your whole account and all its
+          information, at the bottom of your profile. If you can't sign in,
+          email {mail} and we'll do it for you.
         </li>
         <li>
           Depending on where you live, you may have the right to access,
