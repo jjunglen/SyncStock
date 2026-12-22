@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../lib/api.js";
 import { inApp } from "../lib/inApp.js";
+import { native } from "../lib/native.js";
 import { setTrackedAlerts } from "../lib/quickTrack.js";
 import { showToast } from "../lib/toast.js";
 import { alertsPath } from "./address.js";
@@ -70,6 +71,12 @@ export function useAlertSet() {
   const { openSheet, loadAlerts } = useLook();
   return (what) => {
     loadAlerts();
+    // In the app, the first one is when to ask about notifications
+    if (native() && !readPlace().askedPush) {
+      savePlace({ askedPush: true });
+      openSheet({ type: "apppush", what });
+      return true;
+    }
     if (!readPlace().toldApp && !standalone()) {
       savePlace({ toldApp: true });
       openSheet({ type: "alerted", what });

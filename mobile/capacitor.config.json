@@ -1,0 +1,30 @@
+{
+  "appId": "io.syncstock.app",
+  "appName": "SyncStock",
+  "webDir": "dist",
+  "server": {
+    "allowNavigation": [
+      "*.syncstock.io"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile",
+    "appendUserAgent": "SyncStockApp/1.0"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false
+    },
+    "Keyboard": {
+      "resize": "native"
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "sound"
+      ]
+    }
+  }
+}

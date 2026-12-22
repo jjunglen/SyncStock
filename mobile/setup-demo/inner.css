@@ -1,0 +1,62 @@
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; src: url("@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); }
+
+/* Shopify's parts on the channel page, drawn plainly */
+s-page, s-section, s-banner, s-stack, s-grid, s-grid-item, s-paragraph, s-heading, s-unordered-list, s-list-item { display: block; }
+s-page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; font: 400 14px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; color: #303030; }
+s-section { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+s-banner { border-radius: 12px; padding: 16px; margin-bottom: 24px; background: #e6f0fb; }
+s-banner[tone=success] { background: #dcf5e3; }
+s-banner[tone=warning] { background: #fff1d6; }
+s-banner[tone=critical] { background: #fde4e1; }
+s-page > s-section { margin-top: 16px; }
+s-heading { font-weight: 650; }
+s-text[type=strong] { font-weight: 650; }
+s-text[color=subdued] { color: #616161; }
+s-stack { display: flex; gap: 16px; flex-direction: column; align-items: flex-start; }
+s-stack[gap=small-200] { gap: 8px; }
+s-stack[direction=inline] { flex-flow: row wrap; }
+s-stack[direction=inline][alignitems=center] { align-items: center; }
+s-stack > s-banner { margin: 0; align-self: stretch; }
+s-grid { display: grid; gap: 16px; }
+@media (min-width: 700px) { s-grid { grid-template-columns: 1fr 2fr; } }
+s-badge { padding: 2px 8px; border-radius: 8px; font-size: 12px; background: #e3e3e3; }
+s-badge[tone=success] { background: #c5efd1; color: #0b4a22; }
+s-button { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; background: #fff; border: 1px solid #c9c9c9; cursor: pointer; user-select: none; }
+s-button:hover { background: #f4f4f4; }
+s-button[variant=primary] { background: #303030; border-color: #303030; color: #fff; }
+s-button[variant=tertiary] { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 2px; }
+s-button[tone=critical] { color: #a5200d; }
+s-button[tone=critical][variant=primary] { background: #a5200d; border-color: #a5200d; color: #fff; }
+s-button[slot] { margin-top: 12px; }
+s-button[loading] { opacity: .5; pointer-events: none; }
+s-link { color: #0a56b8; text-decoration: underline; cursor: pointer; }
+:is(s-button, s-link):focus-visible, .x-page button:focus-visible { outline: 2px solid #0a56b8; outline-offset: 2px; }
+
+/* The example Shopify pages */
+.x-page { position: fixed; inset: 0; z-index: 300; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: 0 16px 32px; background: #eeeff1; color: #202124; font: 400 15px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; }
+.x-note { align-self: stretch; margin: 0 -16px 32px; padding: 8px 16px; background: #fff1d6; color: #5c4300; font-size: 13px; text-align: center; }
+.x-card, .x-wide { width: 100%; background: #fff; border-radius: 16px; padding: 32px; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.x-card { max-width: 440px; margin: auto 0; display: grid; gap: 16px; }
+.x-wide { max-width: 960px; }
+.x-page h1 { font-size: 22px; font-weight: 700; line-height: 1.25; outline: none; }
+.x-page ul { list-style: disc; padding-left: 20px; display: grid; gap: 8px; }
+.x-quiet { color: #5f6368; font-size: 13px; }
+.x-mark { width: 56px; height: 56px; order: -1; object-fit: contain; }
+.x-main, .x-plain { min-height: 48px; padding: 0 20px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+.x-main { background: #202124; color: #fff; }
+.x-plain { color: #202124; background: #f1f2f4; }
+.x-page dl { display: grid; }
+.x-page dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #e4e5e8; }
+.x-page dt { color: #5f6368; }
+.x-page dd { font-weight: 600; text-align: right; }
+.x-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin: 16px 0; font-size: 14px; }
+.x-acts { display: flex; gap: 8px; }
+.x-store { position: relative; border: 1px solid #dcdde1; border-radius: 12px; padding: 24px; min-height: 340px; display: grid; gap: 24px; align-content: start; }
+.x-banner { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 32px 16px; border-radius: 12px; background: #202124; color: #fff; }
+.x-banner strong { font-size: 20px; }
+.x-banner i { font-style: normal; font-weight: 600; background: #fff; color: #202124; border-radius: 999px; padding: 8px 20px; margin-top: 8px; }
+.x-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px; }
+.x-tiles i { aspect-ratio: 1; border-radius: 12px; background: #eeeff1; }
+.x-float { position: absolute; right: 16px; bottom: 16px; padding: 12px 20px; border-radius: 999px; background: #111; color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
+.x-toast { position: fixed; z-index: 400; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 12px; background: #202124; color: #fff; font: 500 14px/1.4 "Plus Jakarta Sans", system-ui, sans-serif; }
+.x-else { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: #eeeff1; color: #202124; }

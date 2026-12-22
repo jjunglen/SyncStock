@@ -3,9 +3,10 @@ import { isAisle } from "./items.js";
 
 // What a list shows lives in its address, so Back, refresh, a shared link
 // and "where they left off" all open the same list. /browse on its own is
-// the Shop front; with ?q= it's Search; with anything else, a list.
+// the Shop front; with ?q= it's Search; with anything else, a list. A list's
+// own search box is ?find=, so it stays on that list.
 
-export const NO_FILTERS = { kind: null, brand: null, brands: [], line: null, conds: [], card: null, sizes: [], lo: null, hi: null, hot: false, sort: "" };
+export const NO_FILTERS = { kind: null, brand: null, brands: [], line: null, conds: [], card: null, sizes: [], lo: null, hi: null, hot: false, sort: "", find: "" };
 
 const KIND_PARAM = { shoe: "sneakers", cloth: "clothing", kid: "kids" };
 const PARAM_KIND = { sneakers: "shoe", clothing: "cloth", kids: "kid" };
@@ -29,6 +30,7 @@ export const readFilters = (search) => {
     hi: amount(p, "max_price"),
     hot: p.get("deals") === "1",
     sort: ["price_asc", "price_desc", "savings"].includes(p.get("sort")) ? p.get("sort") : "",
+    find: (p.get("find") || "").slice(0, 80),
   };
 };
 
@@ -46,6 +48,7 @@ export const listPath = (f, q) => {
   if (f.hi != null) p.set("max_price", f.hi);
   if (f.hot) p.set("deals", "1");
   if (f.sort) p.set("sort", f.sort);
+  if (f.find) p.set("find", f.find);
   const s = p.toString();
   // Nothing picked is still a list: everything in stock
   return s ? `/browse?${s}` : "/browse?category=all";

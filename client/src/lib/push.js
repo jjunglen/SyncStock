@@ -1,4 +1,8 @@
 import api from "./api.js";
+import { appPush, native } from "./native.js";
+
+// Inside the phone app, push is the phone's own. In a browser, web push.
+const phone = (token) => ({ token, platform: "ios" });
 
 // Converts the VAPID public key
 function urlBase64ToUint8Array(base64String) {
@@ -13,11 +17,13 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 export function isPushSupported() {
+  if (native()) return true;
   return "serviceWorker" in navigator && "PushManager" in window;
 }
 
 export async function getPushSubscriptionStatus() {
   if (!isPushSupported()) return "unsupported";
+  if (native()) return appPush.status();
   if (Notification.permission === "denied") return "denied";
 
   const registration = await navigator.serviceWorker.getRegistration();
@@ -31,6 +37,8 @@ export async function subscribeToPush() {
   if (!isPushSupported()) {
     throw new Error("Push notifications aren't supported in this browser");
   }
+
+  if (native()) return appPush.on((token) => api.post("/push/device", phone(token)));
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
@@ -63,6 +71,7 @@ export async function subscribeToPush() {
 }
 
 export async function unsubscribeFromPush() {
+  if (native()) return appPush.off((token) => api.delete("/push/device", { data: phone(token) }));
   const registration = await navigator.serviceWorker.getRegistration();
   if (!registration) return;
 

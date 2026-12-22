@@ -4,6 +4,7 @@ import { FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
 import { shareUrl } from "../components/store/ShareButton.jsx";
+import { native, plugin } from "../lib/native.js";
 import { showToast } from "../lib/toast.js";
 import { putInCart } from "./data.js";
 import { cardSize, isAisle, sizeLabel } from "./items.js";
@@ -317,8 +318,8 @@ export function ShareSheet({ item, onClose }) {
             {label}
           </a>
         ))}
-        {typeof navigator.share === "function" && (
-          <button type="button" onClick={() => navigator.share({ title: item.name, text, url }).catch(() => {})}>
+        {(native() || typeof navigator.share === "function") && (
+          <button type="button" onClick={() => (native() ? plugin("Share").share({ title: item.name, text, url }) : navigator.share({ title: item.name, text, url })).catch(() => {})}>
             <i><LuEllipsis /></i>
             More
           </button>

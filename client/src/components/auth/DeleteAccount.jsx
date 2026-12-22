@@ -3,6 +3,8 @@ import { LuTrash2 } from "react-icons/lu";
 import Button from "../ui/Button.jsx";
 import Spinner from "../ui/Spinner.jsx";
 import api from "../../lib/api.js";
+import { getSubdomain } from "../../lib/getSubdomain.js";
+import { native, toApp } from "../../lib/native.js";
 
 // What this browser remembers about the shopper (email on the login form,
 // cart, sizes, last page), gone with the account
@@ -51,7 +53,7 @@ export default function DeleteAccount({ storeName }) {
       forgetThisBrowser();
       setDone(way === "account" ? "Your account is deleted." : `You've left ${name}.`);
       // A full reload, so every part of the page forgets them
-      setTimeout(() => window.location.assign("/"), 1800);
+      setTimeout(() => (native() ? toApp(way === "account" ? { signedout: "deleted" } : { left: getSubdomain() || "" }) : window.location.assign("/")), 1800);
     } catch (err) {
       setError(err.response?.data?.message || "That didn't work. Try again, or email hello@syncstock.io and we'll do it for you.");
       setBusy(false);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuSearch, LuSmartphone, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
+import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuSearch, LuSmartphone, LuStore, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
@@ -8,6 +8,8 @@ import { SIZES_BY_CATEGORY } from "../lib/categories.js";
 import { EMPTY_CARD_PREFS, cardPrefsLabel, cardPrefsOf, cardPrefsSummary, savedCardPrefs } from "../lib/alertOptions.js";
 import { getSubdomain } from "../lib/getSubdomain.js";
 import { isPushSupported, subscribeToPush, getPushSubscriptionStatus, unsubscribeFromPush } from "../lib/push.js";
+import { inApp } from "../lib/inApp.js";
+import { native, toApp } from "../lib/native.js";
 import { showToast } from "../lib/toast.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
 import DeleteAccount from "../components/auth/DeleteAccount.jsx";
@@ -28,6 +30,7 @@ const FAQ = [
   ["Is it free?", "Yes, always free for shoppers. The store pays for SyncStock, not you."],
   ["Do I need an account?", "No to browse what's in stock. Only to save your alerts, so we know where to reach you."],
   ["How fast will I hear about a restock?", "Within a few minutes of it going live. We wait until the store finishes listing a drop, so you get one message with everything you want, not ten."],
+  ["Will my phone blow up?", "No. A pair you set an alert for reaches you right away. If more land within the hour, that notification updates without a sound. Other new arrivals come at most once an hour, up to 3 times a day, and never overnight. You can change how often under Profile."],
   ["How do I stop alerts?", "Turn any channel off under Profile, or delete an alert."],
 ];
 const Faq = ({ open }) => (
@@ -63,7 +66,7 @@ export function Front() {
       <Cards items={items.slice(0, 8)} listKey="front" />
       <div className="k-title" id="how-it-works"><h2>How it works</h2></div>
       <div className="k-steps">
-        {[[LuBell, wear ? "Alerts the second your size drops" : "Alerts the second it's back", "By email, push or your inbox on this site."], [LuSearch, "Search the whole store", wear ? "By name, SKU or size, even with a typo." : "By name or SKU, even with a typo."], [LuTrendingDown, "Price-drop alerts", "Hear when something you want gets cheaper."]].map(([Icon, t, d]) => <div key={t}><Icon aria-hidden="true" /><b>{t}</b><p>{d}</p></div>)}
+        {[[LuBell, wear ? "Alerts the second your size drops" : "Alerts the second it's back", native() ? "By email, push or your inbox in the app." : "By email, push or your inbox on this site."], [LuSearch, "Search the whole store", wear ? "By name, SKU or size, even with a typo." : "By name or SKU, even with a typo."], [LuTrendingDown, "Price-drop alerts", "Hear when something you want gets cheaper."]].map(([Icon, t, d]) => <div key={t}><Icon aria-hidden="true" /><b>{t}</b><p>{d}</p></div>)}
       </div>
       <div className="k-title"><h2>Questions and answers</h2></div>
       <Faq />
@@ -90,6 +93,8 @@ export function Footer() {
   const { go, signedIn, openSheet, items, wear } = useLook();
   const kinds = kindsOf(items).slice(0, 4);
   const sells = useStoreInfo()?.sell_enabled;
+  // The app has its tabs and menu instead
+  if (inApp()) return null;
   return (
     <footer className="k-footer">
       <nav aria-label="Shop"><b>Shop</b>{kinds.map(([k, label]) => <Link key={k} to={listPath({ ...NO_FILTERS, kind: k })}>{label}</Link>)}{items.some((i) => i.off) && <Link to={listPath({ ...NO_FILTERS, hot: true, sort: "savings" })}>Hot deals</Link>}{sells && <Link to="/store/sell">Sell your items</Link>}</nav>
@@ -281,6 +286,7 @@ export function You() {
           {store?.sms_available && row("Text messages", profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number", () => go("/store/profile?all=1"))}
           <div className="k-title k-tight"><h2>Account</h2></div>
           {row("Name and email", profile.email, () => openSheet({ type: "me" }))}
+          {native() && row("Your stores", "Switch or add", () => toApp({ stores: "1" }))}
           <button type="button" className="k-set" onClick={() => openSheet({ type: "logout" })}><span className="k-grow">Log out</span></button>
           <div className="k-inset k-tw"><LogoutEverywhere /><DeleteAccount storeName={storeName} /></div>
         </>
@@ -302,6 +308,13 @@ export function SizesSheet({ category, onClose }) {
     </Sheet>
   );
 }
+
+// How often new arrivals reach them (server utils/notifyPace.js)
+const PACES = [
+  ["now", "Right away", "As they land, except from 10pm to 8am."],
+  ["hourly", "Hourly", "Once an hour at most, up to 3 times a day, and never from 10pm to 8am."],
+  ["daily", "Once a day", "One summary, around 6pm."],
+];
 
 // pick: opens ready to pick shoes ("Only certain shoes")
 export function NotifySheet({ onClose, pick = false }) {
@@ -352,12 +365,19 @@ export function NotifySheet({ onClose, pick = false }) {
           <SizeAlertPicks picks={picks} sizes={worn} onChange={choosePicks} />
         </div>
       ) : <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "sizes" })}>Add your sizes first</button>)}
+      {wear && profile.notify_size_alerts && mySizes.length > 0 && (
+        <>
+          <h3>How often</h3>
+          <Choice className="k-threes" label="How often for new arrivals" options={PACES.map(([k, label]) => [k, label])} value={profile.notify_pace || "hourly"} onChange={(notify_pace) => saveProfile({ notify_pace })} />
+          <p className="k-mute k-inset k-pacenote" role="status">{PACES.find(([k]) => k === (profile.notify_pace || "hourly"))[2]} Pairs you set an alert for always come right away.</p>
+        </>
+      )}
       <h3>Send alerts by</h3>
       {set("Email", "When something you want drops", "notify_email")}
-      {set("Inbox on this site", "Shows under Alerts, and sends push if it's on", "notify_inapp")}
+      {set(native() ? "Inbox in the app" : "Inbox on this site", "Shows under Alerts, and sends push if it's on", "notify_inapp")}
       {isPushSupported() && (
         <div className="k-set">
-          <span className="k-grow"><b>Push on this device</b><br /><span className="k-mute">{push === "denied" ? "Blocked. Allow notifications for this site in your browser's settings" : "Pops up even when the site is closed"}</span></span>
+          <span className="k-grow"><b>Push on this device</b><br /><span className="k-mute">{push === "denied" ? (native() ? "Off in your phone's Settings. Turn on notifications for SyncStock there" : "Blocked. Allow notifications for this site in your browser's settings") : `Pops up even when the ${native() ? "app" : "site"} is closed`}</span></span>
           {push !== "denied" && <Switch on={push === "subscribed"} label="Push on this device" onChange={setPushOn} />}
         </div>
       )}
@@ -420,10 +440,11 @@ export function MenuSheet({ onClose }) {
       {sells && row(LuBanknote, "Sell your items", () => go("/store/sell"), "Beta")}
       {signedIn && row(LuUser, wear ? "Profile and sizes" : "Profile", () => go("/store/profile"))}
       {row(LuCircleHelp, "How alerts work", () => openSheet({ type: "how" }))}
-      {row(LuSmartphone, "Add to your home screen", () => openSheet({ type: "install" }))}
+      {native() && row(LuStore, "Your stores", () => toApp({ stores: "1" }))}
+      {!inApp() && row(LuSmartphone, "Add to your home screen", () => openSheet({ type: "install" }))}
       {row(theme === "dark" ? LuSun : LuMoon, theme === "dark" ? "Light mode" : "Dark mode", toggleTheme)}
       {signedIn ? row(LuLogOut, "Log out", () => openSheet({ type: "logout" })) : row(LuUser, "Log in or sign up", () => go("/store/login"))}
-      <p className="k-legal"><a href={`${SITE}/stores`}>More stores</a><a href={`${SITE}/privacy`}>Privacy</a><a href={`${SITE}/terms`}>Terms</a><a href={`${SITE}/cookies`}>Cookies</a></p>
+      <p className="k-legal">{!native() && <a href={`${SITE}/stores`}>More stores</a>}<a href={`${SITE}/privacy`}>Privacy</a><a href={`${SITE}/terms`}>Terms</a><a href={`${SITE}/cookies`}>Cookies</a></p>
     </Sheet>
   );
 }
@@ -447,6 +468,7 @@ export function LogoutSheet({ onClose }) {
       // Signed out on the next page load either way
     }
     savePlace({ last: null });
+    if (native()) return toApp({ signedout: "1" });
     // A full reload, so every part of the page forgets the account
     window.location.assign("/");
   };

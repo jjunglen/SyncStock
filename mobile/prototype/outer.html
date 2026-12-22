@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SyncStock app prototype</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--ink:#101113;--mute:#5f626b;--page:#e6e8ec;--line:rgb(16 17 19/.14);--card:#fff;--ease:cubic-bezier(.22,1,.36,1)}
+html,body{height:100%}
+body{background:var(--page);color:var(--ink);font:500 15px/1.45 system-ui,"Segoe UI",sans-serif;display:grid;grid-template:100%/minmax(260px,320px) 1fr;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+aside{padding:32px 8px 32px 32px;overflow-y:auto;display:grid;gap:24px;align-content:start}
+h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+aside p{color:var(--mute);margin-top:8px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:14px;background:rgb(16 17 19/.07)}
+.seg button{min-height:40px;border-radius:10px;font-weight:600;color:var(--mute);transition:background .2s}
+.seg [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(16 17 19/.14)}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go button{min-height:44px;border:1px solid var(--line);border-radius:12px;font-weight:600;background:var(--card)}
+.go button:active,.seg button:active{transform:scale(.97)}
+.stage{position:relative;min-width:0;overflow:hidden}
+.device{position:absolute;left:50%;top:50%;border-radius:56px;background:#fff;overflow:hidden;box-shadow:0 0 0 11px #17181b,0 0 0 12px #3a3c42,0 30px 70px rgb(16 17 19/.32);transform-origin:center}
+.device.pad{border-radius:30px;box-shadow:0 0 0 18px #17181b,0 0 0 19px #3a3c42,0 30px 70px rgb(16 17 19/.32)}
+iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.device.dark,.device.dark iframe{background:#131417}
+.bar{position:absolute;inset:0 0 auto;height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 34px 0 44px;font:600 17px system-ui,sans-serif;pointer-events:none;z-index:2;color:#101113}
+.pad .bar{height:28px;padding:0 24px;font-size:13px}
+.dark .bar{color:#fff}
+.bar span:last-child{display:flex;gap:6px;align-items:center}
+.bar svg{height:13px;width:auto;fill:currentColor}
+.isle{position:absolute;left:50%;top:12px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#000;z-index:3;pointer-events:none}
+.pad .isle,.small .isle{display:none}
+.homebar{position:absolute;left:50%;bottom:8px;width:138px;height:5px;margin-left:-69px;border-radius:3px;background:#101113;z-index:3;pointer-events:none}
+.dark .homebar{background:#fff}
+.small .homebar{display:none}.device.small{border-radius:30px}.small .bar{height:22px;padding:0 12px;font-size:12px}
+.push{position:absolute;z-index:4;left:10px;right:10px;top:54px;margin-inline:auto;max-width:420px;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:24px;background:rgb(245 245 248/.97);color:#111;text-align:left;box-shadow:0 10px 34px rgb(0 0 0/.28);transform:translateY(-190px);visibility:hidden;transition:transform .5s var(--ease),visibility .5s}
+.push.on{transform:none;visibility:visible}
+.push img{width:42px;height:42px;border-radius:11px;object-fit:contain;background:#fff}
+.push b{display:block;font-size:15px}.push span{font-size:14px;line-height:1.3}
+.more{display:none}
+@media (max-width:1080px) and (min-width:601px){body{grid-template:100%/236px 1fr}aside{padding:24px 0 24px 24px}}
+/* On a real phone the prototype is the whole screen */
+@media (max-width:600px){
+ body{display:block}aside{display:none;position:fixed;inset:0;z-index:9;background:var(--page);padding:24px}aside.on{display:grid}
+ .stage{position:fixed;inset:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#fff}.stage:has(.dark){background:#131417}
+ .device{position:static;border-radius:0!important;box-shadow:none!important;width:100%!important;height:100%!important;transform:none!important}
+ .bar,.isle,.homebar{display:none}.push{top:10px}
+ .more{display:block;position:fixed;z-index:5;right:0;top:38%;writing-mode:vertical-rl;padding:14px 8px;min-width:36px;border-radius:12px 0 0 12px;background:#101113;color:#fff;font-size:12px;opacity:.75}
+ .close{display:block!important}
+}
+.close{display:none;min-height:48px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside aria-label="Prototype controls">
+ <div><h1>SyncStock app</h1><p>The real app screens and the real store design, running on sample data. Nothing here is saved or sent.</p></div>
+ <section><h2>Start as</h2><div class="seg" data-set="who"><button data-v="new">New shopper</button><button data-v="back">Regular</button></div></section>
+ <section><h2>Screen</h2><div class="seg" data-set="size"><button data-v="phone">iPhone</button><button data-v="small">Small</button><button data-v="pad">iPad</button><button data-v="wide" aria-label="iPad sideways">Wide</button></div></section>
+ <section><h2>Look</h2><div class="seg" data-set="look"><button data-v="light">Light</button><button data-v="dark">Dark</button></div></section>
+ <section><h2>Jump to</h2><div class="go"><button data-jump="/store/dashboard">Home</button><button data-jump="/browse">Shop</button><button data-jump="/store/dashboard?tab=alerts" data-alerts>Alerts</button><button data-jump="stores">Your stores</button></div></section>
+ <section><h2>Try</h2><div class="go"><button data-do="push">Notification</button><button data-do="offline" aria-pressed="false">Go offline</button></div></section>
+ <button class="close" data-do="close">Back to the app</button>
+</aside>
+<div class="stage"><div class="device" id="device">
+ <div class="bar" aria-hidden="true"><span>9:41</span><span><svg viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.500" width="3" height="9.500" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 27 13"><path d="M4 0h15a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Zm0 1.200A2.800 2.800 0 0 0 1.200 4v5A2.800 2.800 0 0 0 4 11.800h15A2.800 2.800 0 0 0 21.800 9V4A2.800 2.800 0 0 0 19 1.200ZM24.500 4.500v4c.8-.3 1.500-1.100 1.500-2s-.7-1.700-1.500-2Z" fill-rule="evenodd"/><rect x="2.400" y="2.400" width="18.200" height="8.200" rx="2"/></svg></span></div>
+ <div class="isle" aria-hidden="true"></div>
+ <button class="push" id="push"><img alt=""><span><b></b><span></span></span></button>
+ <iframe id="app" title="SyncStock app"></iframe>
+ <div class="homebar" aria-hidden="true"></div>
+</div></div>
+<button class="more" data-do="menu">Options</button>
+<script type="text/plain" id="inner">/*INNER*/</script>
+<script type="application/json" id="stores">/*STORES*/</script>
+<script type="application/json" id="images">/*IMAGES*/</script>
+<script>
+(() => {
+ const $ = (s) => document.querySelector(s), text = (id) => document.getElementById(id).textContent;
+ const page = text("inner").replaceAll("<@@/script", "</" + "script"), stores = JSON.parse(text("stores")), images = JSON.parse(text("images"));
+ const SIZES = { phone: [393, 852, 54, 26], small: [320, 568, 22, 0], pad: [820, 1180, 28, 18], wide: [1180, 820, 28, 18] };
+ const started = Date.now(), set = { who: "new", size: "phone", look: "light" };
+ let db, next, live = false, offline = false, busy = 0;
+ const app = $("#app"), device = $("#device"), banner = $("#push");
+
+ const person = { id: "u1", full_name: "Sam Sample", email: "sam@example.com", sizes: [], notify_email: true, notify_inapp: true, notify_size_alerts: false, size_alert_picks: null, notify_sms: false, phone_verified: false };
+ const begin = (who) => {
+  db = { fresh: person, token: null, account: null, prefs: {}, joined: {}, cookie: {}, alerts: {}, inbox: {}, extra: {}, storage: {}, session: {} };
+  if (who === "back") {
+   const lab = stores.laboratory, wait = lab.popular[1] || lab.popular[0], row = lab.items.find((i) => /^10M/.test(i[5])) || lab.items[0];
+   Object.assign(db, { token: "demo", account: { ...person, sizes: ["9.5M/11W", "10M/11.5W", "L"] }, joined: { laboratory: true, "corner-kicks": true }, cookie: { laboratory: true } });
+   db.prefs = { push_token: "demo-phone", notify: "granted", me: { token: "demo", account: { ...db.account, needs_sizes: false }, stores: [{ subdomain: "laboratory", name: "The Laboratory DTX", logo_url: null, wear: true }, { subdomain: "corner-kicks", name: "Corner Kicks (sample)", logo_url: null, wear: true }] } };
+   const alert = (id, name, size, category, image) => ({ id, active: true, in_stock: null, min_price: null, max_price: null, condition_preference: "either", attributes: {}, product_name: name, size, category, image_url: image });
+   db.alerts.laboratory = [alert("a1", wait.name, "10M/11.5W", wait.category, null), alert("a2", row[2], row[5], row[4], null)];
+   db.alerts.laboratory[1].told = true;
+   db.inbox.laboratory = [{ id: "n1", message: row[2] + " is back in size " + row[5].split("M")[0] + ", $" + row[6], inventory_id: row[0], alert_id: "a2", image_url: null, read: false, sent_at: new Date(started - 36e5).toISOString() }];
+  }
+ };
+ const load = (to = {}) => { next = to; live = false; app.srcdoc = page; };
+ const fit = () => {
+  const [w, h] = SIZES[set.size], box = $(".stage").getBoundingClientRect(), edge = set.size === "pad" || set.size === "wide" ? 60 : 44;
+  device.className = `device ${set.look === "dark" ? "dark" : ""} ${set.size === "small" ? "small" : set.size === "phone" ? "" : "pad"}`;
+  device.style.cssText = `width:${w}px;height:${h}px;transform:translate(-50%,-50%) scale(${Math.min(1, (box.height - edge) / h, (box.width - edge) / w)})`;
+  for (const g of document.querySelectorAll("[data-set]")) for (const b of g.children) b.setAttribute("aria-pressed", set[g.dataset.set] === b.dataset.v);
+ };
+ const notify = (push) => {
+  banner.querySelector("b").textContent = push.title; banner.querySelector("span span").textContent = push.body;
+  const [type, code] = images[push.image] || images[images.length - 1]; banner.querySelector("img").src = `data:${type};base64,${code}`;
+  banner.classList.add("on"); clearTimeout(busy); busy = setTimeout(() => banner.classList.remove("on"), 9000);
+  banner.onclick = () => { banner.classList.remove("on"); app.contentWindow.postMessage({ type: "open", url: push.url }, "*"); };
+ };
+ window.addEventListener("message", ({ data, source }) => {
+  if (data?.from !== "syncstock" || source !== app.contentWindow) return;
+  if (data.db) db = data.db;
+  if (data.type === "ready") {
+   const [, , top, bottom] = SIZES[set.size], real = innerWidth <= 600;
+   source.postMessage({ type: "boot", boot: { ...next, db, stores, images, started, offline, dark: set.look === "dark", web: location.hash === "#web", top: real || location.hash === "#web" ? 0 : top, bottom: real || location.hash === "#web" ? 0 : bottom } }, "*");
+  }
+  if (data.type === "go") load(data.next);
+  if (data.type === "shown") live = data.store || true;
+  if (data.type === "push") notify(data.push);
+  if (data.type === "bar") device.classList.toggle("dark", data.dark);
+ });
+ document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const g = b.closest("[data-set]");
+  if (g) {
+   set[g.dataset.set] = b.dataset.v;
+   if (g.dataset.set === "look") for (const s of Object.values(db.storage)) delete s.syncstock_theme;
+   if (g.dataset.set === "who") { begin(set.who); offline = false; $("[data-do=offline]").setAttribute("aria-pressed", false); banner.classList.remove("on"); }
+   fit(); load(g.dataset.set === "who" ? {} : next); $("aside").classList.remove("on");
+  } else if (b.dataset.jump) {
+   if (!db.token) { set.who = "back"; begin("back"); fit(); }
+   load(b.dataset.jump === "stores" ? { search: "stores=1" } : { store: "laboratory", path: b.dataset.jump }); $("aside").classList.remove("on");
+  } else if (b.dataset.do === "push") {
+   if (!db.token) { set.who = "back"; begin("back"); fit(); load({ store: "laboratory", path: "/store/dashboard" }); }
+   const row = stores.laboratory.items.find((i) => /^9\.5M/.test(i[5])) || stores.laboratory.items[0];
+   setTimeout(() => notify({ title: "Back at The Laboratory DTX", body: `${row[2]}, size ${row[5].split("M")[0]}, $${row[6]}`, image: row[9][0], url: `https://laboratory.syncstock.io/store/dashboard?item=${row[0]}&from=alert` }), 700); $("aside").classList.remove("on");
+  } else if (b.dataset.do === "offline") { offline = !offline; b.setAttribute("aria-pressed", offline); b.textContent = offline ? "Go back online" : "Go offline"; load({}); $("aside").classList.remove("on"); }
+  else if (b.dataset.do === "menu") $("aside").classList.add("on");
+  else if (b.dataset.do === "close") $("aside").classList.remove("on");
+ });
+ addEventListener("resize", fit);
+ begin("new"); fit(); load({});
+})();
+</script>
+</body>
+</html>

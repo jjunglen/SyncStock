@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>See how SyncStock works</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{display:grid;grid-template-columns:320px minmax(0,1fr);background:#17181b;color:#f3f3f4;font:400 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;border-radius:10px}
+:focus-visible{outline:2px solid #e7c26a;outline-offset:2px}
+aside{display:flex;flex-direction:column;gap:16px;padding:20px 16px;min-height:0;overflow:auto}
+h1{font-size:16px;font-weight:650}
+.quiet{color:#a9abb2;font-size:13px}
+ol{list-style:none;padding:0;display:grid;gap:4px}
+ol button{width:100%;min-height:40px;display:flex;align-items:center;gap:12px;padding:0 10px;text-align:left;color:#c9cbd1}
+ol button:hover{background:#ffffff0d}
+ol i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:#ffffff14}
+ol .done i{background:#2f6f4a;color:#fff}
+ol [aria-current]{background:#ffffff17;color:#fff;font-weight:600}
+ol [aria-current] i{background:#e7c26a;color:#1b1605}
+.say{background:#ffffff0d;border-radius:12px;padding:16px;display:grid;gap:12px}
+.say h2{font-size:14px;font-weight:650}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.b{min-height:44px;padding:0 8px;font-weight:600;background:#ffffff17}
+.b:hover{background:#ffffff24}
+.b[aria-pressed=true]{background:#f3f3f4;color:#17181b}
+.b:disabled{opacity:.4;cursor:default}
+.go{background:#e7c26a;color:#1b1605}
+.go:hover{background:#f0cf7f}
+a.b{display:grid;place-items:center;text-align:center;text-decoration:none;border-radius:10px}
+[hidden]{display:none!important}
+main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.where{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#26272b}
+.where span{flex:1;min-width:0;overflow-wrap:anywhere;padding:6px 14px;border-radius:999px;background:#17181b;color:#c9cbd1;font-size:13px}
+.where button{min-height:36px;padding:0 12px;font-size:13px;font-weight:600;background:#ffffff17}
+iframe{flex:1;width:100%;border:0;min-height:0}
+select{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #ffffff2b;background:#26272b}
+.phone{display:none}
+#push{position:absolute;z-index:5;top:60px;right:16px;width:min(360px,calc(100% - 32px));display:flex;align-items:center;gap:12px;text-align:left;padding:12px;border-radius:16px;background:#fff;color:#17181b;box-shadow:0 8px 32px #0005;transform:translateY(-200px);visibility:hidden;transition:transform .3s,visibility .3s}
+#push.on{transform:none;visibility:visible}
+#push img{width:48px;height:48px;object-fit:contain;border-radius:10px;background:#f3f3f4;flex:none}
+#push span,#push b{display:block}
+body.big{grid-template-columns:minmax(0,1fr)}
+body.big aside{display:none}
+@media (max-width:899px){
+ body,body.big{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ aside{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:12px;overflow:visible}
+ ol,.intro,.say h2{display:none}
+ .phone{display:block;order:2;padding:0 8px}
+ .say,.nav{display:contents}
+ #back{order:1;padding:0 14px}
+ #next,#get{order:3;padding:0 14px}
+ #words,#fill,#time{order:4;grid-column:1/-1}
+}
+@media (max-width:599px){
+ aside{grid-template-columns:minmax(0,1fr) auto}
+ #back,#where{display:none}
+ .where button{flex:1}
+}
+@media (max-height:560px){.say p{display:none}}
+@media (prefers-reduced-motion:reduce){#push{transition:none}}
+</style>
+</head>
+<body>
+<aside>
+ <div class="intro"><h1>See how SyncStock works</h1><p class="quiet">Set up a sample store yourself. Nothing you type is saved or sent.</p></div>
+ <ol id="list" aria-label="Steps"></ol>
+ <select class="phone" id="pick" aria-label="Step"></select>
+ <div class="say">
+  <h2 id="title"></h2>
+  <p id="words"></p>
+  <button class="b" id="fill" hidden>Fill it in for me</button>
+  <div class="row" id="time" role="group" aria-label="Sample numbers" hidden><button class="b" data-month="">First day</button><button class="b" data-month="1">After a month</button></div>
+  <div class="row nav"><button class="b" id="back">Back</button><button class="b go" id="next">Next step</button><a class="b go" id="get" href="https://apps.shopify.com/search?q=syncstock" target="_blank" rel="noopener" hidden>Get SyncStock</a></div>
+ </div>
+</aside>
+<main>
+ <div class="where"><span id="where"></span><button id="over">Start over</button><button id="big" aria-pressed="false">Hide steps</button></div>
+ <iframe id="app" title="SyncStock"></iframe>
+ <button id="push"><img alt=""><span><b></b><span></span></span></button>
+</main>
+<script type="text/plain" id="page">/*INNER*/</script>
+<script type="application/json" id="stores">/*STORES*/</script>
+<script type="application/json" id="images">/*IMAGES*/</script>
+<script>
+(() => {
+ const $ = (s) => document.querySelector(s), read = (s) => $(s).textContent;
+ const page = read("#page").replaceAll("<@@/script", "<" + "/script"), stores = JSON.parse(read("#stores")), images = JSON.parse(read("#images")), started = Date.now();
+ const app = $("#app"), push = $("#push");
+ let db, next, at = 0, hush;
+
+ // What's true by the time each step starts
+ const owner = { full_name: "Sam Sample", email: "sam@example.com" };
+ const LOGIN = { owner, step: "subdomain" }, NAMED = { ...LOGIN, subdomain: "corner-kicks", step: "plan" }, LIVE = { ...NAMED, step: "complete", plan: "free", connected: true };
+ const DONE = { ...LIVE, button: true, publish: "online_store", allowed: true };
+ const STEPS = [
+  { key: "install", name: "Install from Shopify", say: "Find SyncStock in the Shopify App Store and click Install. Shopify shows what the app can see, and you approve it once.", shop: {}, to: { over: "listing", path: "/channel" } },
+  { key: "open", name: "Open it in Shopify", say: "SyncStock opens right inside your Shopify admin. Click Create account to start setup.", shop: {}, to: { path: "/channel" } },
+  { key: "account", name: "Create your login", say: "Your name, email and a password. Made-up details are fine here.", shop: {}, to: { path: "/onboarding/setup" } },
+  { key: "subdomain", name: "Pick your site address", say: "This is the site your shoppers visit to see your stock and set alerts.", shop: LOGIN, to: { path: "/onboarding/setup" } },
+  { key: "plan", name: "Choose a plan", say: "Start on Free with no card. Pick Starter to see how Shopify asks you to approve it. No one is charged in this demo.", shop: NAMED, to: { path: "/onboarding/setup" } },
+  { key: "button", name: "Turn on the button", say: "This puts a Restock alerts button on your online store. Open the theme editor and click Save. SyncStock checks that it worked.", shop: LIVE, to: { path: "/onboarding/button" } },
+  { key: "publish", name: "Publish your products", say: "Under Automatic publishing, choose Match my Online Store. Everything on your website then shows in SyncStock, and new stock follows by itself.", shop: { ...LIVE, button: true }, to: { path: "/channel" } },
+  { key: "dashboard", name: "See your dashboard", say: "Which sizes shoppers are waiting for, who clicked, and which sales came from alerts. The numbers are made up.", shop: DONE, to: { path: "/dashboard" } },
+  { key: "settings", name: "Make it yours", say: "Add your logo, choose what shoppers see, and print a QR sign for the counter.", shop: DONE, to: { path: "/settings" } },
+  { key: "shopper", name: "The shopper's view", say: "Open Alerts and set one on a pair that's sold out. A few seconds later it comes back in stock and the alert arrives. On your own store, that takes 2 to 3 minutes after you restock.", shop: DONE, to: { store: "corner-kicks", path: "/" } },
+ ];
+
+ const begin = () => {
+  const account = { id: "u1", full_name: "Sam Sample", email: "sam@example.com", sizes: ["9.5M/11W", "10M/11.5W", "L"], notify_email: true, notify_inapp: true, notify_size_alerts: false, size_alert_picks: null, notify_sms: false, phone_verified: false };
+  db = {
+   shop: { name: "Corner Kicks (sample)", owner: null, step: "account", subdomain: "", plan: null, button: false, section: false, connected: false, publish: "off", allowed: false, month: true, sizes: {},
+    settings: { enabled_categories: ["sneakers", "clothing", "other"], selectable_categories: ["sneakers", "clothing", "other"], coming_soon_categories: ["cards"], other_category_name: null, other_name_max: 30, logo_url: null, weekly_report: true, search_indexing: true, coming_soon: false, coming_soon_available: true, deal_badges: false, instagram_stories: false, story_frequency: "daily", story_background: "#ffffff", story_box_color: "#0b0b0b", story_text_color: "#ffffff", story_font: "strong", story_show_name: false, sell_enabled: false, buy_margin_new: 30, buy_margin_used: 40, credit_bonus: 10 } },
+   fresh: account, token: "demo", account, prefs: { push_token: "demo" }, joined: { "corner-kicks": true }, cookie: { "corner-kicks": true }, alerts: {}, inbox: {}, extra: {}, storage: {}, session: {},
+  };
+ };
+ const load = (to) => { next = to; app.srcdoc = page; };
+ // Steps already done keep what was typed; ones skipped get sample answers
+ const open = (i) => {
+  const s = STEPS[i], was = db.shop;
+  if (i < 7) Object.assign(was, { owner: null, step: "account", plan: null, button: false, section: false, connected: false, publish: "off", allowed: false }, s.shop, i > 2 && was.kept?.owner && { owner: was.kept.owner }, i > 3 && was.kept?.subdomain && { subdomain: was.kept.subdomain }, i > 4 && was.kept?.plan && { plan: was.kept.plan });
+  else for (const [k, v] of Object.entries(s.shop)) if (k === "step" || !was[k] || was[k] === "off") was[k] = v;
+  push.classList.remove("on");
+  show(i); load(s.to);
+ };
+ const show = (i) => {
+  at = i;
+  const s = STEPS[i];
+  $("#list").replaceChildren(...STEPS.map((x, n) => { const li = document.createElement("li"), b = document.createElement("button"), dot = document.createElement("i"); dot.textContent = n < i ? "✓" : n + 1; if (n < i) b.className = "done"; if (n === i) b.setAttribute("aria-current", "step"); b.append(dot, x.name); b.onclick = () => open(n); li.append(b); return li; }));
+  $("#pick").value = i; $("#title").textContent = s.name; $("#words").textContent = s.say;
+  $("#fill").hidden = s.key !== "account" && s.key !== "subdomain"; $("#time").hidden = s.key !== "dashboard";
+  for (const b of document.querySelectorAll("[data-month]")) b.setAttribute("aria-pressed", !!b.dataset.month === db.shop.month);
+  $("#back").disabled = !i; $("#next").hidden = i === STEPS.length - 1; $("#get").hidden = !$("#next").hidden;
+ };
+ // The page moved by itself: the outline follows
+ const follow = ({ path, over, step, store }) => {
+  const sub = db.shop.subdomain || "corner-kicks";
+  $("#where").textContent = over === "listing" || over === "approve" ? "Shopify App Store" : over === "button" || over === "section" ? "Shopify theme editor" : over ? "Shopify" : store ? `${sub}.syncstock.io` : "Shopify admin › SyncStock";
+  const key = store ? "shopper" : over === "listing" || over === "approve" ? "install" : path === "/onboarding/setup" ? (step === "complete" ? "plan" : step) : path === "/onboarding/button" ? "button" : path === "/channel" ? (step === "complete" ? "publish" : "open") : /^\/(settings|size-settings)/.test(path) ? "settings" : "dashboard";
+  const i = STEPS.findIndex((s) => s.key === key);
+  if (i !== at) show(i);
+ };
+ window.addEventListener("message", ({ data, source }) => {
+  if (data?.from !== "syncstock" || source !== app.contentWindow) return;
+  if (data.db) {
+   db = data.db;
+   const k = (db.shop.kept ||= {});
+   for (const f of ["owner", "subdomain", "plan"]) if (db.shop[f]) k[f] = db.shop[f];
+  }
+  if (data.type === "ready") source.postMessage({ type: "boot", boot: { ...next, db, stores, images, started, dark: false, web: true, top: 0, bottom: 0 } }, "*");
+  if (data.type === "go") load(data.next);
+  if (data.type === "at") follow(data);
+  if (data.type === "push") {
+   push.querySelector("b").textContent = data.push.title.replace("Corner Kicks (sample)", db.shop.name); push.querySelector("span span").textContent = data.push.body;
+   const [type, code] = images[data.push.image] || images.at(-1); push.querySelector("img").src = `data:${type};base64,${code}`;
+   push.classList.add("on"); clearTimeout(hush); hush = setTimeout(() => push.classList.remove("on"), 15000);
+   push.onclick = () => { push.classList.remove("on"); source.postMessage({ type: "open", url: data.push.url }, "*"); };
+  }
+ });
+ $("#pick").append(...STEPS.map((s, i) => new Option(`${i + 1}. ${s.name}`, i)));
+ $("#pick").onchange = (e) => open(+e.target.value);
+ $("#next").onclick = () => open(at + 1);
+ $("#back").onclick = () => open(at - 1);
+ $("#over").onclick = () => { begin(); open(0); };
+ $("#fill").onclick = () => app.contentWindow.postMessage({ type: "fill" }, "*");
+ $("#time").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; db.shop.month = !!b.dataset.month; open(at); };
+ $("#big").onclick = (e) => { const on = document.body.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); e.target.textContent = on ? "Show steps" : "Hide steps"; };
+ begin(); open(0);
+})();
+</script>
+</body>
+</html>

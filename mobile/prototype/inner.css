@@ -1,0 +1,32 @@
+/* Room for the pretend phone's clock and home bar */
+html:root { --k-safe-top: var(--p-top); --k-safe-bottom: var(--p-bottom); scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+.p-over { position: fixed; inset: 0; z-index: 200; display: flex; font: 400 15px/1.4 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: #111; background: rgb(0 0 0 / .35); animation: p-fade .2s; }
+.p-over.p-out { opacity: 0; transition: opacity .2s; }
+.p-over button { font: inherit; background: none; border: 0; color: #0a66e0; min-height: 44px; cursor: pointer; }
+.p-over :is(h2, p) { margin: 0; }
+.p-over h2 { font-size: 20px; font-weight: 700; }
+.p-center { align-items: center; justify-content: center; }
+.p-box { width: 272px; border-radius: 16px; background: #f4f4f6; text-align: center; padding-top: 20px; overflow: hidden; }
+.p-box > b, .p-box > p { display: block; padding: 0 16px; }
+.p-box > p { font-size: 13px; margin: 6px 0 18px; }
+.p-box div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #d3d3d8; }
+.p-box div button + button { border-left: 1px solid #d3d3d8; }
+.p-low { align-items: flex-end; justify-content: center; }
+.p-sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 28px 28px 0 0; padding: 12px 24px calc(16px + var(--p-bottom)); display: grid; gap: 12px; text-align: center; animation: p-up .3s cubic-bezier(.22, 1, .36, 1); }
+.p-grab { width: 36px; height: 5px; border-radius: 3px; background: #cfcfd4; margin: 0 auto 8px; }
+.p-over .p-main { background: #111; color: #fff; border-radius: 16px; font-weight: 600; min-height: 52px; padding: 0 20px; }
+.p-full { background: #101113; color: #fff; }
+.p-cam { width: 100%; padding: calc(12px + var(--p-top)) 24px calc(24px + var(--p-bottom)); display: grid; justify-items: center; align-content: space-between; gap: 16px; text-align: center; }
+.p-cam button { color: #fff; }
+.p-cam .p-main { background: #fff; color: #111; width: 100%; }
+.p-x { justify-self: start; }
+.p-frame { width: 230px; height: 230px; border-radius: 28px; border: 4px solid #fff; }
+.p-web { width: 100%; background: #fff; color: #111; }
+.p-up .p-web { animation: p-up .35s cubic-bezier(.22, 1, .36, 1); }
+.p-web header { display: flex; align-items: center; gap: 16px; padding: calc(4px + var(--p-top)) 16px 4px; background: #f4f4f6; border-bottom: 1px solid #ddd; }
+.p-web header button { font-weight: 600; }
+.p-web main { padding: 48px 32px; text-align: center; display: grid; gap: 12px; }
+@keyframes p-fade { from { opacity: 0; } }
+@keyframes p-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .p-over, .p-over * { animation: none !important; } }

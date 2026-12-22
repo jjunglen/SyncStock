@@ -3,6 +3,8 @@
 // shell sets window.Capacitor). Remembered for the rest of the visit, so
 // it holds as the shopper moves between pages; ?app=0 turns it off (handy
 // for testing in Safari).
+import { native } from "./native.js";
+
 const KEY = "syncstock_in_app";
 
 const detect = () => {
@@ -11,7 +13,7 @@ const detect = () => {
     const flag = new URLSearchParams(window.location.search).get("app");
     if (flag === "1") sessionStorage.setItem(KEY, "1");
     if (flag === "0") sessionStorage.removeItem(KEY);
-    return !!window.Capacitor?.isNativePlatform?.() || sessionStorage.getItem(KEY) === "1";
+    return native() || sessionStorage.getItem(KEY) === "1";
   } catch {
     return false;
   }

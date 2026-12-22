@@ -22,6 +22,16 @@ const whenText = (dropsAt) => {
   return `in ${minutes} minute${minutes === 1 ? "" : "s"}`;
 };
 
+// Who heard a reminder lately: five drops at the same hour make one sound
+const reminded = new Map();
+const heardLately = (userId) => {
+  const now = Date.now();
+  for (const [id, at] of reminded) if (now - at > WINDOW_MS) reminded.delete(id);
+  if (reminded.has(userId)) return true;
+  reminded.set(userId, now);
+  return false;
+};
+
 // One shopper per alert, the first matching size row for each
 const alertsFor = async (store, rows) => {
   const byUser = new Map();
@@ -66,8 +76,9 @@ const remindOne = async ({ store, drop, alert, row, item }) => {
         message: `${body} at ${store.name}`,
       });
       const push = { title: "Dropping soon", body, icon: item.image_url || "/icon-192.png", url: href };
-      await sendPushNotification(store.id, user.id, push);
-      await sendAppNotification(account.id, { title: push.title, body, url: href, image: item.image_url });
+      const how = { tag: `drop-${row.id}`, group: store.id, quiet: heardLately(user.id) };
+      const onPhone = await sendAppNotification(account.id, { title: push.title, body, url: href, image: item.image_url, ...how });
+      if (!onPhone) await sendPushNotification(store.id, user.id, { ...push, ...how });
       told = true;
     } catch (err) {
       console.error(`Drop reminder in-app/push failed for user ${user.id}:`, err.message);

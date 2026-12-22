@@ -1,4 +1,5 @@
-const { Account, User } = require("../models/index.js");
+const { Account, User, NotifyPace } = require("../models/index.js");
+const { PACES, isZone } = require("../utils/notifyPace.js");
 const {
   CATALOG,
   catalogLine,
@@ -40,6 +41,12 @@ const resolveMembership = async (req, res) => {
   return membership;
 };
 
+// "How often" for new arrivals, and the time zone their browser reported
+const paceOf = async (userId) => {
+  const row = await NotifyPace.findByPk(userId, { attributes: ["pace", "timezone"] });
+  return { notify_pace: row?.pace || "hourly", timezone: row?.timezone || null };
+};
+
 const getProfile = async (req, res) => {
   try {
     const membership = await resolveMembership(req, res);
@@ -60,6 +67,7 @@ const getProfile = async (req, res) => {
         notify_size_alerts: membership.notify_size_alerts,
         size_alert_picks: membership.size_alert_picks || null,
         notify_sms: membership.notify_sms,
+        ...(await paceOf(membership.id)),
         role: membership.role,
       },
     });
@@ -84,7 +92,13 @@ const updateProfile = async (req, res) => {
       notify_inapp,
       notify_size_alerts,
       notify_sms,
+      notify_pace,
+      timezone,
     } = req.body;
+
+    if (notify_pace !== undefined && !PACES.includes(notify_pace)) {
+      return res.status(400).json({ success: false, message: "Pick how often from the list" });
+    }
 
     if (email && email !== req.account.email) {
       // Changing the login email needs a full login, not an alert-email link
@@ -147,6 +161,12 @@ const updateProfile = async (req, res) => {
       size_alert_picks: picks,
       notify_sms: notify_sms ?? membership.notify_sms,
     });
+    // An odd time zone is left out, not refused: they didn't type it
+    const pace = { ...(notify_pace && { pace: notify_pace }), ...(isZone(timezone) && { timezone }) };
+    if (Object.keys(pace).length) {
+      await NotifyPace.findOrCreate({ where: { user_id: membership.id } });
+      await NotifyPace.update(pace, { where: { user_id: membership.id } });
+    }
 
     return res.status(200).json({
       success: true,
@@ -160,6 +180,7 @@ const updateProfile = async (req, res) => {
         notify_inapp: membership.notify_inapp,
         notify_size_alerts: membership.notify_size_alerts,
         size_alert_picks: membership.size_alert_picks || null,
+        ...(await paceOf(membership.id)),
       },
       message: "Profile updated successfully",
     });

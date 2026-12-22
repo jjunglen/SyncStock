@@ -7,6 +7,7 @@ import App from './App.jsx'
 import { installTapPulse } from "./lib/tapPulse.js";
 import { installScrollFade } from "./lib/scrollFade.js";
 import { IN_SHOPIFY_ADMIN, SHOPIFY_ADMIN_BASE, leaveIfOutsideAdmin } from "./lib/shopifyAdmin.js";
+import { setupNative } from "./lib/native.js";
 
 // The app's files arrived: page/startup-guard.js can stand down
 window.__appStarted = true;
@@ -50,6 +51,7 @@ window.addEventListener("vite:preloadError", (event) => {
 
 // The admin page opened outside the Shopify admin hands over instead
 installTapPulse();
+setupNative();
 installScrollFade();
 
 if (!leaveIfOutsideAdmin()) ReachDOM.createRoot(document.getElementById('root'), {

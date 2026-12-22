@@ -15,6 +15,8 @@ import Seo from "./components/Seo.jsx";
 import { getStoreInfo, readCachedStoreInfo } from "./lib/storeInfo.js";
 import { useAppUpdate } from "./lib/appUpdate.js";
 import { isLookPage, newLook } from "./look/gate.js";
+import { native, toApp } from "./lib/native.js";
+import { safeRedirect } from "./lib/safeRedirect.js";
 
 // Pages load when opened, so the landing pages download fast
 const ChannelHome = lazy(() => import("./pages/shopify/ChannelHome.jsx"));
@@ -80,6 +82,16 @@ function SkipLink() {
       Skip to content
     </a>
   );
+}
+
+// In the phone app, signing in is the app's own screen (Apple, Google and
+// email; Google doesn't allow its sign-in inside another app's page)
+function SignInInApp({ mode }) {
+  const { search } = useLocation();
+  useEffect(() => {
+    toApp({ signin: mode, store: getSubdomain() || "", to: safeRedirect(new URLSearchParams(search).get("redirect"), "/store/dashboard") });
+  }, [mode, search]);
+  return null;
 }
 
 function App() {
@@ -221,8 +233,8 @@ function App() {
       <Route path="/store/sell" element={<ProtectedRoute loginPath="/store/login"><SellPage /></ProtectedRoute>} />
       <Route path="/store/profile" element={<ProtectedRoute loginPath="/store/login"><CustomerProfile /></ProtectedRoute>} />
       <Route path="/onboarding/size" element={<ProtectedRoute loginPath="/store/login"><SelectSizes /></ProtectedRoute>} />
-      <Route path="/store/login" element={<StoreAuthLayout><CustomerAuthForm initialMode="login" /></StoreAuthLayout>} />
-      <Route path="/store/signup" element={<StoreAuthLayout><CustomerAuthForm initialMode="signup" /></StoreAuthLayout>} />
+      <Route path="/store/login" element={native() ? <SignInInApp mode="login" /> : <StoreAuthLayout><CustomerAuthForm initialMode="login" /></StoreAuthLayout>} />
+      <Route path="/store/signup" element={native() ? <SignInInApp mode="signup" /> : <StoreAuthLayout><CustomerAuthForm initialMode="signup" /></StoreAuthLayout>} />
       {/* Any other address: "Page not found" (not indexed); inside the
           Shopify admin, the app's start page (Shopify can open admin paths
           the app doesn't have) */}

@@ -16,6 +16,8 @@ const {
   SellRequest,
 } = require("../models/index.js");
 
+const { revokeAppleLogin } = require("./appleLogin.service.js");
+
 // Deleting and exporting a store's data — used by Shopify's required
 // privacy webhooks (compliance.controller.js) and the teardown script.
 
@@ -75,6 +77,9 @@ const leaveStore = async (membership) => {
 // store. Emails sent and held, phones and product views go with the
 // account's row (ON DELETE CASCADE).
 const deleteWholeAccount = async (account) => {
+  // Before its row (and the token kept with it) goes. Apple being down
+  // doesn't stop the deletion.
+  await revokeAppleLogin(account.id);
   const memberships = await User.findAll({ where: { account_id: account.id } });
   await closeSellRequests(memberships.map((m) => m.id));
   await sequelize.transaction(async (transaction) => {

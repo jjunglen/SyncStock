@@ -14,6 +14,9 @@ self.addEventListener("push", (event) => {
     // PNG: Android doesn't show SVG notification icons
     icon: payload.icon || "/icon-192.png",
     data: { url: payload.url || "/store/dashboard" },
+    // Same tag: replaces the one already showing. quiet: without a sound
+    ...(payload.tag && { tag: payload.tag, renotify: !payload.quiet }),
+    ...(payload.quiet && { silent: true }),
   };
 
   event.waitUntil(self.registration.showNotification(title, options));

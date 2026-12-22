@@ -123,7 +123,8 @@ const trackRedirect = async (req, res) => {
   }
 };
 
-// POST /api/redirect/cart  { inventory_ids: [...] }
+// POST /api/redirect/cart  { inventory_ids: [...], buy_now?, alert_id? }
+// buy_now: "Buy now" on one item in the phone app, counted like trackRedirect.
 // Multi-item checkout. Rechecks stock first: if anything sold out, it
 // says which (no link) so the shopper can see what changed. Otherwise
 // it logs one click per item and returns a single Shopify cart link with
@@ -157,13 +158,16 @@ const createCartCheckout = async (req, res) => {
     });
     // Keep the shopper's cart order
     const ordered = ids.map((id) => items.find((item) => item.id === id));
+    const buyNow = req.body.buy_now === true && ordered.length === 1;
+    const alertId = buyNow && UUID_RE.test(String(req.body.alert_id || "")) ? req.body.alert_id : null;
     const clicks = await AlertClick.bulkCreate(
       ordered.map((item) => ({
         store_id: store.id,
         user_id: membership?.id || null,
         inventory_id: item.id,
         shopify_variant_id: item.shopify_variant_id,
-        channel: "cart",
+        channel: buyNow ? "buy_now" : "cart",
+        ...(alertId && { alert_id: alertId }),
         product_name: item.product_name,
         sku: item.sku || null,
         size: item.size || null,

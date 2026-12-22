@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { plugin } from "./native.js";
 
 // Light/dark mode for the customer dashboard. Saved per browser;
 // defaults to the device setting. Marketing and merchant pages stay dark.
@@ -21,6 +22,8 @@ export function useTheme() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // The phone's clock and battery: light on dark, dark on light
+    plugin("StatusBar")?.setStyle({ style: theme === "dark" ? "DARK" : "LIGHT" }).catch(() => {});
     try {
       localStorage.setItem(KEY, theme);
     } catch {

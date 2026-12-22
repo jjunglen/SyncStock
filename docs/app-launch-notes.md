@@ -12,6 +12,10 @@ Live since 2026-12-20.
 - Every count rolls up or down as filters change: the total, the quick picks,
   sizes, brands, condition, models, hot deals and the "Show" button.
 
+### Search inside a list
+- Shop's lists (everything in stock, a brand, a category, hot deals) have their
+  own search bar. It keeps the category and filters, and only looks through that list.
+
 ### Alerts is now where you find what isn't here
 - A header at the top with one search bar: "Never miss your pair" (shoe and
   clothing stores) or "Never miss a restock" (everyone else).
@@ -31,6 +35,15 @@ Live since 2026-12-20.
 - **Shop**: one line, "Can't find your pair?"
 - The first alert on a device offers the app. A computer shows a QR code.
   After that, a short note.
+
+### A phone that doesn't blow up
+- A pair they set an alert for: right away. More within the hour update that same
+  notification without a sound.
+- Anything else new in their size: once an hour at most per store, 3 sounds a day
+  across every store, nothing from 10pm to 8am (their own time), then a morning
+  summary. Emails follow the same timing.
+- "How often" under Alert settings: Right away, Hourly (the default), Once a day.
+- Someone with the app gets it there, not on the website too.
 
 ### Back from the earlier design
 - **Good deal** badge, next to Hot deal: a price at the market or a little under,
@@ -72,14 +85,26 @@ Live since 2026-12-20.
       copies, so sold-out pairs still have a photo.
 - [ ] Check the top hot deal: some market prices look too high.
 
+## The iPhone app (`mobile/`)
+Built 2026-12-22, not in the App Store yet. Steps and phone checks: `mobile/README.md`.
+Store text: `mobile/store/listing.md`.
+- Its own screens: find, scan or type in a store, sign in, sizes, your stores, offline.
+- Inside a store it's the live site, with the phone's notifications, share sheet
+  and haptics. Checkout opens over the app; Done goes back to the same pair.
+- The first alert asks to turn on notifications.
+- Profile and the menu have "Your stores". The website's footer and "Add to your
+  home screen" don't show in the app.
+
 ## Before the app launches
+- [x] Run `node src/scripts/migrateNotifyPace.js` in `server/` before deploying. Done 2026-12-22.
+- [x] `apple_logins` table added to the live database (2026-12-22).
 - [ ] New App Store screenshots: Home, Alerts (Find a pair), a product page with
       "Not your size?", Shop with Hot deals.
 - [ ] Lead the store listing with alerts: your size, one-off pairs, the store's
       own brand.
 - [ ] "Add the app" opens the Home Screen steps today. Point it, and the QR code,
       at the App Store once the app is approved.
-- [ ] Push permission: ask right after the first alert is set.
+- [x] Push permission: asked right after the first alert is set.
 
 ## Not built yet
 - **Dropping soon** is finished but held back, on the `coming-soon` branch: dated

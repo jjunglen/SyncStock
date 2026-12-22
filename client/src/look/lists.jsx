@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuBell, LuCheck, LuChevronDown, LuChevronLeft, LuChevronRight, LuFlame, LuGrid2X2, LuMenu, LuSearch, LuSlidersHorizontal, LuSquare, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
@@ -17,6 +17,10 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 const SIZE_WORD = { shoe: "Shoe size", kid: "Kids' shoe size", cloth: "Clothing size" };
+// How far down the page the size dial sticks: under the bar on a computer,
+// under the clock in the phone app (look.css: 18px above that line)
+const stickAt = (dialbar) => (dialbar ? parseFloat(getComputedStyle(dialbar).top) + 18 || 0 : 0);
+
 // "48 items", with the number rolling as it changes
 const Items = ({ n, one, many, after = "" }) => <><Num n={n} /> {n === 1 ? one : many}{after}</>;
 const TINTS = ["#f6c9c2", "#bfe3d4", "#c6d4ff", "#f7e0a3", "#dccdf5", "#d9dce2"];
@@ -31,7 +35,7 @@ export function Home() {
   const here = kind === "all" ? items : items.filter((i) => i.kind === kind);
 
   // The dial: every size in stock, plus theirs. More than one saved size
-  // gets its own stop, "Mine".
+  // gets its own stop, "Your sizes".
   const own = mySizes.filter((z) => here.some((i) => i.size === z) || (kind === "shoe" ? /M\//.test(z) : kind === "cloth" ? /^[A-Z/]+$/.test(z) && !/M\//.test(z) : false));
   const sizes = useMemo(() => {
     if (kind === "all" || isAisle(kind)) return [];
@@ -62,7 +66,7 @@ export function Home() {
   // On already: new arrivals for everything in this size
   const told = oneSize && profile?.notify_size_alerts && !profile.size_alert_picks?.length && own.some((z) => sizeLabel(z) === sizeLabel(pick));
   const listHere = () => go(listPath({ ...NO_FILTERS, kind: kind === "all" ? null : kind, sizes: oneSize ? [...new Set(here.filter(fits).map((i) => i.size))] : pick === "mine" ? own : [] }));
-  const stops = [["all", "All"], ...(own.length > 1 ? [["mine", "Mine"]] : []), ...sizes.map((z) => [z, sizeLabel(z, women)])];
+  const stops = [["all", "All"], ...(own.length > 1 ? [["mine", "Your sizes"]] : []), ...sizes.map((z) => [z, sizeLabel(z, women)])];
 
   const sizeWord = kind === "shoe" ? "Shop shoe size" : SIZE_WORD[kind];
   // Every size on one screen, for jumping from one end to the other
@@ -201,7 +205,7 @@ function Dial({ stops, value, onChange, onAgain, children }) {
 
   useEffect(() => {
     const check = () => {
-      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k-top")) || 0;
+      const top = stickAt(bar.current);
       setStuck(spot.current ? spot.current.getBoundingClientRect().top < top - 18 : false);
     };
     check();
@@ -261,7 +265,7 @@ function Dial({ stops, value, onChange, onAgain, children }) {
   const choose = (z) => {
     onChange(z);
     if (stuck && spot.current) {
-      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k-top")) || 0;
+      const top = stickAt(bar.current);
       window.scrollTo({ top: window.scrollY + spot.current.getBoundingClientRect().top - top + 20, behavior: "auto" });
     }
   };
@@ -430,14 +434,18 @@ function ShopAll() {
   const mine = mySizes.length ? items.filter((i) => isMine(i)).length : 0;
   if (!newest) return null;
   const open = (e) => openShoe(newest, e.currentTarget.closest("section"));
+  // Only what this store really sells
+  const shoes = items.some((i) => i.kind === "shoe" || i.kind === "kid");
+  const clothes = items.some((i) => i.kind === "cloth");
+  const what = !wear ? "Everything we have" : shoes && clothes ? "All our shoes and clothing" : shoes ? "All our shoes" : "All our clothing";
   return (
-    <section className={`k-tile k-all ${isAisle(newest.kind) ? "k-all-fill" : ""}`} aria-label="Shop everything">
+    <section className={`k-tile k-all ${isAisle(newest.kind) ? "k-all-fill" : ""}`} aria-label="Everything in stock">
       <div className="k-all-words">
         <button type="button" className="k-all-new" onClick={open}><b>Just dropped:</b> {newest.name}</button>
-        <h2>Shop everything</h2>
-        <p>{wear ? "Every sneaker and piece in the store. Filter by size, brand, condition or price." : "Everything in the store, in one place. Filter by category or price."}</p>
+        <h2>Everything in stock</h2>
+        <p>{what}, in one place. {wear ? "Search, or filter by size, brand, condition or price." : "Search, or filter by category or price."}</p>
         <div className="k-all-go">
-          <button type="button" className="k-go" onClick={() => go(listPath(NO_FILTERS))}>See all <Num n={items.length} /></button>
+          <button type="button" className="k-go" onClick={() => go(listPath(NO_FILTERS))}>Shop all items</button>
           {mine > 0 && <button type="button" className="k-go k-line1" onClick={() => go(listPath({ ...NO_FILTERS, sizes: mySizes }))}>{mine} in your size{mySizes.length > 1 ? "s" : ""}</button>}
         </div>
       </div>
@@ -597,20 +605,69 @@ const useCtx = (ask) => {
   return useMemo(() => ({ ask, isMine, mySizes }), [ask, isMine, mySizes]);
 };
 
+// A search box whose words live in the address: `asked` is what's there now,
+// put() changes it once they pause typing
+function useTyped(asked, put) {
+  const [text, setText] = useState(asked);
+  const [seen, setSeen] = useState(asked);
+  // Back, a recent search or a taken-back part changes the box too
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked !== text.trim()) setText(asked);
+  }
+  const q = text.trim();
+  useEffect(() => {
+    if (q === asked) return undefined;
+    const t = setTimeout(() => put(q), 250);
+    return () => clearTimeout(t);
+  }, [q, asked, put]);
+  // The merchant's search report counts searches on the server
+  useEffect(() => {
+    if (!COUNTING || q.length < 2) return undefined;
+    const t = setTimeout(() => api.get(`/inventory/search?q=${encodeURIComponent(q.slice(0, 80))}&limit=1`).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [q]);
+  return { text, setText, q };
+}
+const remember = (words) => {
+  if (words.length < 2) return;
+  savePlace({ recent: [words, ...(readPlace().recent || []).filter((x) => x.toLowerCase() !== words.toLowerCase())].slice(0, 6) });
+};
+// What they typed, without the part they took back
+const without = (text, s) => text.replace(new RegExp(s.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['’`]"), "i"), " ").replace(/\s+/g, " ").trim();
+const noteFor = (ask, n) =>
+  ask?.missed.length && n
+    ? `Nothing with ${ask.missed.join(" and ").replace(/Up to/g, "a price up to").replace(/\bSize/g, "size")} right now. Here's the closest.`
+    : ask?.fixed ? `Showing results for "${ask.words.join(" ")}"` : "";
+
+// A list's own search: only looks through that list (its brand or category)
+function useFind(f) {
+  const { items, vocabulary, women, isMine } = useLook();
+  const pool = useMemo(() => (f.find ? items.filter((i) => (f.brand ? i.brand === f.brand : !f.kind || i.kind === f.kind)) : items), [items, f.find, f.brand, f.kind]);
+  const ask = useMemo(() => (f.find && vocabulary ? loosen(readSearch(f.find, { items, vocabulary, women }), pool, isMine) : null), [f.find, items, vocabulary, women, pool, isMine]);
+  return { pool, ask, ctx: useCtx(ask) };
+}
+
 export function List({ view }) {
   const { items, go, women, two, startCount, onCount } = useLook();
   const f = useMemo(() => readFilters(view.search), [view.search]);
-  const ctx = useCtx(null);
-  const list = useMemo(() => listFor(items, f, ctx), [items, f, ctx]);
-  const setF = (next) => go(listPath(next), { replace: true, list: true });
+  const { pool, ask, ctx } = useFind(f);
+  const list = useMemo(() => listFor(pool, f, ctx), [pool, f, ctx]);
+  const put = useCallback((find) => go(listPath({ ...f, find }), { replace: true, list: true }), [f, go]);
+  const { text, setText, q } = useTyped(f.find, put);
+  const box = useRef(null);
+  // Filters and categories change around the words; the box keeps them
+  const setF = (next) => go(listPath({ ...next, find: q }), { replace: true, list: true });
   const lines = useMemo(() => {
     if (!f.brand) return [];
-    const open = items.filter((i) => passes(i, f, ctx, "line"));
+    const open = pool.filter((i) => passes(i, f, ctx, "line"));
     return models(items.filter((i) => i.brand === f.brand))
       .sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))
       .map(([line]) => ({ line, face: items.find((i) => i.brand === f.brand && isLine(i.name, line)), n: open.filter((i) => isLine(i.name, line)).length }));
-  }, [items, f, ctx]);
+  }, [items, pool, f, ctx]);
   const title = f.brand || (f.hot ? "Hot deals" : f.kind && f.kind !== "shoe" ? kindName(f.kind) : "In stock");
+  const where = title === "In stock" ? "everything in stock" : f.brand || title.toLowerCase();
+  const note = noteFor(ask, list.length);
   const sizes = f.sizes.length === 1 ? ` in size ${sizeLabel(f.sizes[0], women)}` : "";
   return (
     <>
@@ -618,6 +675,10 @@ export function List({ view }) {
         <button type="button" className="k-back" aria-label="Back to Shop" onClick={() => go("/browse")}><LuChevronLeft /></button>
         <h1>{title}</h1>
       </div>
+      <form className="k-find k-findin" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>
+        <LuSearch aria-hidden="true" />
+        <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${where}`} aria-label={`Search ${where}`} autoComplete="off" autoCorrect="off" enterKeyHint="search" />
+      </form>
       {!f.brand && !f.hot && kindsOf(items).length > 1 && (
         <KindPick items={items} kinds={[["", "All"], ...kindsOf(items)]} value={f.kind || ""} onChange={(kind) => setF({ ...NO_FILTERS, kind: kind || null, sort: f.sort })} />
       )}
@@ -633,14 +694,14 @@ export function List({ view }) {
           ))}
         </div>
       )}
-      <Listing f={f} setF={setF} ctx={ctx} count={<Items n={list.length} one="item" many="items" after={sizes} />}>
-        {(clear) => list.length ? (
+      <Listing pool={pool} f={f} setF={setF} ctx={ctx} onUnsay={(s) => setText(without(text, s))} count={<Items n={list.length} one="item" many="items" after={sizes} />} notes={note && <p className="k-note">{note}</p>}>
+        {(clear, filtered) => list.length ? (
           <Cards items={list} listKey={view.search} big={!two} start={startCount} onCount={onCount} />
         ) : (
           <Empty>
-            <p>Nothing matches those filters right now.</p>
-            <button type="button" className="k-go" onClick={clear}>Clear filters</button>
-            <button type="button" className="k-quiet" onClick={() => go(alertsPath("find"))}>Set an alert instead</button>
+            <p>{f.find ? `No "${f.find}" in ${where}${filtered ? " with those filters" : ""} right now.` : "Nothing matches those filters right now."}</p>
+            {filtered || !f.find ? <button type="button" className="k-go" onClick={clear}>Clear filters</button> : <button type="button" className="k-go" onClick={() => setText("")}>Clear search</button>}
+            <button type="button" className="k-quiet" onClick={() => go(alertsPath("find", f.find))}>Set an alert instead</button>
           </Empty>
         )}
       </Listing>
@@ -652,59 +713,32 @@ export function List({ view }) {
 export function Search({ view }) {
   const { items, vocabulary, women, wear, isMine, go, two, startCount, onCount, storeName } = useLook();
   const asked = new URLSearchParams(view.search).get("q") || "";
-  const [text, setText] = useState(asked);
-  const [seen, setSeen] = useState(asked);
   const box = useRef(null);
-  // Back, a recent search or a taken-back part changes the box too
-  if (asked !== seen) {
-    setSeen(asked);
-    if (asked !== text.trim()) setText(asked);
-  }
   const f = useMemo(() => readFilters(view.search), [view.search]);
-  const q = text.trim();
-  useEffect(() => {
-    if (q === asked) return undefined;
-    const t = setTimeout(() => go(listPath(q ? f : NO_FILTERS, q), { replace: true, list: true }), 250);
-    return () => clearTimeout(t);
-  }, [q, asked, f, go]);
+  const put = useCallback((words) => go(listPath(words ? f : NO_FILTERS, words), { replace: true, list: true }), [f, go]);
+  const { text, setText, q } = useTyped(asked, put);
 
   const ask = useMemo(() => (q && vocabulary ? loosen(readSearch(q, { items, vocabulary, women }), items, isMine) : null), [q, items, vocabulary, women, isMine]);
   const ctx = useCtx(ask);
   const list = useMemo(() => (ask ? listFor(items, f, ctx) : []), [ask, items, f, ctx]);
-  const remember = (words = q) => {
-    if (words.length < 2) return;
-    savePlace({ recent: [words, ...(readPlace().recent || []).filter((x) => x.toLowerCase() !== words.toLowerCase())].slice(0, 6) });
-  };
-  // The merchant's search report counts searches on the server
-  useEffect(() => {
-    if (!COUNTING || q.length < 2) return undefined;
-    const t = setTimeout(() => api.get(`/inventory/search?q=${encodeURIComponent(q.slice(0, 80))}&limit=1`).catch(() => {}), 1500);
-    return () => clearTimeout(t);
-  }, [q]);
-
   const setF = (next) => go(listPath(next, q), { replace: true, list: true });
-  const unsay = (s) => {
-    const next = text.replace(new RegExp(s.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['’`]"), "i"), " ").replace(/\s+/g, " ").trim();
-    setText(next);
-  };
+  const unsay = (s) => setText(without(text, s));
   const oneSize = ask && !ask.dropped.includes("size") && (ask.size !== null || ask.mine);
   const yes = oneSize ? [] : list.filter(isMine);
   const no = oneSize ? list : list.filter((i) => !isMine(i));
-  const note = ask?.missed.length && list.length
-    ? `Nothing with ${ask.missed.join(" and ").replace(/Up to/g, "a price up to").replace(/\bSize/g, "size")} right now. Here's the closest.`
-    : ask?.fixed ? `Showing results for "${ask.words.join(" ")}"` : "";
+  const note = noteFor(ask, list.length);
 
   return (
     <>
       <h1 className="sr-only">Search {storeName}</h1>
-      <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(); box.current.blur(); }}>
+      <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>
         <LuSearch aria-hidden="true" />
         <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={wear ? "Try jordan 4 size 10" : "Search the store"} aria-label={wear ? "Search shoes and clothing" : "Search the store"} autoComplete="off" autoCorrect="off" enterKeyHint="search" autoFocus={!asked} />
       </form>
       {!ask ? (
         <SearchIdle onPick={(x) => { setText(x); remember(x); go(listPath(NO_FILTERS, x), { replace: true, list: true }); }} />
       ) : (
-        <div onClickCapture={() => remember()}>
+        <div onClickCapture={() => remember(q)}>
           <Listing f={f} setF={setF} ctx={ctx} q={q} onUnsay={unsay} count={<Items n={list.length} one="match" many="matches" after=" in stock" />} notes={note && <p className="k-note">{note}</p>}>
             {(clear, filtered) => (
               <>
@@ -772,9 +806,12 @@ function NotHereYet({ ask }) {
 export function FilterSheet({ view, q, onClose }) {
   const { items, vocabulary, women, isMine, go } = useLook();
   const f = useMemo(() => readFilters(view.search), [view.search]);
-  const ask = useMemo(() => (q ? loosen(readSearch(q, { items, vocabulary, women }), items, isMine) : null), [q, items, vocabulary, women, isMine]);
-  const ctx = useCtx(ask);
-  return <FilterBox pool={items} f={f} setF={(next) => go(listPath(next, q), { replace: true, list: true })} ctx={ctx} onClose={onClose} />;
+  const found = useFind(f);
+  const asked = useMemo(() => (q ? loosen(readSearch(q, { items, vocabulary, women }), items, isMine) : null), [q, items, vocabulary, women, isMine]);
+  const searched = useCtx(asked);
+  // Opened from a list with words in its own search box: they stay
+  const setF = (next) => go(listPath(q ? next : { ...next, find: f.find }, q), { replace: true, list: true });
+  return <FilterBox pool={q ? items : found.pool} f={f} setF={setF} ctx={q ? searched : found.ctx} onClose={onClose} />;
 }
 
 function FilterBox({ pool, f, setF, ctx, onClose }) {

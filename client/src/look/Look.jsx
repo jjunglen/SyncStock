@@ -14,7 +14,7 @@ import { isWearStore } from "./engine.js";
 import { LookContext } from "./shared.js";
 import { BrandsSheet, DropsSheet, EverySizeSheet, FilterSheet, Home, List, Search, Shop } from "./lists.jsx";
 import { AlertSheet, Shoe } from "./shoe.jsx";
-import { AlertedSheet, Alerts, ClearInboxSheet } from "./alerts.jsx";
+import { AlertedSheet, Alerts, AppPushSheet, ClearInboxSheet } from "./alerts.jsx";
 import { CardsSheet, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, You } from "./account.jsx";
 import "./look.css";
 
@@ -320,6 +320,7 @@ export default function Look() {
         {sheet?.type === "clearinbox" && <ClearInboxSheet onClose={close} />}
         {sheet?.type === "cards" && <CardsSheet onClose={close} />}
         {sheet?.type === "alerted" && <AlertedSheet what={sheet.what} onClose={close} />}
+        {sheet?.type === "apppush" && <AppPushSheet what={sheet.what} onClose={close} />}
         {sheet?.type === "editalert" && <EditAlertSheet id={sheet.id} onClose={close} />}
         {sheet?.type === "sizes" && <SizesSheet category={sheet.category} onClose={close} />}
         {sheet?.type === "notify" && <NotifySheet pick={sheet.pick} onClose={close} />}

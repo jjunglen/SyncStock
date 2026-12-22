@@ -61,18 +61,21 @@ const isDeadToken = (status, body) => {
 };
 
 // Sends to every phone signed in to this account.
-// payload: { title, body, url, image? } — `url` is the store page the
-// app opens when the notification is tapped.
+// payload: { title, body, url, image?, tag?, group?, quiet? } — `url` is the
+// store page the app opens when the notification is tapped. A second one
+// with the same `tag` replaces the first; `group` stacks a store's together
+// on the lock screen; `quiet`: no sound, and the screen stays off.
+// Resolves to how many phones got it.
 const sendAppNotification = async (accountId, payload) => {
   const account = serviceAccount();
-  if (!account) return;
+  if (!account) return 0;
   try {
     const devices = await DeviceToken.findAll({ where: { account_id: accountId } });
-    if (devices.length === 0) return;
+    if (devices.length === 0) return 0;
     const token = await accessToken(account);
     const endpoint = `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`;
 
-    await Promise.all(
+    const got = await Promise.all(
       devices.map(async (device) => {
         try {
           const resp = await fetch(endpoint, {
@@ -87,21 +90,33 @@ const sendAppNotification = async (accountId, payload) => {
                   ...(payload.image && /^https:\/\//.test(payload.image) && { image: payload.image }),
                 },
                 data: { url: payload.url || "" },
-                apns: { payload: { aps: { sound: "default" } } },
+                apns: {
+                  ...(payload.tag && { headers: { "apns-collapse-id": payload.tag.slice(0, 64) } }),
+                  payload: {
+                    aps: {
+                      ...(payload.quiet ? { "interruption-level": "passive" } : { sound: "default" }),
+                      ...(payload.group && { "thread-id": payload.group }),
+                    },
+                  },
+                },
+                ...(payload.tag && { android: { notification: { tag: payload.tag } } }),
               },
             }),
           });
-          if (resp.ok) return;
+          if (resp.ok) return 1;
           const body = await resp.json().catch(() => ({}));
           if (isDeadToken(resp.status, body)) await device.destroy();
           else console.error(`App push failed (${resp.status}):`, body?.error?.message || "");
         } catch (err) {
           console.error("App push send error:", err.message);
         }
+        return 0;
       }),
     );
+    return got.reduce((a, b) => a + b, 0);
   } catch (error) {
     console.error("Send app notification error:", error.message);
+    return 0;
   }
 };
 

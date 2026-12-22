@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import api from "../lib/api.js";
 import { setTrackedAlerts, onTracked } from "../lib/quickTrack.js";
 import { addToCart, clearCart, removeFromCart, checkoutPath } from "../lib/cart.js";
+import { native, openOver } from "../lib/native.js";
 import { showToast } from "../lib/toast.js";
 import { makeVocabulary } from "./engine.js";
 import { readCatalog } from "./items.js";
@@ -110,7 +111,12 @@ export function useShopper(signedIn) {
     let active = true;
     api
       .get("/users/profile")
-      .then((res) => active && setProfile(res.data.data))
+      .then((res) => {
+        if (active) setProfile(res.data.data);
+        // Where they are, so nothing arrives in the middle of their night
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (timezone && res.data.data?.timezone !== timezone) api.put("/users/profile", { timezone }).catch(() => {});
+      })
       .catch(() => {});
     const loadInbox = () =>
       api
@@ -189,7 +195,8 @@ export const checkOut = async (items, signedIn, navigate) => {
     const { url, unavailable = [] } = res.data.data;
     if (url) {
       clearCart();
-      window.location.assign(url);
+      if (native()) openOver(url);
+      else window.location.assign(url);
       return "";
     }
     const gone = items.filter((i) => unavailable.includes(i.id));

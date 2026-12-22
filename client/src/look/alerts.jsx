@@ -5,6 +5,7 @@ import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { SIZES_BY_CATEGORY } from "../lib/categories.js";
 import { cardPrefsLabel } from "../lib/alertOptions.js";
+import { getPushSubscriptionStatus, subscribeToPush } from "../lib/push.js";
 import { searchAlertPath } from "../lib/searchAlert.js";
 import { showToast } from "../lib/toast.js";
 import { NO_FILTERS, alertsPath, listPath } from "./address.js";
@@ -343,6 +344,52 @@ export function AlertedSheet({ what, onClose }) {
           <p className="k-deskonly">Scan this with your phone's camera, then add it to your home screen and turn on push, so you're first in line.</p>
         </div>
       </section>
+    </Sheet>
+  );
+}
+
+// In the app: the same moment, asking for notifications. Already on (from
+// another store), it only says the alert is set.
+export function AppPushSheet({ what, onClose }) {
+  const { go } = useLook();
+  const [push, setPush] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    getPushSubscriptionStatus().then(setPush).catch(() => setPush("not-subscribed"));
+  }, []);
+  const turnOn = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await subscribeToPush();
+      setPush("subscribed");
+    } catch (e) {
+      setError(e.message || "Couldn't turn on notifications. Try again.");
+    }
+    setBusy(false);
+  };
+  const on = push === "subscribed";
+  return (
+    <Sheet
+      title="Your alert is on"
+      onClose={onClose}
+      foot={
+        on ? <button type="button" className="k-go" onClick={onClose}>Done</button> : (
+          <>
+            <button type="button" className="k-go" disabled={busy || !push} onClick={turnOn}>Turn on notifications</button>
+            <button type="button" className="k-quiet" onClick={onClose}>Not now</button>
+          </>
+        )
+      }
+    >
+      <div className="k-done-top">
+        <span className="k-bell"><LuCheck aria-hidden="true" /></span>
+        <p>We'll tell you the moment <b>{what}</b> is in.</p>
+        <p role="status">{on ? "Notifications are on for this phone." : "Pairs can sell in minutes. A notification gets you there first."}</p>
+      </div>
+      {error && <p className="k-oops" role="alert">{error}</p>}
+      {on && <button type="button" className="k-quiet" onClick={() => go(alertsPath("watch"))}>See your alerts</button>}
     </Sheet>
   );
 }

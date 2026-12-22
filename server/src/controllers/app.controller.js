@@ -9,6 +9,7 @@ const {
 } = require("../utils/jwt.js");
 const { issuedBeforeCutoff, startSession } = require("../utils/session.js");
 const { verifyAppleIdentityToken } = require("../utils/appleSignIn.js");
+const { rememberAppleLogin } = require("../services/appleLogin.service.js");
 const { verifyGoogleIdToken } = require("../utils/googleSignIn.js");
 const { enabledCategories, logoUrl } = require("../utils/storeSettings.js");
 const { storeBaseUrl, safeRedirectPath } = require("../utils/storeUrl.js");
@@ -65,7 +66,7 @@ const login = async (req, res) => {
   }
 };
 
-// POST /api/app/auth/apple { identity_token, full_name? }
+// POST /api/app/auth/apple { identity_token, authorization_code?, full_name? }
 // Apple sends the name only on the very first sign-in, so the app
 // passes it along when it has it.
 const appleSignIn = async (req, res) => {
@@ -105,6 +106,9 @@ const appleSignIn = async (req, res) => {
         full_name: fullName,
       });
     }
+    // Kept so deleting the account can also end it at Apple. Not worth
+    // holding up the sign-in for.
+    rememberAppleLogin(account.id, req.body.authorization_code).catch((err) => console.error("Apple token save error:", err.message));
     return signedIn(res, account);
   } catch (error) {
     console.error("Apple sign-in error:", error.message);
@@ -254,15 +258,10 @@ const listStores = async (req, res) => {
   }
 };
 
-// The store named in the URL, if the shopper may open it: listed in the
-// app, or one they already belong to
-const findOpenableStore = async (req) => {
-  const store = await Store.findOne({ where: { ...LIVE, subdomain: String(req.params.subdomain || "") } });
-  if (!store) return null;
-  if (store.app_listed) return store;
-  const member = await User.count({ where: { account_id: req.account.id, store_id: store.id } });
-  return member ? store : null;
-};
+// The store named in the URL. Any live store: its site is public, and
+// shoppers get here from its own QR code or link. app_listed only decides
+// whether the app shows it to people who weren't given one.
+const findOpenableStore = (req) => Store.findOne({ where: { ...LIVE, subdomain: String(req.params.subdomain || "") } });
 
 const STORE_NOT_FOUND = { success: false, message: "Store not found" };
 
@@ -362,7 +361,8 @@ const enterStore = async (req, res) => {
   }
 };
 
-// POST /api/app/devices { token, platform } — the phone's Firebase token,
+// POST /api/app/devices { token, platform } (the app's own screens), and
+// POST /api/push/device (a store's pages inside the app) — the phone's Firebase token,
 // sent after the shopper allows notifications. A token moves to whoever
 // signed in on that phone last.
 const registerDevice = async (req, res) => {

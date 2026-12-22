@@ -26,6 +26,9 @@ const AlertEmail = require("./AlertEmail.js");
 const SellPhoto = require("./SellPhoto.js");
 const HeldEmail = require("./HeldEmail.js");
 const SetupEvent = require("./SetupEvent.js");
+const AppleLogin = require("./AppleLogin.js");
+const NotifyPace = require("./NotifyPace.js");
+const WaitingArrival = require("./WaitingArrival.js");
 
 Store.hasMany(User, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Inventory, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -116,6 +119,10 @@ NotificationLog.hasMany(AlertClick, {
 
 Store.hasMany(ProductDrop, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(SetupEvent, { foreignKey: "store_id", onDelete: "CASCADE" });
+Account.hasOne(AppleLogin, { foreignKey: "account_id", onDelete: "CASCADE" });
+User.hasOne(NotifyPace, { foreignKey: "user_id", onDelete: "CASCADE" });
+User.hasMany(WaitingArrival, { foreignKey: "user_id", onDelete: "CASCADE" });
+Store.hasMany(WaitingArrival, { foreignKey: "store_id", onDelete: "CASCADE" });
 
 module.exports = {
   sequelize,
@@ -125,6 +132,9 @@ module.exports = {
   AlertEmail,
   HeldEmail,
   SetupEvent,
+  AppleLogin,
+  NotifyPace,
+  WaitingArrival,
   Store,
   Account,
   User,

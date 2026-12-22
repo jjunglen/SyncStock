@@ -4,10 +4,16 @@
 // whole site (main.jsx). Links styled as buttons opt in with data-pulse
 // (Button.jsx links, the merchant dashboard's stat cards). Disabled buttons don't pulse, and anything inside
 // [data-no-pulse] opts out.
+import { tapFelt } from "./native.js";
+
 const BUTTONS = "button, a[data-pulse], [role='button'], [role='menuitem'], [role='tab'], [role='option'], input[type='submit'], input[type='button'], summary";
+
+// In the phone app, the ones that change something are felt too
+const FELT = ".k-go, .k-buy, .k-act, .k-switch";
 
 export function installTapPulse() {
   if (typeof document === "undefined") return;
+  document.addEventListener("click", (e) => e.target instanceof Element && e.target.closest(FELT) && tapFelt(), true);
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   document.addEventListener(
     "click",
