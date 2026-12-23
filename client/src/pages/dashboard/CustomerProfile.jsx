@@ -65,6 +65,7 @@ export default function CustomerProfile() {
   const [phoneSubmitting, setPhoneSubmitting] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [phoneMessage, setPhoneMessage] = useState("");
+  const [notifyReminders, setNotifyReminders] = useState(true);
   // Agreeing to texts: always starts unchecked (a carrier rule)
   const [smsConsent, setSmsConsent] = useState(false);
 
@@ -82,6 +83,7 @@ export default function CustomerProfile() {
         setNotifySizeAlerts(data.notify_size_alerts ?? false);
         setSizePicks(Array.isArray(data.size_alert_picks) ? data.size_alert_picks : null);
         setNotifySms(data.notify_sms ?? true);
+        setNotifyReminders(data.notify_reminders ?? true);
         setPhoneNumber(data.phone_number || "");
         setPhoneVerified(data.phone_verified || false);
         setPhoneInput(data.phone_number || "");
@@ -115,6 +117,7 @@ export default function CustomerProfile() {
         // An empty list (switched off part way) means everything
         size_alert_picks: sizePicks?.length ? sizePicks : null,
         notify_sms: notifySms,
+        notify_reminders: notifyReminders,
       });
       setSavedMessage("Saved");
       setTimeout(() => setSavedMessage(""), 2000);
@@ -146,7 +149,7 @@ export default function CustomerProfile() {
     setPhoneSubmitting(true);
     setPhoneError("");
     try {
-      await api.post("/phone/verify", { code: codeInput });
+      await api.post("/phone/verify", { code: codeInput, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
       setPhoneVerified(true);
       setPhoneNumber(phoneInput);
       setNotifySms(true);
@@ -248,6 +251,14 @@ export default function CustomerProfile() {
               description="Get an alert when any new pair is listed in your saved sizes, even shoes you aren't tracking"
             />
             {notifySizeAlerts && <SizeAlertPicks picks={sizePicks} onChange={setSizePicks} sizes={sizes} />}
+            {store?.reminder_emails && notifyEmail && (
+              <Toggle
+                checked={notifyReminders}
+                onChange={setNotifyReminders}
+                label="Weekly reminder"
+                description="One email a week at most: things you missed that are still in stock, and new ones you might like"
+              />
+            )}
             {phoneVerified && store?.sms_available && (
               <Toggle
                 checked={notifySms}

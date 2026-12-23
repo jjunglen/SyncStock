@@ -1,6 +1,6 @@
 const { QueryTypes } = require("sequelize");
 const { sequelize } = require("../config/database.js");
-const { PLAN } = require("../services/billing.service.js");
+const { monthlyPrice } = require("../utils/plans.js");
 const { detectBrand } = require("../utils/brand.js");
 const { Store } = require("../models/index.js");
 const { sendStoreEventEmail } = require("../services/email.service.js");
@@ -27,7 +27,7 @@ const getOverview = async (req, res) => {
         SELECT
           s.id, s.name, s.subdomain, s.shopify_domain, s.status, s.billing_status,
           s.plan, s.shopify_app, s.onboarding_step, s.created_at, s.uninstalled_at,
-          s.billing_started_at, s.widget_clicks, s.former_subdomains, s.app_listed,
+          s.billing_started_at, s.app_addon, s.widget_clicks, s.former_subdomains, s.app_listed,
           (SELECT COUNT(*) FROM users u WHERE u.store_id = s.id AND u.role = 'user')::int AS customers,
           (SELECT COUNT(*) FROM users u WHERE u.store_id = s.id AND u.role = 'user' AND u.created_at >= :since)::int AS new_customers,
           (SELECT COUNT(*) FROM alerts a WHERE a.store_id = s.id AND a.active = true)::int AS active_alerts,
@@ -96,7 +96,7 @@ const getOverview = async (req, res) => {
           uninstalled: stores.filter((s) => s.uninstalled_at).length,
           paying: paying.length,
           // At today's price; stores that subscribed earlier keep theirs
-          mrr: paying.length * PLAN.price,
+          mrr: paying.reduce((total, s) => total + monthlyPrice(s), 0),
           shoppers: shoppers.count,
           new_shoppers: sum("new_customers"),
           active_alerts: sum("active_alerts"),

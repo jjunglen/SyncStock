@@ -21,7 +21,7 @@ const PRICING_FAQS = [
   },
   {
     q: "Is there a limit on products or shoppers?",
-    a: `No, on either plan. Your full catalog syncs, including what you listed before installing, and you don't pay more as more shoppers sign up.`,
+    a: `No, on any plan. Your full catalog syncs, including what you listed before installing, and you don't pay more as more shoppers sign up.`,
   },
   {
     q: "Do my shoppers pay anything?",
@@ -29,7 +29,7 @@ const PRICING_FAQS = [
   },
   {
     q: "How do I cancel?",
-    a: "Uninstall SyncStock from your Shopify admin. Billing stops with it, and nothing else needs to be cancelled.",
+    a: "Move to Free from your Account page, or uninstall SyncStock from your Shopify admin. Billing stops either way, and nothing else needs to be cancelled.",
   },
 ];
 
@@ -47,7 +47,7 @@ export default function PricingPage() {
           <BlackHoleBackground />
         </div>
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 pt-32 pb-20 text-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 pt-32 pb-20 text-center">
           <h1 className="font-display text-3xl font-semibold mb-2">
             Simple, transparent pricing
           </h1>

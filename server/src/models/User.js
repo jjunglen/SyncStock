@@ -45,6 +45,13 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
+    // The weekly reminder (services/reminderEmail.service.js), for stores
+    // that send it. Its own switch: turning it off keeps their alerts.
+    notify_reminders: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+    },
     // Where they joined from: "shopify_banner" / "shopify_floating" (the
     // merchant's own website, utils/signupSource.js), or null
     signup_source: {

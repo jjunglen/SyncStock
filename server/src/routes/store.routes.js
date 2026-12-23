@@ -93,6 +93,9 @@ router.get("/mine", ...admin, getMyStore);
 // The Free plan: emails used this month, and moving to Starter
 router.get("/usage", ...admin, getPlanUsage);
 router.post("/upgrade", ...admin, upgradePlan);
+// Every plan, what this store has and has used, and changing it
+router.get("/plans", ...admin, require("../controllers/plans.controller.js").getPlans);
+router.post("/plan-change", ...admin, require("../controllers/plans.controller.js").changePlan);
 router.get("/settings", ...admin, getSettings);
 // Is SyncStock's button on the live theme; and the one-time approval of
 // read-only theme access (opened in the whole window)

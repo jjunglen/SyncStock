@@ -1,7 +1,7 @@
 const bcrypt = require("bcryptjs");
-const { literal } = require("sequelize");
-const { Account, User, Store, AlertEmail, AlertClick, Inventory } = require("../models/index.js");
+const { Account, User, Store, AlertClick, Inventory } = require("../models/index.js");
 const { isBot } = require("../utils/visitor.js");
+const { countEmailClick } = require("../utils/emailClicks.js");
 const {
     signEmailVerifyToken,
     verifyEmailVerifyToken,
@@ -290,10 +290,7 @@ const emailLinkLogin = async (req, res) => {
     // they say they're bots. counted=1: Buy now already counted it on its
     // way here (a pair that sold again, redirect.controller.js).
     if (shopperTap && req.query.counted !== "1") {
-      AlertEmail.update(
-        { clicks: literal("clicks + 1"), first_clicked_at: literal("COALESCE(first_clicked_at, NOW())") },
-        { where: { id: link.eid } },
-      ).catch((err) => console.error("Email click record error:", err.message));
+      countEmailClick(link.eid);
     }
     const store = link ? await Store.findByPk(link.store_id) : null;
     const path = safeRedirectPath(req.query.to) || "/store/dashboard";

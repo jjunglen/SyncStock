@@ -203,6 +203,16 @@ if (process.env.NODE_ENV === "production" || process.env.RUN_DIGEST === "true") 
     },
     { timezone: "America/Chicago" },
   );
+  // Thursdays 11am Central: the weekly reminder to shoppers, for stores
+  // that turned it on (reminderEmail.service.js)
+  cron.schedule(
+    "0 11 * * 4",
+    () => {
+      const { sendReminders } = require("./src/services/reminderEmail.service.js");
+      sendReminders().catch((err) => console.error("Weekly reminder error:", err.message));
+    },
+    { timezone: "America/Chicago" },
+  );
   // New-arrival Instagram stories (stories.service.js): 9am Central for
   // every store that turned them on, and every 5 minutes for stores that
   // want them 15 minutes after each batch of new items

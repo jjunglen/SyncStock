@@ -381,6 +381,7 @@ export function NotifySheet({ onClose, pick = false }) {
           {push !== "denied" && <Switch on={push === "subscribed"} label="Push on this device" onChange={setPushOn} />}
         </div>
       )}
+      {store?.reminder_emails && profile.notify_email && set("Weekly reminder", "One email a week at most: things you missed that are still in stock, and new ones you might like", "notify_reminders")}
       {!store?.sms_available && <div className="k-set"><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">Coming soon</span></span></div>}
     </Sheet>
   );

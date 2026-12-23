@@ -455,6 +455,31 @@ export default function StoreSettings() {
             </Section>
 
             <Section
+              icon={LuMail}
+              title="Weekly reminder to shoppers"
+              description="Every Thursday, shoppers get one email with things they missed that are still in stock, and new arrivals like what they track. Never more than one a week, and they can turn it off without losing their alerts."
+            >
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm">
+                  Send it to my shoppers
+                  {settings.reminders_available === false && (
+                    <span className="block text-xs text-text-muted">
+                      Comes with a paid plan. <Link to="/account" className="underline hover:text-text">See plans</Link>
+                    </span>
+                  )}
+                </span>
+                <Switch
+                  label="Weekly reminder to shoppers"
+                  checked={!!settings.reminder_emails && settings.reminders_available !== false}
+                  disabled={busy === "reminders" || settings.reminders_available === false}
+                  onChange={(value) =>
+                    run("reminders", () => api.put("/store/settings", { reminder_emails: value }), value ? "Weekly reminder on" : "Weekly reminder off")
+                  }
+                />
+              </div>
+            </Section>
+
+            <Section
               icon={LuInstagram}
               title="Instagram stories"
               description="When new items are added to Shopify, get an email with a ready-to-post Instagram story for each one (1080×1920), zipped, with each item's link for the link sticker."

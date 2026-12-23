@@ -1,49 +1,70 @@
 // The SyncStock plans — shown on the landing page, /pricing and signup.
-// Planned once they can be sold: texts and the app on Starter, Pro ($49) and
-// Scale ($99). A plan can have comingSoon: [...] (marketing/PlanCard.jsx).
+// Prices and amounts must match server/src/utils/plans.js, and the prices
+// and trial on the App Store listing.
+//   soon: true    — listed, but can't be bought yet. Take it off when the
+//                   plan is switched on in PLANS_FOR_SALE on Railway.
+//   comingSoon    — parts of a plan that aren't out yet
+//   addOn         — something extra a store can add to it
+// (marketing/PlanCard.jsx)
+const EVERY_PLAN = [
+  "Unlimited shopper signups",
+  "Unlimited in-app and push alerts",
+  "Automatic Shopify sync, including your existing catalog",
+  "Your own shopper site, and a QR sign for the shop",
+  "StockX-powered catalog search",
+];
 
-// Starter: the paid plan
+export const FREE_PLAN = {
+  key: "free",
+  name: "Free",
+  price: 0,
+  emailLimit: 25,
+  info: "Everything you need to start",
+  features: ["25 alert emails a month", ...EVERY_PLAN],
+};
+
+// Starter: the paid plan stores can buy today
 export const PLAN = {
   key: "starter",
   name: "Starter",
-  // Must match PLAN.price in server/src/services/billing.service.js, and
-  // the price and trial on the App Store listing
   price: 19,
   // Must match PLAN.trialDays in server/src/services/billing.service.js
   trialDays: 7,
   info: "For stores with regular restocks and drops",
   features: [
     "Unlimited alert emails",
-    "Unlimited shopper signups",
-    "Unlimited push and in-app alerts",
-    "Automatic Shopify sync, including your existing catalog",
-    "Your own shopper site and in-store QR sign",
-    "StockX-powered catalog search",
+    "Weekly reminder email to your shoppers",
     "Listed on SyncStock's Joined stores page",
+    ...EVERY_PLAN,
   ],
+  comingSoon: ["200 texts a month"],
+  // Added on the Account page (dashboard/PlanPanel.jsx). Take `soon` off
+  // when "app" is in PLANS_FOR_SALE.
+  addOn: { name: "Add the phone app", price: 10, info: "New shoppers can find your store in it", soon: true },
 };
 
-export const FREE_PLAN = {
-  key: "free",
-  name: "Free",
-  price: 0,
-  // Must match FREE_PLAN.emailLimit in server/src/services/billing.service.js
-  emailLimit: 25,
-  info: "Everything you need to start",
-  features: [
-    "25 alert emails a month",
-    "Unlimited shopper signups",
-    "Unlimited push and in-app alerts",
-    "Automatic Shopify sync, including your existing catalog",
-    "Your own shopper site and in-store QR sign",
-    "StockX-powered catalog search",
-  ],
+export const PRO_PLAN = {
+  key: "pro",
+  name: "Pro",
+  price: 49,
+  soon: true,
+  info: "For stores that want the app and more texts",
+  features: ["Everything in Starter", "Your store in the phone app (coming soon)", "500 texts a month", "Extra texts for 3¢ each, up to a limit you set"],
 };
 
-// A store's plan, for merchants ("pro" is what Starter was called until
-// December 2026)
+export const SCALE_PLAN = {
+  key: "scale",
+  name: "Scale",
+  price: 99,
+  soon: true,
+  info: "For big drops and long shopper lists",
+  features: ["Everything in Pro", "1,500 texts a month", "Extra texts for 3¢ each, up to a limit you set"],
+};
+
+export const PLANS = [FREE_PLAN, PLAN, PRO_PLAN, SCALE_PLAN];
+
+// A store's plan, for merchants
 export const planName = (store) => {
   if (store?.plan === "internal") return "Flagship store";
-  if (store?.plan === "free") return FREE_PLAN.name;
-  return store?.plan ? PLAN.name : "No plan yet";
+  return PLANS.find((p) => p.key === store?.plan)?.name || "No plan yet";
 };

@@ -292,6 +292,67 @@ const sendDropReminderEmail = async ({ store, account, membershipId, item, when,
   if (error) throw new Error(error.message || "Drop reminder email failed");
 };
 
+// The weekly reminder (reminderEmail.service.js): what they missed that's
+// still in stock, and new things like what they track. Throws on failure.
+const REMINDER = {
+  missed: { section: "Still in stock", intro: (n) => (n === 1 ? "something we told you about is still in stock" : `${n} things we told you about are still in stock`) },
+  picks: { section: "You might like", intro: (n) => (n === 1 ? "we found something new in your size" : `we found ${n} new things in your size`) },
+};
+const sendReminderEmail = async ({ store, account, membershipId, emailId, missed = [], picks = [] }) => {
+  if (!resend) {
+    console.warn("Skipping email - Resend not configured");
+    return;
+  }
+  const signed = signedLinker(store, account.id, emailId);
+  const buy = buyLinker(store, account.id, emailId);
+  const parts = [["missed", missed], ["picks", picks]]
+    .filter(([, items]) => items.length)
+    .map(([kind, items]) => [kind, items.map((i) => ({ ...i, shopify_url: signed(i.shopify_url), buy_url: buy(i) }))]);
+  if (!parts.length) return;
+  const all = parts.flatMap(([, items]) => items);
+  const [firstKind] = parts[0];
+  const brand = brandFor(store);
+  const say = `${parts.map(([kind, items]) => REMINDER[kind].intro(items.length)).join(", and ")} at ${store.name}.`;
+  const ctaHref = signed(`${storeBaseUrl(store)}/store/dashboard`);
+  const unsubscribeHref = unsubscribeUrl(membershipId, "reminders");
+  const note = `One reminder a week at most from ${store.name}. Unsubscribing stops these and keeps your alerts on.`;
+  const { error } = await resend.emails.send({
+    from: `${store.name} <${store.notification_from_email || process.env.RESEND_FROM_EMAIL}>`,
+    to: account.email,
+    subject: digestSubject(firstKind === "missed" ? "Still in stock" : "New in your size", all),
+    html: renderEmail({
+      preheader: say,
+      heading: firstKind === "missed" ? "Still here for you." : "New in your size.",
+      intro: `${greeting(account)}, ${escapeHtml(say)}`,
+      bodyHtml:
+        parts.map(([kind, items]) => `${sectionTitle(REMINDER[kind].section)}${rowsFor(items)}`).join("") +
+        `<div style="margin-top: 24px;">${button(ctaHref, "See what's in stock", brand)}</div>`,
+      footer: escapeHtml(note),
+      unsubscribeHref,
+      logoUrl: brand.logoUrl,
+    }),
+    text: [
+      `Hi${account.full_name ? ` ${account.full_name}` : ""}, ${say}`,
+      "",
+      ...parts.flatMap(([kind, items]) => [
+        REMINDER[kind].section.toUpperCase(),
+        ...items.map((i) => `- ${i.product_name} (${itemDetails(i)})\n  Buy now: ${i.buy_url}\n  ${i.shopify_url}`),
+        "",
+      ]),
+      `See what's in stock: ${ctaHref}`,
+      "",
+      note,
+      `Unsubscribe from weekly reminders: ${unsubscribeHref}`,
+      ...(businessLine() ? ["", businessLine()] : []),
+    ].join("\n"),
+    headers: {
+      "List-Unsubscribe": `<${unsubscribeHref}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  });
+  if (error) throw new Error(error.message || "Reminder email failed");
+};
+
 const sendPasswordResetEmail = async ({
   store,
   account,
@@ -464,5 +525,6 @@ module.exports = {
   sendPriceDropEmail,
   sendDigestEmail,
   sendDropReminderEmail,
+  sendReminderEmail,
   sendPasswordResetEmail,
 };

@@ -3,8 +3,11 @@ const router = express.Router();
 const { authenticateAccount, requireFullLogin } = require("../middleware/auth.middleware.js");
 const { attachStoreIfPresent } = require("../middleware/tenant.middleware.js");
 const { authLimiter } = require("../middleware/rateLimit.middleware.js");
-const { sendPhoneVerification, verifyPhone } = require("../controllers/twilio.controller.js");
+const { sendPhoneVerification, verifyPhone, inboundText } = require("../controllers/twilio.controller.js");
 const { smsEnabledGlobally } = require("../utils/storeSettings.js");
+
+// Replies to our number, from Twilio (checked by its signature, no login)
+router.post("/inbound", express.urlencoded({ extended: false }), inboundText);
 
 router.use(authenticateAccount);
 

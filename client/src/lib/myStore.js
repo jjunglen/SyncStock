@@ -20,17 +20,27 @@ export const getMyStore = () => {
   return request;
 };
 
+// Something about it changed (its plan): the sidebar reads it again
+export const myStoreChanged = () => {
+  request = null;
+  window.dispatchEvent(new Event("my-store-changed"));
+};
+
 // enabled=false skips the request (the landing page's dashboard preview)
 export function useMyStore(enabled = true) {
   const [store, setStore] = useState(null);
   useEffect(() => {
     if (!enabled) return undefined;
     let active = true;
-    getMyStore()
-      .then((data) => active && setStore(data))
-      .catch(() => {});
+    const read = () =>
+      getMyStore()
+        .then((data) => active && setStore(data))
+        .catch(() => {});
+    read();
+    window.addEventListener("my-store-changed", read);
     return () => {
       active = false;
+      window.removeEventListener("my-store-changed", read);
     };
   }, [enabled]);
   return store;

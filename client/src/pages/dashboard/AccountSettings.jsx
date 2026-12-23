@@ -1,4 +1,4 @@
-import { planName } from "../../lib/plan.js";
+import PlanPanel from "../../components/dashboard/PlanPanel.jsx";
 import { useState, useEffect } from "react";
 import { LuUser, LuStore, LuCircleCheck } from "react-icons/lu";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
@@ -105,6 +105,8 @@ export default function AccountSettings() {
           </form>
         </div>
 
+        <PlanPanel />
+
         <div className="rounded-xl border border-border bg-surface p-6">
           <div className="flex items-center gap-2 mb-4">
             <LuStore size={16} className="text-text-muted" />
@@ -118,10 +120,6 @@ export default function AccountSettings() {
             <div className="flex justify-between">
               <span className="text-text-muted">Subdomain</span>
               <span>{store?.subdomain}.syncstock.io</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-text-muted">Plan</span>
-              <span>{store ? planName(store) : ""}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Status</span>

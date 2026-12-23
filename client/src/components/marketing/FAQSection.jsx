@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: "Do you send text messages?",
-    a: "Text alerts are coming soon, and they'll be included in the plan, not a paid add-on. Until then, alerts go out by email, push, and in-app.",
+    a: "Text alerts are coming soon. Every paid plan will include a set number each month: 200 on Starter, 500 on Pro and 1,500 on Scale. Until then, alerts go out by email, push, and in-app.",
   },
 ];
 

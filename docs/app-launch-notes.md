@@ -106,6 +106,11 @@ Store text: `mobile/store/listing.md`.
       at the App Store once the app is approved.
 - [x] Push permission: asked right after the first alert is set.
 
+## Plans with the app
+- [ ] Railway: PLANS_FOR_SALE=app,pro (add scale when a store needs it).
+- [ ] client/src/lib/plan.js: take `soon` off Pro and the app add-on, and "(coming soon)" off the app line.
+- [ ] App Store listing on Shopify: add the new prices.
+
 ## Not built yet
 - **Dropping soon** is finished but held back, on the `coming-soon` branch: dated
   cards at the top of Find a pair, from the store's Coming soon list (Store

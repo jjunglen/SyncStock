@@ -67,6 +67,7 @@ const getProfile = async (req, res) => {
         notify_size_alerts: membership.notify_size_alerts,
         size_alert_picks: membership.size_alert_picks || null,
         notify_sms: membership.notify_sms,
+        notify_reminders: membership.notify_reminders,
         ...(await paceOf(membership.id)),
         role: membership.role,
       },
@@ -92,6 +93,7 @@ const updateProfile = async (req, res) => {
       notify_inapp,
       notify_size_alerts,
       notify_sms,
+      notify_reminders,
       notify_pace,
       timezone,
     } = req.body;
@@ -160,6 +162,7 @@ const updateProfile = async (req, res) => {
       notify_size_alerts: notify_size_alerts ?? membership.notify_size_alerts,
       size_alert_picks: picks,
       notify_sms: notify_sms ?? membership.notify_sms,
+      notify_reminders: notify_reminders ?? membership.notify_reminders,
     });
     // An odd time zone is left out, not refused: they didn't type it
     const pace = { ...(notify_pace && { pace: notify_pace }), ...(isZone(timezone) && { timezone }) };
@@ -180,6 +183,7 @@ const updateProfile = async (req, res) => {
         notify_inapp: membership.notify_inapp,
         notify_size_alerts: membership.notify_size_alerts,
         size_alert_picks: membership.size_alert_picks || null,
+        notify_reminders: membership.notify_reminders,
         ...(await paceOf(membership.id)),
       },
       message: "Profile updated successfully",

@@ -127,8 +127,8 @@ return (
         </div>
         <h2 className="text-base font-bold mb-1">Text alerts, coming soon</h2>
         <p className="text-text-muted text-sm">
-            SMS notifications are on the way, and they'll be included in the
-            plan, not a paid add-on. Until then, alerts go out by email and push.
+            Texts are on the way, with a set number each month in every paid
+            plan. Until then, alerts go out by email and push.
         </p>
         </BentoItem>
     </div>

@@ -94,14 +94,18 @@ export default function Terms() {
       <p>
         The Free plan costs nothing and includes {FREE_PLAN.emailLimit} alert
         emails per calendar month; after that, alert emails pause until the
-        next month. The {PLAN.name} plan costs ${PLAN.price} per month, plus any
+        next month. Each paid plan includes what's listed on our{" "}
+        <Link to="/pricing">pricing page</Link>. Extra texts, where a plan
+        offers them, are charged only up to the monthly limit you approve in
+        Shopify. The {PLAN.name} plan costs ${PLAN.price} per month, plus any
         applicable taxes, unless a different price is shown when you sign up.
         A store's first {PLAN.name} subscription starts with a{" "}
         {PLAN.trialDays}-day free trial. Fees are billed in
         advance through your Shopify account, on your Shopify invoice, and
         aren't refundable except where the law requires. We'll give you at least 30 days' notice before changing
-        your price. You can cancel at any time, and cancellation takes effect
-        at the end of your current billing period.
+        your price. You can cancel at any time. Moving to the Free plan
+        takes effect right away, and Shopify credits you for the days you
+        haven't used.
       </p>
 
       <h2>Acceptable use</h2>

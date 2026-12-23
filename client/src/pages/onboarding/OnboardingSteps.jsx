@@ -12,7 +12,7 @@ import Spinner from "../../components/ui/Spinner.jsx";
 import SwapIcon from "../../components/ui/SwapIcon.jsx";
 import SetupShell, { Field, Notice, fieldClass, actionClass } from "./SetupShell.jsx";
 import api from "../../lib/api.js";
-import { PLAN, FREE_PLAN } from "../../lib/plan.js";
+import { PLAN, PLANS } from "../../lib/plan.js";
 import { IN_SHOPIFY_ADMIN, openInWholeWindow, startShopifyInstall } from "../../lib/shopifyAdmin.js";
 
 // Merchant setup, after connecting Shopify (step 1):
@@ -352,7 +352,7 @@ export default function OnboardingSteps() {
           <>
             <fieldset className="space-y-3">
               <legend className="sr-only">Plan</legend>
-              {[FREE_PLAN, PLAN].map((p) => {
+              {PLANS.filter((p) => !p.soon).map((p) => {
                 const picked = plan === p.key;
                 return (
                   <label
@@ -380,7 +380,7 @@ export default function OnboardingSteps() {
                       <span className="mt-1 block text-sm leading-relaxed text-text-muted">
                         {p.key === "free"
                           ? `${p.emailLimit} alert emails a month. No card needed.`
-                          : `Unlimited alert emails. ${p.trialDays}-day free trial for new subscribers, then billed on your Shopify invoice.`}
+                          : `${p.key === "starter" ? "Unlimited alert emails" : p.features.slice(0, 3).join(", ")}. ${PLAN.trialDays}-day free trial for new subscribers, then billed on your Shopify invoice.`}
                       </span>
                     </span>
                   </label>
@@ -389,8 +389,8 @@ export default function OnboardingSteps() {
             </fieldset>
             <p className="mt-4 text-xs leading-relaxed text-text-muted" aria-live="polite">
               {plan === "free"
-                ? "Unlimited shoppers, push and in-app alerts on both plans."
-                : `Your store goes live on Free right away. ${PLAN.name} starts when you approve it on the next page, in Shopify.`}
+                ? "Unlimited shoppers, push and in-app alerts on every plan."
+                : `Your store goes live on Free right away. ${PLANS.find((p) => p.key === plan)?.name} starts when you approve it on the next page, in Shopify.`}
             </p>
           </>
         )}

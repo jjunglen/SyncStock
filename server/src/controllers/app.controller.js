@@ -11,6 +11,7 @@ const { issuedBeforeCutoff, startSession } = require("../utils/session.js");
 const { verifyAppleIdentityToken } = require("../utils/appleSignIn.js");
 const { rememberAppleLogin } = require("../services/appleLogin.service.js");
 const { verifyGoogleIdToken } = require("../utils/googleSignIn.js");
+const { forSale } = require("../utils/plans.js");
 const { enabledCategories, logoUrl } = require("../utils/storeSettings.js");
 const { storeBaseUrl, safeRedirectPath } = require("../utils/storeUrl.js");
 const { ensureMembership } = require("./auth.controller.js");
@@ -238,6 +239,9 @@ const listStores = async (req, res) => {
           ...LIVE,
           ...nameMatch,
           app_listed: true,
+          // Once the app is sold, being shown to new people here is what a
+          // store pays for (Pro, Scale, or Starter's add-on)
+          ...(forSale("app") && { [Op.or]: [{ plan: ["pro", "scale", "internal"] }, { app_addon: true }] }),
           ...(memberOf.length && { id: { [Op.notIn]: memberOf } }),
         },
         order: [["name", "ASC"]],

@@ -24,6 +24,10 @@ const {
   createSubscription,
   subscriptionStatus,
   paidFields,
+  freeFields,
+  pendingOf,
+  rememberPending,
+  choiceFor,
 } = require("../services/billing.service.js");
 const { signOnboardingToken } = require("../utils/jwt.js");
 const { verifySessionToken } = require("../utils/shopifySession.js");
@@ -31,6 +35,8 @@ const { connect: connectChannel, CHANNEL_SCOPES, isChannelStore } = require("../
 const { PUBLISHING_SCOPES, hasPublishingScopes } = require("../services/autoPublish.service.js");
 const { THEME_SCOPES, hasThemeScope, checkThemeSetup } = require("../services/themeSetup.service.js");
 const { planUsage } = require("../services/planUsage.service.js");
+const { readChoice } = require("../utils/plans.js");
+const { canSendReminders } = require("../services/reminderEmail.service.js");
 const { getPagination, buildMeta } = require("../utils/pagination.js");
 const { recordVisit } = require("../services/visit.service.js");
 
@@ -684,18 +690,16 @@ const getOnboarding = async (req, res) => {
 };
 
 // PUT /api/store/plan — the last onboarding step. The flagship store
-// (billing-exempt) and the Free plan go live straight away. Starter goes
+// (billing-exempt) and the Free plan go live straight away. A paid plan goes
 // live straight away too, on Free: Shopify only bills what the merchant
 // approves on its own page, and waiting for that left stores stuck. The
 // reply has confirmation_url, the browser goes there, and the store moves
-// up to Starter once Shopify confirms it's active (billingCallback, or the
+// up to the plan they chose once Shopify confirms it's active (billingCallback, or the
 // app_subscriptions/update webhook).
 const selectPlan = async (req, res) => {
   try {
-    const { plan } = req.body;
-    if (!["free", "starter"].includes(plan)) {
-      return res.status(400).json({ success: false, message: "Invalid plan" });
-    }
+    const { choice, error: wrong } = readChoice(req.body);
+    if (wrong) return res.status(400).json({ success: false, message: wrong });
     if (!req.store) {
       return res
         .status(400)
@@ -718,17 +722,15 @@ const selectPlan = async (req, res) => {
     }
 
     // First, so a failure here leaves them on the plan step to try again
-    const approval = plan === "starter" ? await createSubscription(req.store, { fromSetup: true }) : null;
+    const approval = choice.plan === "free" ? null : await createSubscription(req.store, { fromSetup: true, choice });
 
     // Any subscription they started and left stays on record: if they
-    // approve it after all, the webhook moves them to Starter
+    // approve it after all, the webhook moves them to that plan
     await req.store.update({
-      plan: "free",
-      billing_status: "free",
-      sms_enabled: false,
+      ...freeFields,
       onboarding_step: "complete",
       status: "active",
-      ...(approval && { shopify_subscription_id: approval.subscriptionId }),
+      ...(approval && { pending_subscriptions: rememberPending(req.store, approval.subscriptionId, choice) }),
     });
     await connectChannelAfterSetup(req.store);
     return res.status(200).json({
@@ -754,7 +756,8 @@ const getPlanUsage = async (req, res) => {
 };
 
 // POST /api/store/upgrade (store admin) — a live Free store moves to
-// Starter. Like the plan step, the reply has the Shopify page where they
+// Starter (the dashboard's email meter). Every other change of plan is
+// plans.controller.js. Like the plan step, the reply has the Shopify page where they
 // approve it; the store stays on Free until they do.
 const upgradePlan = async (req, res) => {
   try {
@@ -763,7 +766,7 @@ const upgradePlan = async (req, res) => {
       return res.status(400).json({ success: false, message: "Your store isn't on the Free plan" });
     }
     const { confirmationUrl, subscriptionId } = await createSubscription(store);
-    await store.update({ shopify_subscription_id: subscriptionId });
+    await store.update({ pending_subscriptions: rememberPending(store, subscriptionId, { plan: "starter" }) });
     return res.status(200).json({ success: true, data: { confirmation_url: confirmationUrl } });
   } catch (error) {
     console.error("Upgrade error:", error.message);
@@ -787,18 +790,34 @@ const billingCallback = async (req, res) => {
   // approved or not. Otherwise a Free store upgrading goes back to its
   // dashboard, still on Free.
   const fromSetup = req.query.setup === "1";
+  // The page they changed their plan on (plans.controller.js)
+  const home = req.query.page === "account" ? "/account" : "/dashboard";
   const setupUrl = (reason) => {
-    const page = store?.onboarding_step !== "complete" ? "/onboarding/setup" : fromSetup ? "/onboarding/button" : "/dashboard";
+    const page = store?.onboarding_step !== "complete" ? "/onboarding/setup" : fromSetup ? "/onboarding/button" : home;
     return pageUrl(`${page}?billing=${reason}`);
   };
   try {
     store = /^[0-9a-f-]{36}$/i.test(req.query.store || "")
       ? await Store.findByPk(req.query.store)
       : null;
-    if (!store?.shopify_subscription_id) return res.redirect(setupUrl("error"));
+    // What they were just asked to approve, newest first; then the plan
+    // they're on, in case the webhook got here before them
+    const ids = [...pendingOf(store || {}).map((p) => p.id), store?.shopify_subscription_id].filter(Boolean);
+    if (!ids.length) return res.redirect(setupUrl("error"));
 
-    const status = await subscriptionStatus(store, store.shopify_subscription_id);
-    if (status !== "ACTIVE") {
+    // The newest one's answer is what they're told
+    let status = null;
+    let approved = null;
+    for (const id of ids) {
+      const s = await subscriptionStatus(store, id);
+      status ??= s;
+      // Their old plan still running isn't an approval
+      if (s === "ACTIVE" && (id !== store.shopify_subscription_id || ids.length === 1)) {
+        approved = choiceFor(store, id);
+        break;
+      }
+    }
+    if (!approved) {
       const upgrading = store.onboarding_step === "complete";
       if (!upgrading) {
         await store.update({ billing_status: (status || "declined").toLowerCase() });
@@ -809,13 +828,13 @@ const billingCallback = async (req, res) => {
 
     const firstSetup = store.onboarding_step !== "complete";
     await store.update({
-      ...paidFields(store),
+      ...paidFields(store, approved),
       onboarding_step: "complete",
       ...(!store.uninstalled_at && { status: "active" }),
     });
     if (firstSetup) await connectChannelAfterSetup(store);
     // Setup's last step: their theme's Restock alerts button (TurnOnButton.jsx)
-    return res.redirect(firstSetup || fromSetup ? pageUrl("/onboarding/button") : pageUrl("/dashboard?billing=active"));
+    return res.redirect(firstSetup || fromSetup ? pageUrl("/onboarding/button") : pageUrl(`${home}?billing=active`));
   } catch (error) {
     console.error("Billing callback error:", error.message);
     return res.redirect(setupUrl("error"));
@@ -843,6 +862,8 @@ const getStore = async (req, res) => {
       enabled_categories: enabledCategories(req.store),
       // The merchant's name for the "other" category (null = "Other")
       other_category_name: otherCategoryName(req.store),
+      // The store sends the weekly reminder: shoppers get a switch for it
+      reminder_emails: !!req.store.reminder_emails && canSendReminders(req.store),
       // Whether shoppers can add a phone for text alerts right now
       sms_available: smsAvailable(req.store),
       // "Sell your items" (beta) — the navbar button and the payout choices

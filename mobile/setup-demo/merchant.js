@@ -1,7 +1,10 @@
 // The setup demo's stand-in for the server's merchant side: one sample
 // store, made-up shoppers and numbers.
 import { boot, db, image } from "../prototype/demo.js";
-import { PLAN, FREE_PLAN } from "../../client/src/lib/plan.js";
+import { PLAN, FREE_PLAN, PLANS } from "../../client/src/lib/plan.js";
+
+// Alert emails used this month; only the Free plan has a limit
+const emailUse = () => (shop.plan === "free" ? { plan: "free", limit: FREE_PLAN.emailLimit, used: shop.month ? 19 : 0, held: 0, resets_at: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toISOString(), trial_days: PLAN.trialDays } : { plan: shop.plan, limit: null });
 
 export const shop = db.shop;
 const sample = boot.stores["corner-kicks"];
@@ -122,7 +125,23 @@ export const answer = (method, full, body) => {
     case "PUT /store/channel/auto-publish": shop.publish = body.mode; return ok({ mode: body.mode, needs_permission: body.mode !== "off" && !shop.allowed });
     // ---- The dashboard
     case "GET /store/mine": return ok({ id: "store", name: shop.name, subdomain: shop.subdomain, plan: shop.plan, status: "active", billing_status: shop.plan === "free" ? "free" : "active", created_at: new Date(boot.started - (shop.month ? 31 * DAY : 0)).toISOString() });
-    case "GET /store/usage": return ok(shop.plan === "free" ? { plan: "free", limit: FREE_PLAN.emailLimit, used: shop.month ? 19 : 0, held: 0, resets_at: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toISOString(), trial_days: PLAN.trialDays } : { plan: shop.plan, limit: null });
+    case "GET /store/usage": return ok(emailUse());
+    case "GET /store/plans": {
+      const now = PLANS.find((p) => p.key === shop.plan) || FREE_PLAN;
+      return ok({
+        current: { plan: now.key, app_addon: false, extra_cap: 0, name: now.name, price: now.price, billing_status: "active" },
+        can_change: true,
+        plans: PLANS.map((p) => ({ key: p.key, name: p.name, price: p.price, email_limit: p.emailLimit || null, texts: { starter: 200, pro: 500, scale: 1500 }[p.key] || 0, app: !!p.soon, app_addon_price: p.addOn?.price || null, extra_texts: !!p.soon, for_sale: !p.soon })),
+        app_for_sale: false,
+        texts_on: false,
+        extra_text: { price: 0.03, block: 50, caps: [0] },
+        trial_days: PLAN.trialDays,
+        usage: { emails: emailUse(), texts: { used: 0, limit: 0, extra_used: 0, extra_left: 0 } },
+      });
+    }
+    case "POST /store/plan-change":
+      if (body.plan === "free") { shop.plan = "free"; return ok({ plan: "free", confirmation_url: null }); }
+      return ok({ confirmation_url: approval });
     case "GET /analytics/overview": return ok(overview(Number(q.get("range")) || 30, q.get("product")));
     case "GET /analytics/activity": {
       const kind = q.get("kind"), channel = q.get("channel"), find = (q.get("q") || "").toLowerCase();

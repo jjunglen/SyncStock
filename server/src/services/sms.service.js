@@ -16,11 +16,9 @@ if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
   console.warn("Twilio not configured — SMS sending will be disabled");
 }
 
+// Throws when the text can't go, so nobody is told it did
 const sendText = async (phoneNumber, body) => {
-  if (!client) {
-    console.warn("Skipped SMS — Twilio not configured");
-    return;
-  }
+  if (!client) throw new Error("Twilio isn't set up on this server");
   await client.messages.create({
     to: phoneNumber,
     from: process.env.TWILIO_PHONE_NUMBER,
@@ -76,6 +74,11 @@ const digestText = ({ store, items }) => {
 const welcomeText = (store) =>
   `SyncStock: You're set for text alerts${store ? ` from ${plain(store.name)}` : ""}. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.`;
 
+// The reply to HELP. Must stay what the toll-free registration says
+// (Twilio's form, December 2026).
+const HELP_TEXT =
+  "SyncStock: You're receiving restock and price drop alerts you signed up for. For help, email hello@syncstock.io or visit syncstock.io/support. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out.";
+
 const sendVerificationCode = (phoneNumber, code) =>
   sendText(phoneNumber, `Your SyncStock verification code is ${code}. It expires in 10 minutes.`);
 
@@ -85,4 +88,4 @@ const sendDigestText = ({ phoneNumber, store, items }) =>
 // Sent once, right after a shopper verifies their number
 const sendWelcomeText = ({ phoneNumber, store }) => sendText(phoneNumber, welcomeText(store));
 
-module.exports = { sendVerificationCode, sendDigestText, sendWelcomeText, digestText, welcomeText };
+module.exports = { sendVerificationCode, sendDigestText, sendWelcomeText, digestText, welcomeText, HELP_TEXT };

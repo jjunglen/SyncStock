@@ -85,7 +85,7 @@ const Store = sequelize.define(
     // free | starter ($19) | internal (the flagship store). "pro" is what
     // Starter was called until Dec 2026; treated the same
     plan: {
-    type: DataTypes.ENUM("free", "starter", "pro", "internal"),
+    type: DataTypes.ENUM("free", "starter", "pro", "scale", "internal"),
     allowNull: true,
     },
     // Where the merchant is in onboarding, so they can leave and come
@@ -187,6 +187,42 @@ const Store = sequelize.define(
       type: DataTypes.STRING,
       allowNull: true,
     },
+    // Subscriptions they started and haven't approved in Shopify yet, newest
+    // first: [{ id, plan, app_addon, extra_cap }]. Their plan only changes
+    // once one is approved (billing.service.js).
+    pending_subscriptions: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    },
+    // The $10 app add-on on Starter (utils/plans.js)
+    app_addon: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    // Extra texts (services/textUsage.service.js): the most they'll spend a
+    // month, what's bought and not sent yet, how many blocks were ever
+    // bought, and Shopify's id for the charge line
+    extra_text_cap: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    extra_texts_left: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    extra_blocks: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    usage_line_id: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
     // First paid activation — a store only gets the free trial once
     billing_started_at: {
       type: DataTypes.DATE,
@@ -234,6 +270,14 @@ const Store = sequelize.define(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,
+    },
+    // The weekly reminder to shoppers: things they missed and shoes they
+    // might like (services/reminderEmail.service.js). Off until the
+    // merchant turns it on.
+    reminder_emails: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
     // "Sell your items" (beta): shoppers send pairs for the store to buy
     // (sell.controller.js). Off until the merchant turns it on.

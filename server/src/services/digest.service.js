@@ -13,9 +13,8 @@ const {
   Account,
 } = require("../models/index.js");
 const { sendDigestEmail } = require("./email.service.js");
-const { sendDigestText } = require("./sms.service.js");
+const { queueTexts, flushTexts } = require("./textAlerts.service.js");
 const { canSendAlertEmail, holdAlertEmail } = require("./planUsage.service.js");
-const { smsAvailable } = require("../utils/storeSettings.js");
 const { sendPushNotification } = require("./push.service.js");
 const { sendAppNotification } = require("./appPush.service.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
@@ -36,16 +35,6 @@ const maskEmail = (email) => {
 // photos. MAX_WAIT_MS caps the wait on a busy listing day.
 const QUIET_MS = 90 * 1000;
 const MAX_WAIT_MS = 3 * 60 * 1000;
-
-const maybeSendText = async ({ store, account, user, items }) => {
-  if (smsAvailable(store) && account.phone_verified && user.notify_sms) {
-    await sendDigestText({
-      phoneNumber: account.phone_number,
-      store,
-      items,
-    }).catch((err) => console.error("Send digest text error:", err.message));
-  }
-};
 
 const setSent = (items, sent) =>
   PendingNotification.update(
@@ -246,7 +235,9 @@ const sendDue = async ({ store, user, account, alerts, alertsById }) => {
   }
 
   const notified = items.filter((item) => emailItems.includes(item) || inAppItems.includes(item));
-  if (notified.length > 0) await maybeSendText({ store, account, user, items: notified });
+  await queueTexts({ store, account, user, items: notified }).catch((err) =>
+    console.error(`Lining up texts failed for user ${user.id}:`, err.message),
+  );
   return notified;
 };
 
@@ -408,6 +399,7 @@ const flushPendingNotifications = async () => {
   try {
     await flushSettledBatches();
     await flushWaiting();
+    await flushTexts();
   } finally {
     flushing = false;
   }

@@ -124,6 +124,12 @@ export default function Privacy() {
           tracking, and to send the alerts you've turned on.
         </li>
         <li>
+          To email you a reminder, once a week at most, if a store you follow
+          sends them: things we told you about that are still in stock, and
+          new items like the ones you track or have bought there. Turn it off
+          in your alert settings or from any reminder.
+        </li>
+        <li>
           To show merchants how their alerts perform, including which alerts
           led to purchases and which products shoppers are waiting for.
         </li>

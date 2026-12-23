@@ -3,21 +3,21 @@ const { readUnsubscribeToken } = require("../utils/unsubscribe.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { escapeHtml } = require("../services/emailLayout.js");
 
+// { store, list } once it's off, or null for a bad link
 const turnOffEmail = async (token) => {
-  const membershipId = readUnsubscribeToken(token);
-  if (!membershipId) return null;
-  const membership = await User.findByPk(membershipId);
+  const link = readUnsubscribeToken(token);
+  const membership = link && (await User.findByPk(link.membershipId));
   if (!membership) return null;
-  await membership.update({ notify_email: false });
-  return Store.findByPk(membership.store_id);
+  await membership.update(link.list === "reminders" ? { notify_reminders: false } : { notify_email: false });
+  return { store: await Store.findByPk(membership.store_id), list: link.list };
 };
 
 // POST /api/unsubscribe?token=… — Gmail/Yahoo one-click unsubscribe
 // (RFC 8058). Mail providers call this directly; no page is shown.
 const oneClickUnsubscribe = async (req, res) => {
   try {
-    const store = await turnOffEmail(req.query.token);
-    return res.status(store ? 200 : 400).end();
+    const done = await turnOffEmail(req.query.token);
+    return res.status(done ? 200 : 400).end();
   } catch (error) {
     console.error("One-click unsubscribe error:", error.message);
     return res.status(500).end();
@@ -26,17 +26,22 @@ const oneClickUnsubscribe = async (req, res) => {
 
 // GET /api/unsubscribe?token=… — the footer link a shopper clicks
 const unsubscribePage = async (req, res) => {
-  let store = null;
+  let done = null;
   try {
-    store = await turnOffEmail(req.query.token);
+    done = await turnOffEmail(req.query.token);
   } catch (error) {
     console.error("Unsubscribe error:", error.message);
   }
 
+  const store = done?.store;
+  const what =
+    done?.list === "reminders"
+      ? ["weekly reminders", "Your alerts still work as before.", "Turn reminders back on in your profile"]
+      : ["alert emails", "In-app alerts are unchanged.", "Turn email back on in your profile"];
   const body = store
     ? `<h1>You're unsubscribed</h1>
-       <p>You won't get alert emails from ${escapeHtml(store.name)} anymore. In-app alerts are unchanged.</p>
-       <p><a href="${escapeHtml(storeBaseUrl(store))}/store/profile">Turn email back on in your profile</a></p>`
+       <p>You won't get ${what[0]} from ${escapeHtml(store.name)} anymore. ${what[1]}</p>
+       <p><a href="${escapeHtml(storeBaseUrl(store))}/store/profile">${what[2]}</a></p>`
     : `<h1>This link didn't work</h1>
        <p>It may be incomplete. You can turn off email alerts anytime in your profile.</p>`;
 

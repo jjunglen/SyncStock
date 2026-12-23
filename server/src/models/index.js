@@ -29,6 +29,9 @@ const SetupEvent = require("./SetupEvent.js");
 const AppleLogin = require("./AppleLogin.js");
 const NotifyPace = require("./NotifyPace.js");
 const WaitingArrival = require("./WaitingArrival.js");
+const TextSend = require("./TextSend.js");
+const WaitingText = require("./WaitingText.js");
+const ReminderEmail = require("./ReminderEmail.js");
 
 Store.hasMany(User, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Inventory, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -123,6 +126,12 @@ Account.hasOne(AppleLogin, { foreignKey: "account_id", onDelete: "CASCADE" });
 User.hasOne(NotifyPace, { foreignKey: "user_id", onDelete: "CASCADE" });
 User.hasMany(WaitingArrival, { foreignKey: "user_id", onDelete: "CASCADE" });
 Store.hasMany(WaitingArrival, { foreignKey: "store_id", onDelete: "CASCADE" });
+Store.hasMany(TextSend, { foreignKey: "store_id", onDelete: "CASCADE" });
+Account.hasMany(TextSend, { foreignKey: "account_id", onDelete: "CASCADE" });
+Store.hasMany(WaitingText, { foreignKey: "store_id", onDelete: "CASCADE" });
+User.hasMany(WaitingText, { foreignKey: "user_id", onDelete: "CASCADE" });
+Store.hasMany(ReminderEmail, { foreignKey: "store_id", onDelete: "CASCADE" });
+Account.hasMany(ReminderEmail, { foreignKey: "account_id", onDelete: "CASCADE" });
 
 module.exports = {
   sequelize,
@@ -135,6 +144,9 @@ module.exports = {
   AppleLogin,
   NotifyPace,
   WaitingArrival,
+  TextSend,
+  WaitingText,
+  ReminderEmail,
   Store,
   Account,
   User,

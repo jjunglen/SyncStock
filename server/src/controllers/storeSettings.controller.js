@@ -8,6 +8,7 @@ const {
   logoUrl,
 } = require("../utils/storeSettings.js");
 const { themeLinks, checkThemeSetup } = require("../services/themeSetup.service.js");
+const { canSendReminders } = require("../services/reminderEmail.service.js");
 const { STORY_FONTS } = require("../utils/storyDetails.js");
 const channel = require("../services/channel.service.js");
 const autoPublish = require("../services/autoPublish.service.js");
@@ -62,6 +63,9 @@ const settingsFor = (store) => ({
   other_name_max: OTHER_NAME_MAX,
   logo_url: logoUrl(store),
   weekly_report: store.weekly_report,
+  // The weekly reminder to shoppers; not on the Free plan
+  reminder_emails: store.reminder_emails,
+  reminders_available: canSendReminders(store),
   search_indexing: store.search_indexing,
   // The shopper site's Coming soon page (sales-channel stores)
   coming_soon: store.coming_soon,
@@ -97,7 +101,7 @@ const getSettings = (req, res) =>
 
 // PUT /api/store/settings (store admin)
 // { enabled_categories?, other_category_name? (text, "" = "Other"),
-//   weekly_report?, search_indexing?,
+//   weekly_report?, reminder_emails?, search_indexing?,
 //   instagram_stories?, story_frequency? ("daily" | "batch"),
 //   story_background?, story_box_color?, story_text_color? (hex),
 //   story_font? (a STORY_FONTS key), story_show_name? }
@@ -129,6 +133,12 @@ const updateSettings = async (req, res) => {
     }
 
     if (weekly_report !== undefined) changes.weekly_report = !!weekly_report;
+    if (req.body.reminder_emails !== undefined) {
+      if (req.body.reminder_emails && !canSendReminders(req.store)) {
+        return res.status(400).json({ success: false, message: "Weekly reminders come with a paid plan" });
+      }
+      changes.reminder_emails = !!req.body.reminder_emails;
+    }
 
     // Shopper site in Google and other search engines
     if (req.body.search_indexing !== undefined) changes.search_indexing = !!req.body.search_indexing;

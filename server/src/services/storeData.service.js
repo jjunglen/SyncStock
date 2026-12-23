@@ -197,6 +197,7 @@ const collectCustomerData = async (store, email) => {
       notify_email: membership.notify_email,
       notify_inapp: membership.notify_inapp,
       notify_sms: membership.notify_sms,
+      notify_reminders: membership.notify_reminders,
       notify_size_alerts: membership.notify_size_alerts,
     },
     alerts,

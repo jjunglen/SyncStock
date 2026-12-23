@@ -1,13 +1,12 @@
-const { literal } = require("sequelize");
 const {
   AlertClick,
-  AlertEmail,
   Inventory,
   NotificationLog,
   Store,
   User,
 } = require("../models/index.js");
 const { verifyEmailLoginToken } = require("../utils/jwt.js");
+const { countEmailClick } = require("../utils/emailClicks.js");
 const { isBot } = require("../utils/visitor.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { CLICK_ATTRIBUTE, UUID_RE } = require("../services/attribution.service.js");
@@ -63,10 +62,7 @@ const trackRedirect = async (req, res) => {
     // Security scanners that open links are skipped where they say so.
     const botTap = isBot(req);
     if (fromEmail?.eid && !botTap) {
-      AlertEmail.update(
-        { clicks: literal("clicks + 1"), first_clicked_at: literal("COALESCE(first_clicked_at, NOW())") },
-        { where: { id: fromEmail.eid } },
-      ).catch((err) => console.error("Email click record error:", err.message));
+      countEmailClick(fromEmail.eid);
     }
 
     // Sold again since: open the pair in SyncStock instead (from an email,
