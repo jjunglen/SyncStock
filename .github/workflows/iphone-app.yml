@@ -1,7 +1,7 @@
 # Builds the iPhone app (mobile/) on one of GitHub's Macs, since the app can
 # only be built on a Mac.
-#   Every push that touches it: builds for the iPhone simulator, opens it and
-#   keeps a screenshot. Needs no Apple account.
+#   Every push that touches it: builds for the iPhone simulator, opens it,
+#   checks it gets past its logo and keeps a screenshot. Needs no Apple account.
 #   "Run workflow" with TestFlight ticked: signs it and sends it to App Store
 #   Connect. Needs the secrets listed in mobile/README.md.
 name: iPhone app
@@ -55,12 +55,29 @@ jobs:
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch "$ID" io.syncstock.app
-          sleep 20
-          xcrun simctl io "$ID" screenshot first-screen.png
+          # GitHub's simulator is slow: wait for a real page, up to 5 minutes
+          mkdir -p first-screen
+          OPENED=
+          for i in $(seq 1 30); do
+            sleep 10
+            xcrun simctl io "$ID" screenshot first-screen/first-screen.png
+            if node scripts/past-logo.mjs first-screen/first-screen.png; then OPENED=1; break; fi
+          done
+          if [ -n "$OPENED" ]; then
+            echo "Past the logo on try $i"
+            sleep 5 # let it finish fading in
+            xcrun simctl io "$ID" screenshot first-screen/first-screen.png
+          else
+            xcrun simctl spawn "$ID" log show --last 7m --style compact --predicate 'process == "App"' > first-screen/app-log.txt || true
+            echo "::error::The app never got past its logo. See app-log.txt in the first-screen download."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: first-screen
-          path: mobile/first-screen.png
+          path: mobile/first-screen
+          if-no-files-found: ignore
 
   testflight:
     if: ${{ inputs.testflight }}
