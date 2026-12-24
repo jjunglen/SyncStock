@@ -65,6 +65,7 @@ export const screenFor = ({ pathname, search }) => {
   if (pathname.startsWith("/p/")) return "shoe";
   if (pathname === "/" || pathname === "/store") return "front";
   if (pathname === "/browse") return p.has("q") ? "search" : [...p.keys()].some((k) => k !== "look" && k !== "app" && k !== "page") ? "list" : "shop";
+  if (pathname === "/preview") return "preview";
   if (pathname === "/store/sell") return "sell";
   if (pathname === "/store/track") return "track";
   if (pathname === "/store/profile") return "you";

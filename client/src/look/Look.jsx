@@ -15,7 +15,7 @@ import { LookContext } from "./shared.js";
 import { BrandsSheet, DropsSheet, EverySizeSheet, FilterSheet, Home, List, Search, Shop } from "./lists.jsx";
 import { AlertSheet, Shoe } from "./shoe.jsx";
 import { AlertedSheet, Alerts, AppPushSheet, ClearInboxSheet } from "./alerts.jsx";
-import { CardsSheet, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, You } from "./account.jsx";
+import { CardsSheet, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, TryIt, You } from "./account.jsx";
 import "./look.css";
 
 // The new look of a store's shopper site (gate.js says who sees it). One
@@ -238,6 +238,7 @@ export default function Look() {
     }
     if (screen === "shoe") return <Shoe view={view} onClose={closeShoe} />;
     if (screen === "front") return <Front />;
+    if (screen === "preview") return <TryIt />;
     if (screen === "shop") return <Shop />;
     if (screen === "list") return <List view={view} />;
     if (screen === "search") return <Search view={view} />;
@@ -248,7 +249,7 @@ export default function Look() {
   const unread = shopper.inbox?.some((n) => !n.read);
   const homeTo = signedIn ? HOME : "/";
   const tabs = [
-    ["Home", LuHouse, homeTo, ["home", "front"]],
+    ["Home", LuHouse, homeTo, ["home", "front", "preview"]],
     ["Shop", LuLayoutGrid, "/browse", ["shop", "list", "shoe"]],
     ["Search", LuSearch, "/browse?q=", ["search"]],
     ["Alerts", LuBell, ALERTS, ["alerts", "track"]],

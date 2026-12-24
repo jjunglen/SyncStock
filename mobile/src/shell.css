@@ -76,6 +76,11 @@ img { display: block; }
 @keyframes s-land { from { transform: translateY(-16px) scale(.96); opacity: 0; } }
 .s-bottom { display: grid; gap: 8px; }
 .s-bottom .s-head { margin-bottom: 16px; }
+.s-pair { display: grid; grid-template-columns: 2fr 3fr; }
+.s-pair .k-quiet { padding-inline: 4px; }
+/* The page has its own side space */
+.s-try .k-try { width: 100%; padding: 0; }
+.s-try .k-back { margin-left: -12px; }
 .s-bottom .s-head h1 { font-size: 34px; }
 
 /* Finding one */

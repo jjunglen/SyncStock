@@ -30,4 +30,4 @@ export const newLook = () => ON;
 // The pages the new look draws. Everything else (logging in, email links,
 // the merchant's pages) stays as it is.
 export const isLookPage = (path) =>
-  ["/", "/store", "/browse", "/store/dashboard", "/store/profile", "/store/sell", "/store/track"].includes(path) || path.startsWith("/p/");
+  ["/", "/store", "/browse", "/preview", "/store/dashboard", "/store/profile", "/store/sell", "/store/track"].includes(path) || path.startsWith("/p/");

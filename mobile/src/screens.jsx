@@ -4,6 +4,8 @@ import { FcGoogle } from "react-icons/fc";
 import { LuBell, LuChevronLeft, LuChevronRight, LuCloudOff, LuEye, LuEyeOff, LuLink, LuMail, LuPlus, LuScanLine, LuSearch, LuX } from "react-icons/lu";
 import { SIZES_BY_CATEGORY } from "../../client/src/lib/categories.js";
 import { sizeLabel } from "../../client/src/look/items.js";
+import Preview from "../../client/src/look/preview.jsx";
+import { SAMPLE_KINDS } from "../../client/src/look/previewKinds.js";
 import markDark from "../../client/public/brand/syncstock-mark-dark.png";
 import markLight from "../../client/public/brand/syncstock-mark.png";
 import { ask } from "./api.js";
@@ -92,11 +94,23 @@ export function Welcome({ show, openLink, at, me }) {
         <Oops>{error}</Oops>
         <button type="button" className="k-go" onClick={() => show(me.stores.length ? "stores" : "find")}>{me.stores.length ? "Your stores" : "Find your store"}</button>
         <button type="button" className="k-go k-line1" disabled={busy} onClick={scan}><LuScanLine aria-hidden="true" />Scan a store's code</button>
-        <button type="button" className="k-quiet" onClick={() => show("signin", { back: "welcome" })}>I have an account</button>
+        <div className="s-pair">
+          <button type="button" className="k-quiet" onClick={() => show("preview")}>Try it first</button>
+          <button type="button" className="k-quiet" onClick={() => show("signin", { back: "welcome" })}>I have an account</button>
+        </div>
       </div>
     </main>
   );
 }
+
+// What an alert is like, before picking a store. Samples only.
+export const TryIt = ({ show, me }) => (
+  <main className="s-page s-try">
+    <Preview kinds={SAMPLE_KINDS} onBack={() => show("welcome")}>
+      <button type="button" className="k-go" onClick={() => show(me.stores.length ? "stores" : "find")}>{me.stores.length ? "Your stores" : "Find your store"}</button>
+    </Preview>
+  </main>
+);
 
 // ================================================================ Find a store
 let directory = null;

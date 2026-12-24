@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuSearch, LuSmartphone, LuStore, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
@@ -23,6 +23,8 @@ import { useAlertSave } from "./alerts.js";
 import { Photo } from "./alerts.jsx";
 import { cardSize, kindsOf, sizeLabel } from "./items.js";
 import { Cards, Choice, MensWomens, Row, Sheet, Switch } from "./parts.jsx";
+import Preview from "./preview.jsx";
+import { previewKinds } from "./previewKinds.js";
 import { money, useLook } from "./shared.js";
 
 const SITE = "https://www.syncstock.io";
@@ -54,6 +56,8 @@ export function Front() {
             <Link className="k-go" to="/store/signup">Create your alerts</Link>
             <button type="button" className="k-go k-line1" onClick={() => go("/browse")}>Browse inventory</button>
           </div>
+          {/* The app offers it on its own first screen */}
+          {!native() && previewKinds(items).length > 0 && <Link className="k-link k-front-try" to="/preview">Try it first, no sign-up</Link>}
         </div>
         {top && (
           <div className="k-ping">
@@ -71,6 +75,19 @@ export function Front() {
       <div className="k-title"><h2>Questions and answers</h2></div>
       <Faq />
     </>
+  );
+}
+
+// "Try it": the alert they'd get, before signing up
+export function TryIt() {
+  const { items, storeName, go, signedIn } = useLook();
+  const logo = useStoreInfo()?.logo_url;
+  const kinds = previewKinds(items);
+  if (!kinds.length) return <Navigate to="/" replace />;
+  return (
+    <Preview kinds={kinds} from={storeName} logo={logo} onBack={() => go("/")}>
+      {signedIn ? <button type="button" className="k-go" onClick={() => go(alertsPath("find"))}>Set a real alert</button> : <Link className="k-go" to="/store/signup">Create your alerts, free</Link>}
+    </Preview>
   );
 }
 
@@ -452,6 +469,7 @@ export function MenuSheet({ onClose }) {
       <h3>More</h3>
       {sells && row(LuBanknote, "Sell your items", () => go("/store/sell"), "Beta")}
       {signedIn && row(LuUser, wear ? "Profile and sizes" : "Profile", () => go("/store/profile"))}
+      {!signedIn && !native() && row(LuBell, "Try alerts first", () => go("/preview"))}
       {row(LuCircleHelp, "How alerts work", () => openSheet({ type: "how" }))}
       {native() && row(LuStore, "Your stores", () => toApp({ stores: "1" }))}
       {!inApp() && row(LuSmartphone, "Add to your home screen", () => openSheet({ type: "install" }))}

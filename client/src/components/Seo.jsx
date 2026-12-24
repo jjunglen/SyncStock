@@ -74,7 +74,9 @@ export default function Seo({ notFound = false }) {
                   ? `Shop ${info.name} — In stock now`
                   : path === "/coming-soon"
                     ? `Coming soon to ${info.name}`
-                    : info.name,
+                    : path === "/preview"
+                      ? `Try alerts from ${info.name}`
+                      : info.name,
             description: home
               ? `Get notified the moment your size is back in stock at ${info.name}. Save your sizes and track the items you want.`
               : label

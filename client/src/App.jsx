@@ -212,6 +212,8 @@ function App() {
       {/* A store's public catalog and product pages — no account needed */}
       <Route path="/browse" element={onStoreSite ? <StoreBrowse /> : <NotFound />} />
       <Route path="/p/:slug" element={onStoreSite ? <StoreProduct /> : <NotFound />} />
+      {/* Trying alerts out: the new look draws it (look/preview.jsx) */}
+      <Route path="/preview" element={onStoreSite ? <Navigate to="/" replace /> : <NotFound />} />
       {/* The store's Coming soon page (when the merchant turned it on) */}
       <Route path="/coming-soon" element={onStoreSite ? <StoreComingSoon /> : <NotFound />} />
       <Route path="/dashboard" element={<ProtectedRoute requireMerchant><MerchantDashboard /></ProtectedRoute>} />

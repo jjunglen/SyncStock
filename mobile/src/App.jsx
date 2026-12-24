@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ask } from "./api.js";
 import { readStoreLink, safePath, storeUrl } from "./link.js";
 import * as phone from "./phone.js";
-import { Email, Find, Offline, Opening, SignIn, Sizes, Stores, Verify, Welcome } from "./screens.jsx";
+import { Email, Find, Offline, Opening, SignIn, Sizes, Stores, TryIt, Verify, Welcome } from "./screens.jsx";
 
 // The app's own screens: everything before a store is open, and moving
 // between stores. A store itself is its live site, opened inside the app.
@@ -201,6 +201,7 @@ export default function App() {
   return (
     <div className="k-root s-root" key={screen}>
       {screen === "welcome" && <Welcome {...p} />}
+      {screen === "preview" && <TryIt {...p} />}
       {screen === "find" && <Find {...p} />}
       {screen === "signin" && <SignIn {...p} />}
       {screen === "email" && <Email {...p} />}
