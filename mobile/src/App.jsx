@@ -24,6 +24,7 @@ export default function App() {
   const [at, setAt] = useState({ screen: "start" });
   const now = useRef(EMPTY);
   const turn = useRef(0);
+  const left = useRef(false); // on the way to a store's page
 
   const keep = useCallback((changes) => {
     now.current = { ...now.current, ...changes };
@@ -38,6 +39,7 @@ export default function App() {
 
   // ---- Opening a store
   const enter = useCallback(async (store, to = "/") => {
+    left.current = false;
     show("opening", { store, to });
     const mine = turn.current;
     const { token } = now.current;
@@ -61,7 +63,9 @@ export default function App() {
       if (!res.ok) return wrong(res.status === 404 ? `${store.name} isn't on SyncStock right now.` : res.message);
     }
     await keep({ stores: inFront(now.current.stores, store) });
-    phone.goTo(url);
+    // Still behind the logo: the store's page takes over from it
+    phone.goTo(phone.opening() ? `${url}#launch=${Date.now()}` : url);
+    left.current = true;
     // The page never came (a tunnel, a dropped signal)
     setTimeout(() => wrong("This is taking longer than it should. Check your connection and try again."), 15000);
   }, [keep, show]);
@@ -176,6 +180,19 @@ export default function App() {
     set();
     dark.addEventListener("change", set);
     return () => dark.removeEventListener("change", set);
+  }, [at.screen]);
+
+  // ---- The logo opens onto the first screen. On the way into a store it
+  // waits for the store's page, unless that's slow.
+  useEffect(() => {
+    if (at.screen === "start") return undefined;
+    if (at.screen !== "opening") return void phone.open();
+    const asking = setTimeout(() => !left.current && phone.open(), 2500);
+    const leaving = setTimeout(phone.open, 6500);
+    return () => {
+      clearTimeout(asking);
+      clearTimeout(leaving);
+    };
   }, [at.screen]);
 
   const home = me.stores.length ? "stores" : "welcome";

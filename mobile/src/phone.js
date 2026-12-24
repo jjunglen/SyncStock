@@ -32,6 +32,10 @@ export const saved = {
 
 export const tap = () => quiet(Haptics.impact({ style: ImpactStyle.Light }));
 export const showPage = (url) => quiet(Browser.open({ url }));
+// The opening animation (public/reveal.js): the logo covers the first page
+// of a launch until it's told to open. Later pages have nothing to open.
+export const opening = () => !!window.__reveal?.waiting;
+export const open = () => window.__reveal?.open();
 // replace: swiping back from a store never lands on "Opening"
 export const goTo = (url) => window.location.replace(url);
 export const ready = (dark) => {

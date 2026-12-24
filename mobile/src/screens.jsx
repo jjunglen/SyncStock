@@ -52,19 +52,43 @@ function useScan(openLink) {
 }
 
 // ================================================================ First open
-const DIAL = ["9", "9.5", "10", "10.5", "11"];
+// No store picked yet, so it shows each kind of thing stores sell
+const DIALS = [
+  { row: ["9", "9.5", "10", "10.5", "11"], title: "Back in your size", text: "Size 10 just landed" },
+  { row: ["S", "M", "L", "XL", "2XL"], title: "Back in your size", text: "Size L just landed" },
+  { row: ["Packs", "Cards", "Boxes"], title: "Back in stock", text: "Your card just landed", words: true },
+  { row: ["Lamps", "Tables", "Chairs"], title: "Back in stock", text: "Your table just landed", words: true },
+];
+// Twice around, then it rests on the first
+function Dial() {
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (turn >= DIALS.length * 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const next = setTimeout(() => setTurn(turn + 1), 3000);
+    return () => clearTimeout(next);
+  }, [turn]);
+  const { row, title, text, words } = DIALS[turn % DIALS.length];
+  const mine = Math.floor(row.length / 2);
+  return (
+    <div className="s-dial" aria-hidden="true" key={turn}>
+      <div className={`s-dial-row ${words ? "s-words" : ""}`}>
+        <span className="s-side">{row.slice(0, mine).map((z) => <span key={z}>{z}</span>)}</span>
+        <span className="s-mine">{row[mine]}</span>
+        <span className="s-side">{row.slice(mine + 1).map((z) => <span key={z}>{z}</span>)}</span>
+      </div>
+      <div className="s-ping"><i><LuBell /></i><span><b>{title}</b><br />{text}</span></div>
+    </div>
+  );
+}
 export function Welcome({ show, openLink, at, me }) {
   const { scan, error, busy } = useScan(openLink);
   return (
     <main className="s-page s-welcome">
       <Mark />
-      <div className="s-dial" aria-hidden="true">
-        <div className="s-dial-row">{DIAL.map((z, i) => <span key={z} className={i === 2 ? "s-mine" : ""}>{z}</span>)}</div>
-        <div className="s-ping"><i><LuBell /></i><span><b>Back in your size</b><br />Size 10 just landed</span></div>
-      </div>
+      <Dial />
       <div className="s-bottom">
         {at.note && <p className="s-note" role="status">{at.note}</p>}
-        <Head title="Never miss your size">Pick a store and save your size. We'll alert you when something that fits comes in.</Head>
+        <Head title="Never miss a restock">Shoes, clothing, cards and more. We'll alert you when it's back.</Head>
         <Oops>{error}</Oops>
         <button type="button" className="k-go" onClick={() => show(me.stores.length ? "stores" : "find")}>{me.stores.length ? "Your stores" : "Find your store"}</button>
         <button type="button" className="k-go k-line1" disabled={busy} onClick={scan}><LuScanLine aria-hidden="true" />Scan a store's code</button>
@@ -201,7 +225,7 @@ export function SignIn({ at, show, signedIn, enter, home }) {
     <main className="s-page">
       <Back onClick={() => (first ? show("find") : store ? enter(store) : show(at.back || home))} />
       {store && <Logo store={store} big />}
-      <Head title={store ? `Get alerts from ${store.name}` : "Log in or sign up"}>{store ? "Save your sizes and hear the moment something lands. Free, always." : "One account for every store you follow."}</Head>
+      <Head title={store ? `Get alerts from ${store.name}` : "Log in or sign up"}>{store ? `${store.wear === false ? "Tell us what you want" : "Save your sizes"} and hear the moment something lands. Free, always.` : "One account for every store you follow."}</Head>
       <div className="s-stack">
         <button type="button" className="k-go" disabled={!!busy} onClick={() => use("apple")}><FaApple aria-hidden="true" />{busy === "apple" ? "Signing in" : "Continue with Apple"}</button>
         {phone.hasGoogle && <button type="button" className="k-go k-line1" disabled={!!busy} onClick={() => use("google")}><FcGoogle aria-hidden="true" />{busy === "google" ? "Signing in" : "Continue with Google"}</button>}

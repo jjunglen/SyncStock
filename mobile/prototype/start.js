@@ -25,6 +25,12 @@
     if (!boot.store) window.__search = boot.search ? `?${boot.search}` : "";
     document.documentElement.style.setProperty("--p-top", `${boot.top}px`);
     document.documentElement.style.setProperty("--p-bottom", `${boot.bottom}px`);
+    // The phone app adds this to every page (ios/App/App/CapacitorView.swift)
+    const reveal = document.getElementById("reveal");
+    if (reveal && !boot.web) {
+      window.__launch = boot.launch || "";
+      new Function(reveal.textContent)();
+    }
     window.__start();
   });
   window.parent.postMessage({ from: "syncstock", type: "ready" }, "*");

@@ -91,6 +91,8 @@ Store text: `mobile/store/listing.md`.
 - Its own screens: find, scan or type in a store, sign in, sizes, your stores, offline.
 - Inside a store it's the live site, with the phone's notifications, share sheet
   and haptics. Checkout opens over the app; Done goes back to the same pair.
+- Opening it: the logo turns into a window onto the page and grows to fill the
+  screen (`mobile/public/reveal.js`). App only; the website never runs it.
 - The first alert asks to turn on notifications.
 - Profile and the menu have "Your stores". The website's footer and "Add to your
   home screen" don't show in the app.

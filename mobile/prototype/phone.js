@@ -12,10 +12,12 @@ export const saved = {
 };
 export const tap = () => {};
 export const showPage = (url) => os.page(url);
+export const opening = () => !!window.__reveal?.waiting;
+export const open = () => window.__reveal?.open();
 export const goTo = (url) => {
   const u = new URL(url);
   u.searchParams.delete("app");
-  setTimeout(() => leave({ store: u.hostname.split(".")[0], path: u.pathname + u.search }), 350);
+  setTimeout(() => leave({ store: u.hostname.split(".")[0], path: u.pathname + u.search, launch: u.hash }), 350);
 };
 export const ready = () => {};
 export const scan = async () => {
