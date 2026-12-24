@@ -439,7 +439,7 @@ function ShopAll() {
   const clothes = items.some((i) => i.kind === "cloth");
   const what = !wear ? "Everything we have" : shoes && clothes ? "All our shoes and clothing" : shoes ? "All our shoes" : "All our clothing";
   return (
-    <section className={`k-tile k-all ${isAisle(newest.kind) ? "k-all-fill" : ""}`} aria-label="Everything in stock">
+    <section className={`k-tile k-all ${newest.kind === "shoe" || newest.kind === "kid" ? "" : "k-all-fill"}`} aria-label="Everything in stock">
       <div className="k-all-words">
         <button type="button" className="k-all-new" onClick={open}><b>Just dropped:</b> {newest.name}</button>
         <h2>Everything in stock</h2>

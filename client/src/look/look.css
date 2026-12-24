@@ -316,7 +316,10 @@ button.k-inset { display: block; }
 .k-all .k-all-go { flex-wrap: wrap; }
 .k-all .k-go { width: auto; flex: 1 1 auto; padding-inline: 8px; font-size: clamp(14px, 4.1vw, 16px); white-space: nowrap; background: #101113; color: #fff; }
 .k-all .k-line1 { background: none; color: #101113; border-color: #8d919b; }
-.k-all-photo { cursor: pointer; aspect-ratio: 1.5; }
+/* Shoe photos end right under the sole, so the room below it is ours: the
+   same all round as the words have */
+.k-all-photo { cursor: pointer; aspect-ratio: 1.6; margin: 0 12px 20px; }
+.k-all-photo img { object-position: 50% 100%; }
 .k-deals { background: #101113; color: #fff; margin-top: 18px; padding-bottom: 20px; }
 :root:not([data-theme="light"]) .k-deals { background: #1f2125; }
 .k-deals .k-title { padding: 18px 18px 10px; }
@@ -533,6 +536,7 @@ button.k-inset { display: block; }
   .k-hear .k-go { width: auto; flex: none; padding-inline: 24px; }
   .k-rise-view { height: 190px; }
   .k-all-words { padding: 26px 0 26px 28px; }
+  .k-all:not(.k-all-fill) .k-all-photo { align-self: end; margin: 0 20px 26px 12px; }
   .k-all .k-go { flex: none; padding-inline: 24px; }
   @media (max-width: 1079px) { .k-all .k-go { padding-inline: 12px; font-size: 15px; } }
   .k-totop { bottom: 24px; right: 24px; }
@@ -597,6 +601,7 @@ button.k-inset { display: block; }
   .k-logos img { width: 54px; height: 54px; }
   .k-hear p { font-size: 16px; }
   .k-all-words { padding-left: 52px; }
+  .k-all:not(.k-all-fill) .k-all-photo { margin: 0 32px 36px 12px; }
   .k-all h2 { font-size: 48px; }
   .k-all p { font-size: 16px; }
   .k-split { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -721,6 +726,7 @@ button.k-inset { display: block; }
 .k-wide .k-fill :is(.k-track, .k-photo) { aspect-ratio: 1.6; }
 .k-tile:has(.k-fill) .k-tag { left: 8px; right: auto; top: 8px; padding: 3px 9px; border-radius: 8px; background: #fff; }
 .k-tag:empty { display: none; }
+.k-all-fill .k-all-photo { aspect-ratio: 1.5; margin: 0; }
 .k-all-fill .k-all-photo img { object-fit: contain; object-position: 50% 50%; padding: 18px; }
 .k-aisles .k-tile { padding: 0; overflow: hidden; }
 .k-aisles [aria-pressed="true"] .k-tile { box-shadow: none; }

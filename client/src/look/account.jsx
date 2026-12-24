@@ -281,6 +281,7 @@ export function You() {
             // Picking shoes means wanting them: turns new arrivals on
             if (profile.notify_size_alerts || (await saveProfile({ notify_size_alerts: true }))) openSheet({ type: "notify", pick: true });
           })}
+          {wear && profile.notify_size_alerts && mySizes.length > 0 && row("How often", paceOf(profile)[1], () => openSheet({ type: "notify" }))}
           {row("Send alerts by", [profile.notify_email && "Email", profile.notify_inapp && "push"].filter(Boolean).join(", ") || "Off", () => openSheet({ type: "notify" }))}
           {row("Watching", `${alerts?.length || 0} ${alerts?.length === 1 ? "alert" : "alerts"}`, () => go(alertsPath("watch")))}
           {store?.sms_available && row("Text messages", profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number", () => go("/store/profile?all=1"))}
@@ -311,10 +312,11 @@ export function SizesSheet({ category, onClose }) {
 
 // How often new arrivals reach them (server utils/notifyPace.js)
 const PACES = [
-  ["now", "Right away", "As they land, except from 10pm to 8am."],
-  ["hourly", "Hourly", "Once an hour at most, up to 3 times a day, and never from 10pm to 8am."],
-  ["daily", "Once a day", "One summary, around 6pm."],
+  ["now", "Right away", "As they land, except from 10pm to 8am.", "as they land"],
+  ["hourly", "Hourly", "Once an hour at most, up to 3 times a day, and never from 10pm to 8am.", "hourly"],
+  ["daily", "Once a day", "One summary, around 6pm.", "once a day"],
 ];
+const paceOf = (profile) => PACES.find(([k]) => k === profile.notify_pace) || PACES[1];
 
 // pick: opens ready to pick shoes ("Only certain shoes")
 export function NotifySheet({ onClose, pick = false }) {
@@ -357,23 +359,32 @@ export function NotifySheet({ onClose, pick = false }) {
     if ((keep || saved) && !(await saveProfile({ size_alert_picks: keep }))) setDraft(undefined);
   };
   const worn = [...sizesOf(mySizes, "sneakers").map((z) => sizeLabel(z, women)), ...sizesOf(mySizes, "clothing")];
+  const arrivals = wear && profile.notify_size_alerts && mySizes.length > 0;
+  const pace = paceOf(profile);
+  // Long (every shoe line the store has), so it goes last, where it can't
+  // push the other settings out of sight. First when it's what they came for.
+  const which = arrivals && (
+    <>
+      <h3>Which new arrivals</h3>
+      <div className="k-inset k-tw">
+        <SizeAlertPicks picks={picks} sizes={worn} onChange={choosePicks} />
+      </div>
+    </>
+  );
   return (
     <Sheet title="Alert settings" onClose={onClose} kind="tall" foot={<button type="button" className="k-go" onClick={onClose}>Done</button>}>
       {wear && set("New arrivals in your size", "Any new pair that fits, even shoes you aren't tracking", "notify_size_alerts")}
-      {wear && profile.notify_size_alerts && (mySizes.length ? (
-        <div className="k-inset k-tw">
-          <SizeAlertPicks picks={picks} sizes={worn} onChange={choosePicks} />
-        </div>
-      ) : <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "sizes" })}>Add your sizes first</button>)}
-      {wear && profile.notify_size_alerts && mySizes.length > 0 && (
+      {wear && profile.notify_size_alerts && !mySizes.length && <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "sizes" })}>Add your sizes first</button>}
+      {pick && which}
+      {arrivals && (
         <>
-          <h3>How often</h3>
-          <Choice className="k-threes" label="How often for new arrivals" options={PACES.map(([k, label]) => [k, label])} value={profile.notify_pace || "hourly"} onChange={(notify_pace) => saveProfile({ notify_pace })} />
-          <p className="k-mute k-inset k-pacenote" role="status">{PACES.find(([k]) => k === (profile.notify_pace || "hourly"))[2]} Pairs you set an alert for always come right away.</p>
+          <h3>How often for new arrivals</h3>
+          <Choice className="k-threes" label="How often for new arrivals" options={PACES.map(([k, label]) => [k, label])} value={pace[0]} onChange={(notify_pace) => saveProfile({ notify_pace })} />
+          <p className="k-mute k-inset k-pacenote" role="status">{pace[2]} Pairs you set an alert for always come right away.</p>
         </>
       )}
       <h3>Send alerts by</h3>
-      {set("Email", "When something you want drops", "notify_email")}
+      {set("Email", arrivals ? `New arrivals ${pace[3]}. Alerts you set, right away` : "Right away, when something you set an alert for is in", "notify_email")}
       {set(native() ? "Inbox in the app" : "Inbox on this site", "Shows under Alerts, and sends push if it's on", "notify_inapp")}
       {isPushSupported() && (
         <div className="k-set">
@@ -383,6 +394,7 @@ export function NotifySheet({ onClose, pick = false }) {
       )}
       {store?.reminder_emails && profile.notify_email && set("Weekly reminder", "One email a week at most: things you missed that are still in stock, and new ones you might like", "notify_reminders")}
       {!store?.sms_available && <div className="k-set"><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">Coming soon</span></span></div>}
+      {!pick && which}
     </Sheet>
   );
 }
