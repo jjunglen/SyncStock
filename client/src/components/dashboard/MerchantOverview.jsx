@@ -27,6 +27,9 @@ const SOURCES = {
   buy_now: { label: "Buy now in SyncStock", color: "#7f77dd" },
   cart: { label: "Cart in SyncStock", color: "#1d9e75" },
   story: { label: "Instagram stories", color: "#d4537e" },
+  // Sales with no click saved (lib/purchaseLabels.js)
+  labsync: { label: "LabSync links", color: "var(--color-text-muted)" },
+  other: { label: "SyncStock", color: "var(--color-text-muted)" },
 };
 
 const count = (n) => Number(n || 0).toLocaleString();
@@ -278,6 +281,59 @@ function Heatmap({ heatmap }) {
   );
 }
 
+// Clicks, sales and revenue for each place buyers came from. Counted like
+// the Revenue number above, so the total matches it.
+function SalesBySource({ rows }) {
+  const total = (k) => rows.reduce((t, r) => t + (r[k] || 0), 0);
+  const revenue = total("revenue");
+  const cell = "py-2.5 pl-3 text-right align-top tabular-nums";
+  if (!rows.length) return <p className="mt-3 text-xs text-text-muted">No clicks or sales in this period yet.</p>;
+  return (
+    <table className="mt-3 w-full border-collapse text-sm">
+      <thead>
+        <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+          <th scope="col" className="pb-2 text-left font-semibold">Source</th>
+          {["Clicks", "Sales", "Revenue"].map((h) => (
+            <th key={h} scope="col" className="pb-2 pl-3 text-right font-semibold sm:w-28">{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => {
+          const source = SOURCES[r.channel] || { label: r.channel, color: "var(--color-text-muted)" };
+          return (
+            <tr key={r.channel} className="border-b border-border/60">
+              <th scope="row" className="py-2.5 text-left font-medium">
+                <span className="flex items-start gap-2">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm" style={{ background: source.color }} aria-hidden="true" />
+                  <span className="min-w-0 break-words leading-snug">
+                    {source.label}
+                    {r.assisted > 0 && <span className="block text-xs font-normal text-text-muted">+{count(r.assisted)} assisted</span>}
+                  </span>
+                </span>
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+                  <span className="block h-full rounded-full" style={{ width: `${revenue ? (r.revenue / revenue) * 100 : 0}%`, background: source.color }} />
+                </span>
+              </th>
+              <td className={`${cell} ${r.clicks ? "" : "text-text-muted"}`}>{r.clicks === null ? "–" : count(r.clicks)}</td>
+              <td className={`${cell} ${r.sales ? "" : "text-text-muted"}`}>{count(r.sales)}</td>
+              <td className={`${cell} ${r.revenue ? "font-semibold" : "text-text-muted"}`}>{money(r.revenue)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+      <tfoot>
+        <tr className="font-semibold">
+          <th scope="row" className="pt-2.5 text-left font-semibold">Total</th>
+          {[count(total("clicks")), count(total("sales")), money(revenue)].map((v, i) => (
+            <td key={i} className="pl-3 pt-2.5 text-right tabular-nums">{v}</td>
+          ))}
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
 // A product photo, or a plain tile when there's none or the link broke
 // (Shopify drops files once a listing is deleted)
 function Thumb({ src }) {
@@ -450,6 +506,15 @@ export default function MerchantOverview({ sample }) {
           {data && <Heatmap heatmap={data.heatmap} />}
         </Panel>
       </div>
+
+      {data?.sales_by_source && (
+        <Panel className="mb-4" title="Sales by source" sub="Where buyers came from. Bars show each one's share of revenue, after refunds.">
+          <SalesBySource rows={data.sales_by_source} />
+          {data.sales_by_source.some((r) => r.assisted > 0) && (
+            <p className="mt-3 text-xs text-text-muted">Assisted: they bought another size, or added another item to the same order. Not counted in sales or revenue.</p>
+          )}
+        </Panel>
+      )}
 
       <Panel title="Top products" sub="Most viewed in this period. Tap one to see the dashboard for it.">
         {data && !data.products.length && <p className="mt-3 text-xs text-text-muted">No product views in this period yet.</p>}

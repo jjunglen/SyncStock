@@ -2,6 +2,7 @@ const { sequelize } = require("../config/database.js");
 const { QueryTypes, Op } = require("sequelize");
 const { AlertClick, Purchase, User, Account } = require("../models/index.js");
 const { getPagination, buildMeta } = require("../utils/pagination.js");
+const { mergeSources } = require("../utils/salesBySource.js");
 const { WEBSITE_SOURCES, IN_STORE_SOURCE } = require("../utils/signupSource.js");
 
 const getSourcingDemand = async (req, res) => {
@@ -383,6 +384,25 @@ const getOverview = async (req, res) => {
       GROUP BY 1 ORDER BY 2 DESC
     `);
 
+    // Sales and revenue by where the buyer came from: the channel of the
+    // click behind each sale. Counted like the Revenue number (exact size,
+    // after refunds, cancelled left out), so the rows add up to it.
+    // labsync / other: no click saved, as on the Purchases page.
+    const soldBy = await q(`
+      SELECT
+        CASE WHEN c.id IS NOT NULL THEN COALESCE(c.channel, 'buy_now')
+          WHEN p.attribution_source = 'labsync' THEN 'labsync' ELSE 'other' END AS channel,
+        COUNT(*) FILTER (WHERE p.match_type = 'exact')::int AS sales,
+        COUNT(*) FILTER (WHERE p.match_type <> 'exact')::int AS assisted,
+        COALESCE(SUM(GREATEST(p.price_paid - p.refunded_amount, 0)) FILTER (WHERE p.match_type = 'exact'), 0)::float AS revenue
+      FROM purchases p LEFT JOIN alert_clicks c ON c.id = p.click_id AND c.store_id = p.store_id
+      WHERE p.store_id = :storeId AND p.cancelled_at IS NULL AND ${inRange("p.purchased_at")}
+        AND NOT (p.refunded_amount > 0 AND p.refunded_amount >= COALESCE(p.price_paid, 0))
+        ${product ? `AND (p.shopify_variant_id IN (SELECT shopify_variant_id FROM ${items} i) OR lower(p.product_name) IN ${productNames})` : ""}
+      GROUP BY 1
+    `);
+    const salesBySource = mergeSources(sources, soldBy);
+
     const heatmap = await q(`
       WITH d AS (
         SELECT generate_series((NOW() AT TIME ZONE :tz)::date - 90, (NOW() AT TIME ZONE :tz)::date, INTERVAL '1 day')::date AS day
@@ -429,7 +449,7 @@ const getOverview = async (req, res) => {
       ORDER BY at DESC LIMIT 8
     `);
 
-    return res.status(200).json({ success: true, data: { range, product, days, funnel, sources, heatmap, products, activity } });
+    return res.status(200).json({ success: true, data: { range, product, days, funnel, sources, sales_by_source: salesBySource, heatmap, products, activity } });
   } catch (error) {
     console.error("Get overview error:", error.message);
     return res.status(500).json({ success: false, message: "Failed to load the dashboard" });

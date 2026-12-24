@@ -38,12 +38,20 @@ const overview = (range, product) => {
   const sum = (key) => days.slice(range).reduce((n, d) => n + d[key], 0);
   const clicks = sum("clicks");
   const bought = days.slice(range).filter((d) => d.revenue).length;
+  const sources = shop.month ? [["email", 0.58], ["buy_now", 0.27], ["cart", 0.15]].map(([channel, part]) => ({ channel, clicks: Math.round(clicks * part) })) : [];
+  // Each sale goes to one source, so the panel adds up to Revenue
+  const sold = days.slice(range).filter((d) => d.revenue);
+  const salesBySource = sources.map((s, n) => {
+    const mine = sold.filter((_, i) => [0, 1, 0, 2][i % 4] === n);
+    return { ...s, sales: mine.length, assisted: 0, revenue: mine.reduce((t, d) => t + d.revenue, 0) };
+  }).sort((a, b) => b.revenue - a.revenue);
   return {
     range,
     product,
     days,
     funnel: shop.month ? { tracking: Math.round(94 * share), alerted: Math.round((range < 30 ? 38 : 71) * share), clicked: Math.max(bought, Math.round((range < 30 ? 17 : 39) * share)), bought } : { tracking: 0, alerted: 0, clicked: 0, bought: 0 },
-    sources: shop.month ? [["email", 0.58], ["buy_now", 0.27], ["cart", 0.15]].map(([channel, part]) => ({ channel, clicks: Math.round(clicks * part) })) : [],
+    sources,
+    sales_by_source: salesBySource,
     heatmap: Array.from({ length: 91 }, (_, i) => ({ day: isoDay(90 - i), visitors: day(90 - i).visitors })),
     products: shop.month ? products.slice(4, 10).map((p, i) => ({ shopify_product_id: p.id, name: p.name, image_url: p.image, views: Math.round((412 - i * 57) * (range < 30 ? 0.3 : 1)), clicks: 38 - i * 5, waiting: 14 - i * 2, sold: Math.max(0, 4 - i) })) : [],
     activity: activity().slice(0, 7),

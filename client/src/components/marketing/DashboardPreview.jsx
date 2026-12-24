@@ -31,7 +31,7 @@ const sampleDay = (offset) => {
   const alerts = Math.round((18 + wave(offset, 3) * 30) * growth);
   const clicks = Math.round(alerts * (0.35 + wave(offset, 4) * 0.2) + visitors * 0.08);
   const sales = wave(offset, 5) < 0.55 ? 1 + Math.floor(wave(offset, 6) * 3) : 0;
-  return { day: isoDay(offset), visitors, views, alerts, clicks, revenue: sales * (180 + Math.round(wave(offset, 7) * 140)) };
+  return { day: isoDay(offset), visitors, views, alerts, clicks, sales, revenue: sales * (180 + Math.round(wave(offset, 7) * 140)) };
 };
 
 const PRODUCTS = [
@@ -58,6 +58,21 @@ const sample = (range) => {
   for (let offset = range * 2 - 1; offset >= 0; offset--) days.push(sampleDay(offset));
   const heatmap = [];
   for (let offset = 90; offset >= 0; offset--) heatmap.push({ day: isoDay(offset), visitors: sampleDay(offset).visitors });
+  const sources = [
+    { channel: "email", clicks: Math.round(540 * scale) },
+    { channel: "story", clicks: Math.round(486 * scale) },
+    { channel: "buy_now", clicks: Math.round(210 * scale) },
+    { channel: "cart", clicks: Math.round(160 * scale) },
+  ];
+  // Each day's sales go to one source, so the panel adds up to Revenue
+  const sold = [0, 1, 0, 2, 1, 0, 3];
+  const salesBySource = sources
+    .map((s, n) => {
+      const mine = days.slice(range).filter((d, i) => sold[i % sold.length] === n);
+      const sum = (key) => mine.reduce((t, d) => t + d[key], 0);
+      return { ...s, sales: sum("sales"), assisted: 0, revenue: sum("revenue") };
+    })
+    .sort((a, b) => b.revenue - a.revenue);
   return {
     range,
     product: null,
@@ -68,12 +83,8 @@ const sample = (range) => {
       clicked: Math.round(241 * scale),
       bought: Math.round(58 * scale),
     },
-    sources: [
-      { channel: "email", clicks: Math.round(540 * scale) },
-      { channel: "buy_now", clicks: Math.round(210 * scale) },
-      { channel: "cart", clicks: Math.round(160 * scale) },
-      { channel: "story", clicks: Math.round(120 * scale) },
-    ],
+    sources,
+    sales_by_source: salesBySource,
     heatmap,
     products: PRODUCTS.map((p) => ({
       ...p,
@@ -85,12 +96,14 @@ const sample = (range) => {
   };
 };
 
+// The story card's numbers are the 30-day story row above
+const story = sample(30).sales_by_source.find((s) => s.channel === "story");
 const STORIES = {
   stories_on: true,
-  clicks: 486,
-  purchases: 11,
-  revenue: 2915,
-  conversion_rate: 11 / 486,
+  clicks: story.clicks,
+  purchases: story.sales,
+  revenue: story.revenue,
+  conversion_rate: story.sales / story.clicks,
   top: [],
 };
 
