@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LuBell, LuCheck, LuChevronDown, LuChevronRight, LuSearch, LuSmartphone } from "react-icons/lu";
+import { LuBell, LuCheck, LuChevronDown, LuChevronLeft, LuChevronRight, LuSearch, LuSmartphone } from "react-icons/lu";
 import api from "../lib/api.js";
 import { SIZES_BY_CATEGORY } from "../lib/categories.js";
 import { cardPrefsLabel } from "../lib/alertOptions.js";
@@ -29,7 +29,9 @@ export function Alerts({ view }) {
   const hasSoon = shoes && !!releases && !releases.off && !releases.failed;
   const params = new URLSearchParams(view.search);
   const said = params.get("show");
-  const asked = ["find", "new", "watch"].includes(said) || (said === "soon" && hasSoon) ? said : null;
+  // "popular": Find, with everything popular as a list
+  const popular = said === "popular";
+  const asked = popular ? "find" : ["find", "new", "watch"].includes(said) || (said === "soon" && hasSoon) ? said : null;
   const [text, setText] = useState(params.get("q") || "");
   const unread = (inbox || []).filter((n) => !n.read).length;
   // Where it opens is decided once: reading the last new one stays put
@@ -59,7 +61,7 @@ export function Alerts({ view }) {
             ref={box} type="search" value={text} placeholder={say} aria-label={say} autoComplete="off" autoCorrect="off" enterKeyHint="search"
             onChange={(e) => {
               setText(e.target.value);
-              if (tab !== "find" && tab !== "soon") show("find");
+              if (popular || (tab !== "find" && tab !== "soon")) show("find");
             }}
           />
         </form>
@@ -72,7 +74,7 @@ export function Alerts({ view }) {
         ))}
       </div>
       {!tab && <p className="k-mute k-inset" role="status">Loading</p>}
-      {tab === "find" && <Find q={text.trim()} />}
+      {tab === "find" && <Find key={popular} q={text.trim()} popularOnly={popular && !text.trim()} />}
       {tab === "soon" && <Upcoming q={text.trim()} list={releases?.items} />}
       {tab === "new" && (signedIn ? <Inbox /> : <LogIn what="what's new for you" show="new" />)}
       {tab === "watch" && (signedIn ? <Watching /> : <LogIn what="what you're watching" show="watch" />)}
@@ -91,7 +93,7 @@ function LogIn({ what, show }) {
 
 const FIRST = 12;
 const FEW = 6;
-function Find({ q }) {
+function Find({ q, popularOnly }) {
   const { items, go, wear } = useLook();
   const list = useNotHere();
   const [more, setMore] = useState({ q: "", n: 0 });
@@ -108,6 +110,18 @@ function Find({ q }) {
   // then what's sold out.
   const popular = q ? [] : match.filter((x) => x.of === "popular");
   const grid = q ? match : match.filter((x) => x.of === "out");
+  if (popularOnly && popular.length) {
+    return (
+      <section aria-label="Popular here">
+        <div className="k-listhead k-popularhead">
+          <button type="button" className="k-back" aria-label="Back to Find" onClick={() => go(alertsPath("find"), { replace: true })}><LuChevronLeft aria-hidden="true" /></button>
+          <h2>Popular here</h2><span className="k-mute">{popular.length}</span>
+        </div>
+        <WantedGrid items={popular.slice(0, more.n || 24)} plain />
+        {popular.length > (more.n || 24) && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setMore({ q, n: (more.n || 24) + 24 })}>Show more</button></div>}
+      </section>
+    );
+  }
   return (
     <>
       {inStock > 0 && (
@@ -116,7 +130,10 @@ function Find({ q }) {
         </button>
       )}
       {!list && <div className="k-grid k-ghosts" role="status" aria-label="Loading">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
-      {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail"><WantedCards items={popular} plain /></Rail>}
+      {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail">
+          <WantedCards items={popular.slice(0, FIRST)} plain />
+          {popular.length > FIRST && <button type="button" className="k-seeall" onClick={() => go(alertsPath("popular"))}><span>See all {popular.length}</span><span className="k-ring"><LuChevronRight aria-hidden="true" /></span></button>}
+        </Rail>}
       {grid.length > 0 && (
         <section aria-label={q ? "Matches" : "Sold out"}>
           {!q && <h2 className="k-month">Sold out</h2>}

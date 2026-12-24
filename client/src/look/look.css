@@ -680,6 +680,8 @@ button.k-inset { display: block; }
 .k-rail .k-card { flex: 0 0 176px; scroll-snap-align: start; }
 .k-bigrail .k-card { flex-basis: 250px; }
 .k-bigrail .k-name { font-size: 16px; }
+.k-seeall { flex: 0 0 150px; scroll-snap-align: end; display: grid; place-content: center; justify-items: center; gap: 12px; border-radius: 20px; background: var(--k-tile); font-size: 16px; font-weight: 700; }
+.k-popularhead { padding: 18px 18px 10px; } .k-popularhead h2 { font-size: 20px; margin-right: 8px; }
 @media (hover: none) { .k-railtop { min-height: 0; } .k-railtop .k-ring { display: none; } }
 
 /* The next drop: the biggest thing on the tab */

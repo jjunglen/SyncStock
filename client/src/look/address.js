@@ -57,7 +57,7 @@ export const listPath = (f, q) => {
 export const HOME = "/store/dashboard";
 export const ALERTS = "/store/dashboard?tab=alerts";
 // Its tabs: finding a pair (how it opens), what's new, release dates
-// ahead ("soon"), what they watch
+// ahead ("soon"), what they watch. "popular" is Find's whole popular list
 export const alertsPath = (show, q) => `${ALERTS}${show ? `&show=${show}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
 // Which screen an address is
