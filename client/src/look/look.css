@@ -371,8 +371,16 @@ button.k-inset { display: block; }
 .k-find svg { width: 21px; height: 21px; }
 .k-find input { flex: 1; min-width: 0; height: 100%; font: inherit; font-size: 16px; background: none; border: 0; outline: 0; color: inherit; }
 .k-find input::placeholder, .k-price input::placeholder { color: var(--k-mute); }
-.k-elsewhere { padding: 26px 0 10px; max-width: 680px; }
+.k-elsewhere { padding: 0 0 10px; }
 .k-elsewhere > a { width: auto; margin: 16px 18px 0; }
+@media (min-width: 700px) { .k-elsewhere > a { max-width: 320px; } }
+.k-elsewhere > .k-ghosts { padding-top: 0; }
+/* From beyond this store: on its own ground */
+.k-band { margin-top: 28px; padding-bottom: 18px; background: var(--k-tile); }
+.k-band > .k-month { padding-top: 22px; }
+.k-band .k-ghosts span { background: var(--k-raise); }
+.k-band .k-line1 { background: var(--k-raise); }
+@media (min-width: 700px) { .k-band { margin-inline: 18px; border-radius: 26px; } }
 
 :is(.k-kinds, .k-models) + .k-split { margin-top: 8px; }
 
@@ -455,6 +463,9 @@ button.k-inset { display: block; }
 .k-sheet-foot { padding: 12px 18px 0; border-top: 1px solid var(--k-line); display: grid; gap: 2px; }
 .k-over-side { align-items: stretch; justify-content: flex-end; }
 .k-sheet-side { width: min(340px, 88%); max-height: none; height: 100%; border-radius: 28px 0 0 28px; animation-name: k-side; padding-top: calc(20px + var(--k-safe-top)); }
+/* On its way out (leave.js): a copy, only to look at */
+.k-away, .k-away * { pointer-events: none !important; animation: none !important; }
+.k-away .k-sheet::before { display: none !important; }
 @keyframes k-up { from { transform: translateY(60%); } }
 @keyframes k-side { from { transform: translateX(100%); } }
 @keyframes k-fade { from { opacity: 0; } }
@@ -652,6 +663,53 @@ button.k-inset { display: block; }
 .k-want .k-tile { cursor: pointer; }
 .k-day { aspect-ratio: 1.5; margin-bottom: 14px; display: grid; place-content: center; justify-items: center; font-weight: 700; color: #101113; }
 .k-day svg { width: 30px; height: 30px; color: #5f626b; }
+.k-day b { font-size: 44px; line-height: 1; }
+.k-date { background: #101113; color: #fff; border-radius: 8px; padding: 3px 9px; margin: -2px 0 0 -4px; font-weight: 600; }
+.k-month { font-size: 20px; padding: 26px 18px 12px; }
+.k-soonnote { margin: 8px 18px 0; max-width: 62ch; font-size: 13px; }
+.k-ago { display: grid; font-size: 13px; padding: 0 6px; }
+
+/* A row to swipe, its title on top. Arrows only with a mouse, and only the
+   way there's more (scrollFade.js marks the row) */
+.k-railtop { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 24px 18px 12px; box-sizing: content-box; }
+.k-railtop h2 { flex: 1; font-size: 20px; }
+.k-railtop .k-ring { transition: opacity .2s; }
+.k-rail:not(:has(> .k-strip:is([data-fade="left"], [data-fade="both"]))) .k-railprev, .k-rail:not(:has(> .k-strip:is([data-fade="right"], [data-fade="both"]))) .k-railnext { opacity: .3; pointer-events: none; }
+.k-rail:not(:has(> .k-strip:is([data-fade="left"], [data-fade="right"], [data-fade="both"]))) .k-ring { display: none; }
+.k-rail > .k-strip { padding-top: 2px; padding-bottom: 16px; align-items: stretch; }
+.k-rail .k-card { flex: 0 0 176px; scroll-snap-align: start; }
+.k-bigrail .k-card { flex-basis: 250px; }
+.k-bigrail .k-name { font-size: 16px; }
+@media (hover: none) { .k-railtop { min-height: 0; } .k-railtop .k-ring { display: none; } }
+
+/* The next drop: the biggest thing on the tab */
+.k-drops .k-drop { flex: 0 0 100%; padding: 8px; border-radius: 26px; }
+.k-drops .k-drop:not(:only-child) { flex-basis: 90%; }
+.k-drop .k-tile { margin: 0; padding: 4px 8px; border-radius: 18px; display: grid; align-content: center; }
+/* The whole shoe, nothing trimmed */
+.k-drop .k-photo { aspect-ratio: 4 / 3; } .k-drop .k-gal:not(:has(.k-dots)) { padding: 0; }
+.k-drop .k-day { margin: 0; } .k-drop .k-day b { font-size: 72px; }
+.k-drop-say { padding: 14px 10px 8px; display: flex; flex-direction: column; flex: 1; }
+.k-drop-say .k-name { padding: 2px 0 4px; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.k-drop-out { color: var(--k-hot); font-weight: 700; }
+.k-drop-say .k-alertme { margin-top: auto; min-height: 48px; }
+.k-drop-say .k-mute { padding-bottom: 14px; }
+
+/* Coming up: dates down a line, the month held at the top */
+.k-months { display: grid; gap: 8px 32px; padding: 0 18px; }
+@media (min-width: 1080px) { .k-months { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+.k-monthcol h3 { position: sticky; top: var(--k-top); z-index: 3; background: var(--k-bg); font-size: 16px; padding: 10px 0; }
+.k-timeline { list-style: none; margin: 0; padding: 0; }
+.k-timeline > li { position: relative; display: flex; gap: 14px; }
+.k-timeline time { width: 40px; flex: none; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 12px 0; font-size: 12px; color: var(--k-mute); }
+.k-timeline time b { font-size: 22px; color: var(--k-ink); }
+.k-timeline > li::before { content: ""; position: absolute; left: 19px; top: 60px; bottom: -6px; width: 2px; border-radius: 1px; background: var(--k-line); }
+.k-timeline > li:last-child::before { content: none; }
+.k-droprow { padding: 8px 0; border: 0; min-height: 74px; }
+.k-droprow .k-thumb { width: 84px; cursor: pointer; }
+.k-bellbtn { transition: background .2s, color .2s, border-color .2s; }
+.k-bellbtn.k-set-on { background: #e4f4ea; color: #14532d; border-color: transparent; }
+:root:not([data-theme="light"]) .k-bellbtn.k-set-on { background: #12301d; color: #a8e5bd; }
 .k-alertme { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 44px; margin-top: 8px; border-radius: 12px; background: var(--k-ink); color: var(--k-onink); font-weight: 700; }
 .k-alertme svg { width: 17px; height: 17px; }
 .k-alertme.k-set-on { background: #e4f4ea; color: #14532d; }
@@ -667,10 +725,16 @@ button.k-inset { display: block; }
 .k-atop .k-find { grid-column: 1 / -1; margin: 2px 0 0; max-width: none; background: #fff; color: #101113; }
 .k-atop .k-find input::placeholder { color: #5f626b; }
 .k-tabs button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+/* Four tabs: short names on a phone, the full ones still read aloud */
+.k-short { display: none; }
+@media (max-width: 599px) {
+  .k-tabs4 .k-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .k-tabs4 .k-short { display: inline; }
+  .k-tabs4 button { padding-inline: 4px; gap: 5px; }
+}
 .k-count { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; line-height: 1; background: var(--k-line); color: var(--k-ink); }
 .k-hotcount { background: #b94f05; color: #fff; }
-.k-wantpicks { padding-top: 14px; padding-bottom: 14px; gap: 8px; }
-.k-alerts .k-tabs + .k-grid, .k-alerts .k-instock + .k-grid { margin-top: 16px; }
+.k-alerts :is(.k-tabs, .k-instock) + section > .k-grid:first-child { margin-top: 16px; }
 .k-instock { display: flex; align-items: center; gap: 10px; width: calc(100% - 36px); min-height: 50px; margin: 14px 18px 0; padding: 8px 16px; border-radius: 16px; background: #e4f4ea; color: #14532d; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 :root:not([data-theme="light"]) .k-instock { background: #12301d; color: #a8e5bd; }
 .k-instock svg { width: 19px; height: 19px; flex: none; }
@@ -751,6 +815,12 @@ button.k-inset { display: block; }
   .k-nonew .k-go { width: auto; padding-inline: 22px; white-space: nowrap; }
   .k-other .k-sizes { grid-template-columns: repeat(5, 1fr); }
   .k-want .k-alertme { min-height: 46px; }
+  .k-rail .k-card { flex-basis: 220px; } .k-bigrail .k-card { flex-basis: 300px; }
+  .k-drops .k-drop { display: grid; grid-template-columns: minmax(0, min(52%, 480px)) minmax(0, 1fr); flex-basis: 100%; }
+  .k-drops .k-drop:not(:only-child) { flex-basis: 88%; }
+  .k-drop-say { justify-content: center; padding: 20px 28px; }
+  .k-drop-say .k-name { font-size: 28px; }
+  .k-drop-say .k-alertme { margin-top: 6px; max-width: 280px; }
 }
 @media (min-width: 1080px) {
   .k-atop { grid-template-columns: auto minmax(0, 1fr) minmax(0, 480px); gap: 20px; padding: 34px 40px; margin-top: 26px; } .k-atop h1 { font-size: 38px; }
@@ -767,6 +837,11 @@ button.k-inset { display: block; }
 .k-deal-good h2 { color: #14532d; } .k-deal-good h2 svg { fill: none; stroke: currentColor; }
 :root:not([data-theme="light"]) .k-deal.k-deal-good { background: #12301d; } :root:not([data-theme="light"]) .k-deal-good h2 { color: #a8e5bd; }
 .k-listtop { gap: 22px; }
+.k-group { font-size: 16px; padding: 18px 18px 6px; }
+.k-listtop + section .k-group { width: fit-content; margin-top: -36px; padding-top: 5px; }
+.k-readies { display: grid; gap: 12px; padding: 4px 18px 8px; }
+.k-ready { flex-wrap: wrap; padding: 12px; border: 1px solid var(--k-edge); border-radius: 20px; }
+.k-ready .k-alertme { flex: 1 0 100%; margin: 0; }
 a.k-name { color: inherit; }
 .k-tw button[aria-pressed] { min-height: 42px; padding-inline: 16px; }
 .k-tw .rounded-xl button { min-height: 42px; }

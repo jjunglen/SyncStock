@@ -4,7 +4,7 @@ import { LuBell, LuCheck, LuEye, LuFlame, LuShare2, LuShoppingBag, LuTag, LuX } 
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { useCart } from "../lib/cart.js";
-import { SIZES_BY_CATEGORY } from "../lib/categories.js";
+import { GS_SIZES, SIZES_BY_CATEGORY } from "../lib/categories.js";
 import { countProductClick } from "../lib/productClick.js";
 import { productIdFromParam, productPath } from "../lib/productPath.js";
 import { applyPageMeta } from "../lib/pageMeta.js";
@@ -15,6 +15,7 @@ import { shoePath } from "./address.js";
 import { useAlertSet, useOptions } from "./alerts.js";
 import { NotYourSize } from "./alerts.jsx";
 import { isAisle, mensOf, sizeLabel } from "./items.js";
+import { openSheets, useLeave } from "./leave.js";
 import { Choice, Gallery, MensWomens, Sheet, Swap } from "./parts.jsx";
 import CardPrefsPicker from "../components/dashboard/CardPrefsPicker.jsx";
 import { EMPTY_CARD_PREFS, isSealedOnly, savedCardPrefs } from "../lib/alertOptions.js";
@@ -50,6 +51,7 @@ function Gone({ onClose }) {
 function ShoeOver({ children, onClose, name }) {
   const box = useRef(null);
   const close = useRef(onClose);
+  useLeave(box);
   // The card's photo grows into the page (the rest settles in around it)
   useLayoutEffect(() => {
     const from = takeTapped();
@@ -69,11 +71,11 @@ function ShoeOver({ children, onClose, name }) {
     page?.setAttribute("inert", "");
     document.documentElement.classList.add("k-locked");
     box.current?.focus({ preventScroll: true });
-    const key = (e) => e.key === "Escape" && !document.querySelector(".k-sheet:not(.k-sheet-shoe)") && close.current();
+    const key = (e) => e.key === "Escape" && !openSheets(".k-sheet:not(.k-sheet-shoe)") && close.current();
     window.addEventListener("keydown", key);
     return () => {
       window.removeEventListener("keydown", key);
-      if (!document.querySelector(".k-sheet:not(.k-sheet-shoe)")) {
+      if (!openSheets(".k-sheet:not(.k-sheet-shoe)")) {
         page?.removeAttribute("inert");
         document.documentElement.classList.remove("k-locked");
       }
@@ -214,7 +216,8 @@ export function AlertSheet({ target, preset = {}, onClose }) {
   const [prefs, setPrefs] = useState(() => savedCardPrefs(profile) || EMPTY_CARD_PREFS);
   // Shoes and clothing have a size chart; anything else its own options
   const charted = (SIZES_BY_CATEGORY[target.category] || []).length > 0;
-  const chart = charted ? SIZES_BY_CATEGORY[target.category] : isCard ? [] : target.sizes || [];
+  // Grade school pairs only come in youth sizes
+  const chart = charted ? (target.category === "sneakers" && /\(GS\)/.test(target.name) ? GS_SIZES : SIZES_BY_CATEGORY[target.category]) : isCard ? [] : target.sizes || [];
   const [sizes, setSizes] = useState(() => {
     const said = preset.size == null ? [] : chart.filter((z) => (typeof preset.size === "number" ? mensOf(z) === preset.size : z === preset.size));
     if (!charted) return chart.length === 1 ? chart : [];

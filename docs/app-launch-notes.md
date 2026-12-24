@@ -19,11 +19,27 @@ Live since 2026-12-20.
 ### Alerts is now where you find what isn't here
 - A header at the top with one search bar: "Never miss your pair" (shoe and
   clothing stores) or "Never miss a restock" (everyone else).
-- Three tabs: **Find a pair**, **New for you**, **Watching**. It opens on New
+- Tabs: **Find a pair**, **New for you**, **Upcoming** (stores that sell sneakers),
+  **Watching**. On phones the first two read Find and New. It opens on New
   for you when something is unread.
 - Find a pair shows popular here (the store's own best sellers it has none of),
   then sold out.
 - Open to everyone. Setting an alert asks for an account.
+
+- **Upcoming**: **Just released** (the last 30 days), then the next two months by month, from StockX, each one tap from an
+  alert. A pair with no photo yet shows its date. The tab is hidden
+  until `STOCKX_RELEASES=on` is set on the server.
+- Each section has its own shape: **Next drop** (one big card), **Coming up** (a
+  timeline by month), **Just released** and **Popular here** (rows to swipe),
+  **Sold out** (a grid), **More to watch for** (StockX, on gray). New for you is
+  grouped by day, and Watching starts with **Ready to buy**.
+- An alert set from StockX also matches by style code, so it goes off even when
+  a store words the name its own way.
+
+### Closing a pop-up
+- It shrinks back into the card, row or button it came from, on the site and on
+  the app's own screens. Side menus slide back out. Off for people who turned
+  motion down.
 
 ### Getting an alert, from anywhere
 - **Home**, nothing new in a size: "Alert me for size 16", with what's still in

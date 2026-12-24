@@ -99,6 +99,8 @@ export default function Look() {
     () => (stock.status === "ok" ? isWearStore(stock.items) : !store || (store.enabled_categories || []).some((c) => c === "sneakers" || c === "clothing")),
     [stock.status, stock.items, store],
   );
+  // Sells sneakers: release dates mean something here
+  const shoes = wear && (!store || (store.enabled_categories || []).includes("sneakers"));
   const mySizes = (wear && shopper.profile?.sizes) || NO_SIZES;
   const isMine = useCallback((i) => mySizes.includes(i.size), [mySizes]);
   const ready = stock.status === "ok";
@@ -216,7 +218,7 @@ export default function Look() {
 
   const storeName = store?.name || "";
   const look = {
-    ...stock, ...shopper, signedIn: !!signedIn, signedOut: signedIn === false, storeName, wear, now, kind, setKind, dial, setDial: (k, z) => setDials({ ...dial, [k]: z }),
+    ...stock, ...shopper, signedIn: !!signedIn, signedOut: signedIn === false, storeName, wear, shoes, now, kind, setKind, dial, setDial: (k, z) => setDials({ ...dial, [k]: z }),
     women, setWomen, two, setTwo, mySizes, isMine, go, navigate, openShoe, openSheet: setSheet, cartCount: cart.length,
     theme, toggleTheme, startCount: shown.count, onCount,
   };

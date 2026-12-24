@@ -21,6 +21,22 @@ export const STORES = {
 };
 const facts = (s) => ({ id: s.subdomain, name: s.name, subdomain: s.subdomain, status: "active", logo_url: s.logo ? image(s.logo) : null, enabled_categories: s.categories, categories: s.categories, other_category_name: s.other_name || "Other", other_name: s.other_name, sms_available: false, sell_enabled: false, search_indexing: true, coming_soon: false });
 
+// Shoes a store doesn't list, made up from the sold-out samples
+const elsewhere = (words) => {
+  const say = String(words || "").toLowerCase().split(/\s+/).filter(Boolean);
+  return boot.stores.laboratory.out.filter((x) => x.category === "sneakers" && say.every((w) => x.name.toLowerCase().includes(w))).slice(0, 10)
+    .map((x, n) => ({ productId: `e${n}`, title: `${x.name} (sample)`, productType: "sneakers", styleId: `SAMPLE-${200 + n}`, image_url: image(x.image), urlKey: null }));
+};
+
+// Release dates, made up: sold-out samples just out or still to come
+const DAYS = [-3, 1, -9, 16, -19, 30, 0, 44];
+const releases = () =>
+  boot.stores.laboratory.out.filter((x) => x.category === "sneakers").slice(0, DAYS.length).map((x, n) => {
+    const day = new Date(boot.started + DAYS[n] * 86400000);
+    const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((v) => String(v).padStart(2, "0")).join("-");
+    return { name: `${x.name} (sample ${n + 1})`, brand: x.brand, sku: `SAMPLE-${100 + n}`, image: n % 3 === 2 ? null : image(x.image), date, retail: 150 + n * 5, stockx_product_id: `s${n}`, stockx_url_key: null };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+
 // Arrivals spread over the last week, so Home has something in every part
 const minute = Math.floor(boot.started / 60000);
 const age = (n) => (n < 8 ? 4 + n * 9 : n < 30 ? 90 + (n - 8) * 40 : n < 80 ? 1500 + (n - 30) * 150 : 11000 + n * 20);
@@ -109,6 +125,7 @@ export const answer = (method, full, body = {}, { store, app } = {}) => {
     const s = boot.stores[store];
     return ok({ popular: s.popular.map((x) => ({ ...x, image: image(x.image) })), out: s.out.map((x) => ({ ...x, image: image(x.image) })) });
   }
+  if (is("GET", "/inventory/releases")) return ok(boot.stores[store].items.some((i) => i[4] === "sneakers") ? { items: releases() } : { off: true, items: [] });
   const product = /^\/inventory\/product\/(\d+)$/.exec(path);
   if (product) return ok({ sizes: catalog(store).filter((i) => i[1] === product[1]).map((i) => ({ id: i[0], size: i[5], price: i[6], in_stock: true })) });
   if (method === "POST" && /^\/inventory\//.test(path)) return ok({});
@@ -159,7 +176,7 @@ export const answer = (method, full, body = {}, { store, app } = {}) => {
   if (path === "/users/size-picks/line") return ok({ line: null });
   if (path === "/users/size-picks/suggest") return ok(q.get("q") ? { families: [], lines: [{ name: "Jordan 4" }].filter((l) => l.name.toLowerCase().includes(q.get("q").toLowerCase())), shoes: [], typed: { name: q.get("q"), count: 0 } } : { lines: ["Jordan 1", "Jordan 4", "Dunk", "Yeezy Boost 350", "Kobe"].map((name) => ({ name, models: [] })), more: [] });
   if (path.startsWith("/inventory/trackable")) return ok([]);
-  if (path === "/stockx/search") return ok([]);
+  if (path === "/stockx/search") return ok(elsewhere(q.get("q")));
   console.warn("prototype: no answer for", method, path);
   return method === "GET" ? ok([]) : no(501, "Not in the prototype");
 };

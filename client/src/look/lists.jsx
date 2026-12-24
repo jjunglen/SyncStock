@@ -5,7 +5,7 @@ import { cardImage } from "../lib/cardImage.js";
 import { CARD_KINDS, POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickPicks, readSearch } from "./engine.js";
 import { AlertsHead } from "./account.jsx";
 import { matchWanted, useNotHere } from "./alerts.js";
-import { Elsewhere, WantedGrid } from "./alerts.jsx";
+import { Elsewhere, WantedGrid } from "./wanted.jsx";
 import { NO_FILTERS, alertsPath, listPath, readFilters } from "./address.js";
 import { COUNTING, readPlace, savePlace } from "./data.js";
 import { cardSize, isAisle, kindName, kindsOf, sizeLabel, sizeOrder } from "./items.js";

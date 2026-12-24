@@ -42,12 +42,14 @@ const SEARCH_CACHE_MS = 10 * 60 * 1000;
 const SEARCH_CACHE_MAX = 500;
 const searchCache = new Map();
 
-const searchStockX = async (query, pageSize = 10) => {
+// only: which results to look for a photo of (the rest are left out)
+const searchStockX = async (query, pageSize = 10, only = null) => {
   const key = `${query.trim().toLowerCase().replace(/\s+/g, " ")}|${pageSize}`;
-  const hit = searchCache.get(key);
+  const hit = only ? null : searchCache.get(key);
   if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) return hit.results;
 
-  const results = await fetchStockXSearch(query, pageSize);
+  const results = await fetchStockXSearch(query, pageSize, only);
+  if (only) return results;
   if (searchCache.size >= SEARCH_CACHE_MAX) {
     searchCache.delete(searchCache.keys().next().value); // drop the oldest
   }
@@ -55,7 +57,7 @@ const searchStockX = async (query, pageSize = 10) => {
   return results;
 };
 
-const fetchStockXSearch = async (query, pageSize) => {
+const fetchStockXSearch = async (query, pageSize, only) => {
   const token = await getAccessToken();
 
   const response = await fetch(
@@ -77,7 +79,8 @@ const fetchStockXSearch = async (query, pageSize) => {
   }
 
   // Photos are checked and remembered in stockxImages.service.js
-  return withStockxImages(data.products || []);
+  const products = data.products || [];
+  return withStockxImages(only ? products.filter(only) : products);
 };
 
 module.exports = { searchStockX, getAccessToken, STOCKX_BASE_URL };

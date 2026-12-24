@@ -87,6 +87,38 @@ export function useWanted() {
   return list;
 }
 
+// ---- Shoes with a release date ahead (Alerts → Upcoming). The server may
+// still be making its first list: asked again until it's there.
+let releases = null;
+export function useReleases(want) {
+  const [now, setNow] = useState(releases);
+  useEffect(() => {
+    if (!want || releases) return undefined;
+    let active = true;
+    let timer = 0;
+    let tries = 0;
+    const ask = () =>
+      api
+        .get("/inventory/releases")
+        .then((res) => {
+          const data = res.data.data;
+          if (data.building && (tries += 1) < 12) {
+            if (active) timer = setTimeout(ask, 4000);
+            return;
+          }
+          if (!data.building) releases = data;
+          if (active) setNow(data);
+        })
+        .catch(() => active && setNow({ items: [], failed: true }));
+    ask();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [want]);
+  return now;
+}
+
 // ---- The shopper: profile, alerts and inbox
 export function useShopper(signedIn) {
   const [profile, setProfile] = useState(null);

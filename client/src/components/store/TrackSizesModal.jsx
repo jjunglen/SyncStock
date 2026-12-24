@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuBellRing, LuCheck, LuX } from "react-icons/lu";
 import Button from "../ui/Button.jsx";
@@ -6,6 +6,7 @@ import Spinner from "../ui/Spinner.jsx";
 import api from "../../lib/api.js";
 import { SIZES_BY_CATEGORY } from "../../lib/categories.js";
 import { showToast } from "../../lib/toast.js";
+import { useLeave } from "../../look/leave.js";
 import { getMySizes, trackSizes, trackedMessage, useTrackedSizes } from "../../lib/quickTrack.js";
 
 // "Want to know when it's in your size?" — opened by a product's Track
@@ -15,6 +16,8 @@ import { getMySizes, trackSizes, trackedMessage, useTrackedSizes } from "../../l
 // has in stock right now are marked.
 // preselect: a size picked on the product page, picked here too.
 export default function TrackSizesModal({ item, onClose, preselect = null }) {
+  const panel = useRef(null);
+  useLeave(panel);
   const tracked = useTrackedSizes(item);
   const chart = SIZES_BY_CATEGORY[item.category || "sneakers"] || [];
   const [inStock, setInStock] = useState(() => new Set(item.size && item.available !== 0 ? [item.size] : []));
@@ -105,7 +108,7 @@ export default function TrackSizesModal({ item, onClose, preselect = null }) {
   return createPortal(
     <div className="fixed inset-0 z-[55] flex items-end justify-center md:items-center md:p-4" role="dialog" aria-modal="true" aria-labelledby="track-sizes-title">
       <div className="pop-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="pop-panel relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-surface text-text md:max-w-md md:rounded-2xl">
+      <div ref={panel} className="pop-panel relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-surface text-text md:max-w-md md:rounded-2xl">
         <div className="flex items-start gap-3 border-b border-border p-4">
           {item.image_url && (
             <img src={item.image_url} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain p-0.5" />

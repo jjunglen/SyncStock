@@ -25,6 +25,19 @@ export function useNotHere() {
     );
   }, [wanted, items, status]);
 }
+// Signed out, an alert starts with an account, then lands back on it
+export const useAsk = () => {
+  const { signedIn, openSheet, go } = useLook();
+  return (target, preset) => {
+    if (signedIn) openSheet({ type: "alert", target, preset });
+    else go(`/store/signup?redirect=${encodeURIComponent(alertsPath("find", target.name))}`);
+  };
+};
+export const useWatched = () => {
+  const { alerts } = useLook();
+  return useMemo(() => new Set((alerts || []).filter((a) => a.active).map((a) => a.product_name?.toLowerCase())), [alerts]);
+};
+
 export const wordsOf = (q) => plain(q).replace(/[^a-z0-9.'&/-]+/g, " ").split(" ").filter(Boolean);
 export const matchWanted = (list, q) => {
   const words = Array.isArray(q) ? q : wordsOf(q);

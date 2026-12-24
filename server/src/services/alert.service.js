@@ -9,6 +9,7 @@ const { sameSize } = require("../utils/otherSizes.js");
 const { otherSizeChart } = require("./otherSizeChart.service.js");
 const { cardMeetsPreferences } = require("../utils/cardDetails.js");
 const { matchesAnyPick } = require("../utils/shoeLines.js");
+const { styleKey, sameStyle } = require("../utils/styleCode.js");
 
 // An alert set by name ("Track by name" on Track): fires for any product
 // whose name has every word, in the chosen size (or any size)
@@ -16,19 +17,25 @@ const isNameAlert = (alert) => alert.attributes?.match === "keywords";
 const nameWords = (text) => String(text || "").toLowerCase().split(/\s+/).filter(Boolean);
 
 // Alerts this restock or price drop answers. Sneakers and clothing match
-// on the exact name and size, as before. "Other" items (snowboards,
+// on the exact name and size, or, for a pair picked from StockX (Upcoming,
+// search), on its style code: a store may word its name another way. "Other" items (snowboards,
 // rings…) also match name alerts, and sizes match however they're
 // written ("158" = "158cm").
 const findMatchingAlerts = async (store, inventory) => {
   if (inventory.category !== "other") {
-    return Alert.findAll({
+    const byStyle = styleKey(inventory.sku) !== null;
+    const found = await Alert.findAll({
       where: {
         store_id: store.id,
         active: true,
         size: inventory.size,
-        product_name: { [Op.iLike]: inventory.product_name },
+        ...(byStyle
+          ? { [Op.or]: [{ product_name: { [Op.iLike]: inventory.product_name } }, { stockx_product_id: { [Op.ne]: null }, sku: { [Op.ne]: null } }] }
+          : { product_name: { [Op.iLike]: inventory.product_name } }),
       },
     });
+    const name = String(inventory.product_name || "").toLowerCase();
+    return byStyle ? found.filter((a) => a.product_name?.toLowerCase() === name || sameStyle(a.sku, inventory.sku)) : found;
   }
   const candidates = await Alert.findAll({
     where: {

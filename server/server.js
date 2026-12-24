@@ -98,6 +98,8 @@ if (process.env.NODE_ENV === "production" || process.env.RUN_DIGEST === "true") 
       console.error("Digest flush error:", err.message),
     );
   });
+  // Alerts → Upcoming: the first list, ready before anyone opens it
+  setTimeout(() => require("./src/services/releases.service.js").refreshReleases(), 20 * 1000);
   // Every minute: "Dropping soon" reminders, about an hour before a
   // Coming soon item's drop time (dropReminder.service.js)
   cron.schedule("0 * * * * *", () => {

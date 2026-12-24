@@ -4,6 +4,7 @@ import { FcGoogle } from "react-icons/fc";
 import { LuBell, LuChevronLeft, LuChevronRight, LuCloudOff, LuEye, LuEyeOff, LuLink, LuMail, LuPlus, LuScanLine, LuSearch, LuX } from "react-icons/lu";
 import { SIZES_BY_CATEGORY } from "../../client/src/lib/categories.js";
 import { sizeLabel } from "../../client/src/look/items.js";
+import { useLeave } from "../../client/src/look/leave.js";
 import Preview from "../../client/src/look/preview.jsx";
 import { SAMPLE_KINDS } from "../../client/src/look/previewKinds.js";
 import markDark from "../../client/public/brand/syncstock-mark-dark.png";
@@ -192,6 +193,7 @@ function LinkSheet({ openLink, onClose }) {
 
 export function Sheet({ title, onClose, children }) {
   const box = useRef(null);
+  useLeave(box);
   useEffect(() => {
     const before = document.activeElement;
     if (!box.current.contains(before)) box.current.focus({ preventScroll: true });

@@ -8,6 +8,7 @@ import { native, plugin } from "../lib/native.js";
 import { showToast } from "../lib/toast.js";
 import { putInCart } from "./data.js";
 import { cardSize, isAisle, sizeLabel } from "./items.js";
+import { openSheets, useLeave } from "./leave.js";
 import { productPath } from "../lib/productPath.js";
 import { buyNow, condOf, dealWords, money, showPhoto, useLook } from "./shared.js";
 
@@ -241,9 +242,11 @@ export function Cards({ items, listKey, wideFirst = false, big = false, start = 
 
 // ---- Pop-ups: from the bottom on phones, in the middle on bigger screens,
 // from the side for the menu. The page behind can't be reached or scrolled.
+// Closed, it shrinks back into what opened it (leave.js).
 export function Sheet({ title, onClose, children, foot, kind = "", wide = false, note }) {
   const box = useRef(null);
   const close = useRef(onClose);
+  useLeave(box);
   useEffect(() => {
     close.current = onClose;
   });
@@ -258,7 +261,7 @@ export function Sheet({ title, onClose, children, foot, kind = "", wide = false,
     return () => {
       window.removeEventListener("keydown", key);
       // The next pop-up may already be open (cart → checkout)
-      if (!document.querySelector(".k-sheet")) {
+      if (!openSheets()) {
         page?.removeAttribute("inert");
         document.documentElement.classList.remove("k-locked");
         before?.focus?.({ preventScroll: true });

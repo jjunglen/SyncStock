@@ -41,6 +41,13 @@ router.get(
   resolveStoreFromSubdomain, attachCategoryFold,
   require("../controllers/catalog.controller.js").getWanted,
 );
+// Release dates ahead, from StockX
+router.get(
+  "/releases",
+  publicLimiter,
+  resolveStoreFromSubdomain, attachCategoryFold,
+  require("../controllers/catalog.controller.js").getReleases,
+);
 // Suggestions under the search box while typing
 router.get("/suggest", suggestLimiter, resolveStoreFromSubdomain, attachCategoryFold, suggestSearch);
 // The store's Coming soon page (when the merchant turned it on)

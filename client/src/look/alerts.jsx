@@ -1,127 +1,35 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LuBell, LuCheck, LuChevronDown, LuChevronRight, LuFootprints, LuPackage, LuSearch, LuSmartphone } from "react-icons/lu";
+import { LuBell, LuCheck, LuChevronDown, LuChevronRight, LuSearch, LuSmartphone } from "react-icons/lu";
 import api from "../lib/api.js";
-import { cardImage } from "../lib/cardImage.js";
 import { SIZES_BY_CATEGORY } from "../lib/categories.js";
 import { cardPrefsLabel } from "../lib/alertOptions.js";
 import { getPushSubscriptionStatus, subscribeToPush } from "../lib/push.js";
-import { searchAlertPath } from "../lib/searchAlert.js";
 import { showToast } from "../lib/toast.js";
 import { NO_FILTERS, alertsPath, listPath } from "./address.js";
+import { useReleases } from "./data.js";
 import { matchWanted, useAlertSave, useAlertSet, useNotHere, wordsOf } from "./alerts.js";
 import { hasWords } from "./engine.js";
 import { mensOf, sizeLabel } from "./items.js";
 import { Num } from "./Num.jsx";
 import { MensWomens, Sheet, Switch } from "./parts.jsx";
-import { money, showPhoto, useLook } from "./shared.js";
+import { money, useLook } from "./shared.js";
+import { Upcoming } from "./upcoming.jsx";
+import { Elsewhere, Photo, Rail, WantedCards, WantedGrid } from "./wanted.jsx";
 
 const AppQr = lazy(() => import("./AppQr.jsx"));
 
-// A row's photo. A sold pair's photo can be gone from the store: a plain
-// icon then, not a broken picture
-export function Photo({ src }) {
-  const { wear } = useLook();
-  const [bad, setBad] = useState(null);
-  const Icon = wear ? LuFootprints : LuPackage;
-  return src && bad !== src ? <img src={cardImage(src, 200)} alt="" loading="lazy" onError={() => setBad(src)} /> : <Icon className="k-nophoto" aria-hidden="true" />;
-}
-
-// Signed out, an alert starts with an account, then lands back on it
-const useAsk = () => {
-  const { signedIn, openSheet, go } = useLook();
-  return (target, preset) => {
-    if (signedIn) openSheet({ type: "alert", target, preset });
-    else go(`/store/signup?redirect=${encodeURIComponent(alertsPath("find", target.name))}`);
-  };
-};
-const targetOf = (x) => ({ name: x.name, sku: x.sku, image: x.image, category: x.category, store_product_id: x.product_id || undefined, sizes: x.sizes, card_kinds: x.card_kinds });
-const useWatched = () => {
-  const { alerts } = useLook();
-  return useMemo(() => new Set((alerts || []).filter((a) => a.active).map((a) => a.product_name?.toLowerCase())), [alerts]);
-};
-
-// ================================================================ Not here yet
-// Something the store doesn't have right now: its photo, and one button
-const TAG = { popular: "Popular here", out: "Sold out" };
-function WantedCard({ item, on }) {
-  const { go } = useLook();
-  const ask = useAsk();
-  const [bad, setBad] = useState(false);
-  const act = () => (on ? go(alertsPath("watch")) : ask(targetOf(item)));
-  return (
-    <article className="k-card k-want">
-      <div className="k-tile" onClick={act}>
-        <div className="k-tag"><span>{TAG[item.of]}</span></div>
-        {item.image && !bad ? (
-          <div className={`k-gal ${item.category === "sneakers" ? "" : ["clothing", "trading_cards"].includes(item.category) ? "k-whole" : "k-whole k-fill"}`}>
-            <span className="k-photo">
-              <img src={cardImage(item.image, 500)} alt="" loading="lazy" decoding="async" ref={(img) => img?.complete && img.naturalWidth > 0 && showPhoto(img)} onLoad={(e) => showPhoto(e.currentTarget)} onError={() => setBad(true)} />
-            </span>
-          </div>
-        ) : (
-          <div className="k-day"><LuBell aria-hidden="true" /></div>
-        )}
-      </div>
-      <button type="button" className="k-name" onClick={act}>{item.name}</button>
-      <div className="k-foot">
-        <button type="button" className={`k-alertme ${on ? "k-set-on" : ""}`} aria-label={on ? `Alert on for ${item.name}, see your alerts` : `Alert me about ${item.name}`} onClick={act}>
-          {on ? <LuCheck aria-hidden="true" /> : <LuBell aria-hidden="true" />}{on ? "Alert on" : "Alert me"}
-        </button>
-      </div>
-    </article>
-  );
-}
-export function WantedGrid({ items }) {
-  const on = useWatched();
-  return <div className="k-grid">{items.map((i) => <WantedCard key={`${i.of}${i.name}`} item={i} on={on.has(i.name.toLowerCase())} />)}</div>;
-}
-
-// Shoes the store doesn't list, from StockX, each one tap from an alert
-export function Elsewhere({ words, ask = {}, skip }) {
-  const { items, signedIn, wear } = useLook();
-  const start = useAsk();
-  const [found, setFound] = useState({ words: "", list: [] });
-  useEffect(() => {
-    if (!signedIn || !wear || words.length < 3) return undefined;
-    const stop = new AbortController();
-    const t = setTimeout(() => {
-      api
-        .get(`/stockx/search?q=${encodeURIComponent(words)}`, { signal: stop.signal })
-        .then((res) => setFound({ words, list: res.data.data || [] }))
-        .catch(() => {});
-    }, 700);
-    return () => {
-      clearTimeout(t);
-      stop.abort();
-    };
-  }, [words, signedIn, wear]);
-  const have = useMemo(() => new Set([...items.map((i) => i.name.toLowerCase()), ...(skip || [])]), [items, skip]);
-  const list = found.words === words ? found.list.filter((x) => x.title && !have.has(x.title.toLowerCase())).slice(0, 6) : [];
-  const category = !wear ? "other" : ask.kind === "cloth" ? "clothing" : "sneakers";
-  const preset = { size: ask.size, cond: ask.cond, hi: ask.hi };
-  return (
-    <section className="k-elsewhere">
-      {list.length > 0 && <h2 className="k-sub">Get told when it lands</h2>}
-      {list.map((x) => (
-        <div key={x.productId || x.title} className="k-row">
-          <span className="k-thumb k-white">{x.image_url && <img src={x.image_url} alt="" loading="lazy" />}</span>
-          <span className="k-grow k-row-name">{x.title}</span>
-          <button type="button" className="k-pill" aria-label={`Alert for ${x.title}`} onClick={() => start({ name: x.title, sku: x.styleId, image: x.image_url, category, stockx_product_id: x.productId, stockx_url_key: x.urlKey }, preset)}><LuBell aria-hidden="true" />Alert</button>
-        </div>
-      ))}
-      <Link className={list.length ? "k-quiet" : "k-go"} to={searchAlertPath(words, category, signedIn)}>Alert me for "{words}"</Link>
-    </section>
-  );
-}
-
 // ================================================================ Alerts
-// One header to find something, then three tabs, so nothing sits far down.
+// One header to find something, then its tabs, so nothing sits far down.
 // Something new and unread opens on that instead.
 export function Alerts({ view }) {
-  const { inbox, alerts, signedIn, signedOut, go, wear } = useLook();
+  const { inbox, alerts, signedIn, signedOut, go, wear, shoes } = useLook();
+  const releases = useReleases(shoes);
+  // Only once the server says there is one, so the tab never flashes by
+  const hasSoon = shoes && !!releases && !releases.off && !releases.failed;
   const params = new URLSearchParams(view.search);
-  const asked = ["find", "new", "watch"].includes(params.get("show")) ? params.get("show") : null;
+  const said = params.get("show");
+  const asked = ["find", "new", "watch"].includes(said) || (said === "soon" && hasSoon) ? said : null;
   const [text, setText] = useState(params.get("q") || "");
   const unread = (inbox || []).filter((n) => !n.read).length;
   // Where it opens is decided once: reading the last new one stays put
@@ -131,8 +39,9 @@ export function Alerts({ view }) {
   const show = (k) => go(alertsPath(k), { replace: true, list: true });
   const box = useRef(null);
   const tabs = [
-    ["find", wear ? "Find a pair" : "Find it", 0],
-    ["new", "New for you", unread],
+    ["find", wear ? "Find a pair" : "Find it", 0, "Find"],
+    ["new", "New for you", unread, "New"],
+    ...(hasSoon ? [["soon", "Upcoming", 0]] : []),
     ["watch", "Watching", alerts?.length || 0],
   ];
   const say = wear ? "Search any shoe" : "Search for an item";
@@ -150,20 +59,21 @@ export function Alerts({ view }) {
             ref={box} type="search" value={text} placeholder={say} aria-label={say} autoComplete="off" autoCorrect="off" enterKeyHint="search"
             onChange={(e) => {
               setText(e.target.value);
-              if (tab !== "find") show("find");
+              if (tab !== "find" && tab !== "soon") show("find");
             }}
           />
         </form>
       </section>
-      <div className="k-seg k-tabs" role="group" aria-label="Alerts">
-        {tabs.map(([k, label, n]) => (
+      <div className={`k-seg k-tabs ${hasSoon ? "k-tabs4" : ""}`} role="group" aria-label="Alerts">
+        {tabs.map(([k, label, n, short]) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => show(k)}>
-            {label}{n > 0 && <span className={`k-count ${k === "new" ? "k-hotcount" : ""}`}><Num n={n} /></span>}
+            {hasSoon && short ? <><span className="k-long">{label}</span><span className="k-short" aria-hidden="true">{short}</span></> : label}{n > 0 && <span className={`k-count ${k === "new" ? "k-hotcount" : ""}`}><Num n={n} /></span>}
           </button>
         ))}
       </div>
       {!tab && <p className="k-mute k-inset" role="status">Loading</p>}
       {tab === "find" && <Find q={text.trim()} />}
+      {tab === "soon" && <Upcoming q={text.trim()} list={releases?.items} />}
       {tab === "new" && (signedIn ? <Inbox /> : <LogIn what="what's new for you" show="new" />)}
       {tab === "watch" && (signedIn ? <Watching /> : <LogIn what="what you're watching" show="watch" />)}
     </div>
@@ -180,21 +90,24 @@ function LogIn({ what, show }) {
 }
 
 const FIRST = 12;
+const FEW = 6;
 function Find({ q }) {
   const { items, go, wear } = useLook();
   const list = useNotHere();
-  const [pick, setPick] = useState("all");
-  const [n, setN] = useState(FIRST);
-  const kinds = [["popular", "Popular"], ["out", "Sold out"]].filter(([k]) => list?.some((x) => x.of === k));
-  const of = kinds.some(([k]) => k === pick) ? pick : "all";
+  const [more, setMore] = useState({ q: "", n: 0 });
+  // Searching: a few of the store's own, so the other shoes sit close by
+  const n = more.q === q && more.n ? more.n : q ? FEW : FIRST;
   const match = useMemo(() => matchWanted(list || [], q), [list, q]);
-  const shown = match.filter((x) => of === "all" || x.of === of);
   const inStock = useMemo(() => {
     const words = wordsOf(q);
     return words.length ? items.filter((i) => hasWords(i.text, words)).length : 0;
   }, [items, q]);
   const names = useMemo(() => match.map((x) => x.name.toLowerCase()), [match]);
   const nothing = q ? `We don't have "${q}" yet. Set an alert and we'll tell you if it lands.` : wear ? "Search for any shoe above and we'll tell you when it lands." : "Nothing is sold out right now. Search for something and we'll tell you when it lands.";
+  // Searching: every match in one grid. Otherwise what's popular to swipe,
+  // then what's sold out.
+  const popular = q ? [] : match.filter((x) => x.of === "popular");
+  const grid = q ? match : match.filter((x) => x.of === "out");
   return (
     <>
       {inStock > 0 && (
@@ -202,26 +115,23 @@ function Find({ q }) {
           <LuCheck aria-hidden="true" /><span className="k-grow"><Num n={inStock} /> in stock now for "{q}"</span><LuChevronRight aria-hidden="true" />
         </button>
       )}
-      {kinds.length > 1 && (
-        <div className="k-picks k-wantpicks" role="group" aria-label="Show">
-          {[["all", "All"], ...kinds].map(([k, label]) => (
-            <button key={k} type="button" className={`k-pill ${of === k ? "k-on" : ""}`} aria-pressed={of === k} onClick={() => { setPick(k); setN(FIRST); }}>
-              {label}<span className="k-mute"><Num n={match.filter((x) => k === "all" || x.of === k).length} /></span>
-            </button>
-          ))}
-        </div>
-      )}
       {!list && <div className="k-grid k-ghosts" role="status" aria-label="Loading">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
-      {shown.length > 0 && <WantedGrid items={shown.slice(0, n)} />}
-      {shown.length > n && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setN(n + 24)}>Show more</button></div>}
-      {list && !shown.length && <div className="k-empty"><p>{nothing}</p></div>}
+      {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail"><WantedCards items={popular} plain /></Rail>}
+      {grid.length > 0 && (
+        <section aria-label={q ? "Matches" : "Sold out"}>
+          {!q && <h2 className="k-month">Sold out</h2>}
+          <WantedGrid items={grid.slice(0, n)} plain={!q} />
+          {grid.length > n && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setMore({ q, n: n + 24 })}>Show more</button></div>}
+        </section>
+      )}
+      {list && !match.length && <div className="k-empty"><p>{nothing}</p></div>}
       {q.length > 1 && <Elsewhere words={q} skip={names} />}
     </>
   );
 }
 
 function Inbox() {
-  const { inbox, readInbox, go, byId, openSheet } = useLook();
+  const { inbox, readInbox, go, byId, openSheet, now } = useLook();
   const [all, setAll] = useState(false);
   const list = inbox || [];
   const open = (n) => {
@@ -237,18 +147,28 @@ function Inbox() {
       </div>
     );
   }
+  // Today, the week before it, then the rest
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const groups = [["Today", today, Infinity], ["This week", today - 6 * 86400000, today], ["Earlier", -Infinity, today - 6 * 86400000]]
+    .map(([title, from, to]) => [title, (all ? list : list.slice(0, 10)).filter((n) => new Date(n.sent_at) >= from && new Date(n.sent_at) < to)])
+    .filter(([, some]) => some.length);
   return (
     <div className="k-lists">
       <div className="k-listtop">
         {list.some((n) => !n.read) && <button type="button" className="k-link" onClick={() => readInbox()}>Mark all read</button>}
         <button type="button" className="k-link" onClick={() => openSheet({ type: "clearinbox" })}>Clear all</button>
       </div>
-      {(all ? list : list.slice(0, 10)).map((n) => (
-        <button key={n.id} type="button" className="k-row" onClick={() => open(n)}>
-          <span className="k-thumb"><Photo src={n.image_url} /></span>
-          <span className="k-grow"><span className="k-row-name">{n.message}</span><span className="k-mute">{new Date(n.sent_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{n.inventory_id && !byId.has(n.inventory_id) ? ", sold" : ""}</span></span>
-          {!n.read && <i className="k-dot"><span className="sr-only">New</span></i>}
-        </button>
+      {groups.map(([title, some]) => (
+        <section key={title}>
+          <h2 className="k-group">{title}</h2>
+          {some.map((n) => (
+            <button key={n.id} type="button" className="k-row" onClick={() => open(n)}>
+              <span className="k-thumb"><Photo src={n.image_url} /></span>
+              <span className="k-grow"><span className="k-row-name">{n.message}</span><span className="k-mute">{new Date(n.sent_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{n.inventory_id && !byId.has(n.inventory_id) ? ", sold" : ""}</span></span>
+              {!n.read && <i className="k-dot"><span className="sr-only">New</span></i>}
+            </button>
+          ))}
+        </section>
       ))}
       {!all && list.length > 10 && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setAll(true)}>See all {list.length}</button></div>}
     </div>
@@ -257,6 +177,9 @@ function Inbox() {
 
 function Watching() {
   const { alerts, openSheet, women, go } = useLook();
+  const row = (a) => <AlertRow key={a.id} alert={a} onEdit={() => openSheet({ type: "editalert", id: a.id })} women={women} />;
+  const ready = (alerts || []).filter((a) => a.in_stock);
+  const rest = (alerts || []).filter((a) => !a.in_stock);
   return (
     <div className="k-lists">
       {alerts && !alerts.length && (
@@ -265,7 +188,8 @@ function Watching() {
           <button type="button" className="k-go" onClick={() => go(alertsPath("find"), { replace: true })}>Find something to watch</button>
         </div>
       )}
-      {(alerts || []).map((a) => <AlertRow key={a.id} alert={a} onEdit={() => openSheet({ type: "editalert", id: a.id })} women={women} />)}
+      {ready.length > 0 && <section><h2 className="k-group">Ready to buy</h2><div className="k-readies">{ready.map(row)}</div></section>}
+      {rest.length > 0 && <section>{ready.length > 0 && <h2 className="k-group">Still watching</h2>}{rest.map(row)}</section>}
       <button type="button" className="k-set" onClick={() => openSheet({ type: "notify" })}><span className="k-grow">Alert settings</span><LuChevronRight aria-hidden="true" /></button>
     </div>
   );
@@ -287,14 +211,14 @@ function AlertRow({ alert: a, onEdit, women }) {
   const size = a.size ? (/^[\dA-Z/.]{1,9}$/.test(a.size) ? `Size ${sizeLabel(a.size, women)}` : a.size) : ["sneakers", "clothing"].includes(a.category) ? "Any size" : "";
   const words = [size, priceWords(a), a.category === "trading_cards" ? cardPrefsLabel(a) : a.condition_preference === "brand_new" ? "new" : a.condition_preference === "pre_owned" ? "pre-owned" : ""].filter(Boolean).join(", ");
   return (
-    <div className={`k-row ${a.active ? "" : "k-off"}`}>
+    <div className={`k-row ${a.active ? "" : "k-off"} ${a.in_stock ? "k-ready" : ""}`}>
       <span className="k-thumb k-white"><Photo src={a.image_url} /></span>
       <span className="k-grow">
         <button type="button" onClick={onEdit} aria-label={`Edit alert for ${a.product_name}`}><span className="k-row-name">{a.product_name}</span></button>
         <span className="k-mute">{words[0].toUpperCase() + words.slice(1)}</span>
-        {a.in_stock && <button type="button" className="k-pill k-nowin" onClick={() => go(`/store/dashboard?item=${a.in_stock.id}&alert=${a.id}`)}>In stock now, {money(Math.round(Number(a.in_stock.price)))}</button>}
       </span>
       <Switch on={a.active} label={`Notifications for ${a.product_name}`} onChange={toggle} />
+      {a.in_stock && <button type="button" className="k-alertme k-set-on" onClick={() => go(`/store/dashboard?item=${a.in_stock.id}&alert=${a.id}`)}>In stock now, {money(Math.round(Number(a.in_stock.price)))}<LuChevronRight aria-hidden="true" /></button>}
     </div>
   );
 }

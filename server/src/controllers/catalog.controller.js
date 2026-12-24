@@ -124,4 +124,17 @@ const getWanted = async (req, res) => {
   }
 };
 
-module.exports = { getCatalog, getWanted };
+// GET /api/inventory/releases — shoes with a release date ahead, from
+// StockX (Alerts → Upcoming)
+const getReleases = async (req, res) => {
+  try {
+    const data = await require("../services/releases.service.js").releasesFor(req.store);
+    res.set("Cache-Control", data.building ? "no-store" : "public, max-age=300");
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error("Releases error:", error.message);
+    return res.status(500).json({ success: false, message: "Failed to load" });
+  }
+};
+
+module.exports = { getCatalog, getWanted, getReleases };

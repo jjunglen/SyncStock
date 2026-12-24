@@ -20,7 +20,7 @@ import SyncStockMark from "../components/ui/SyncStockMark.jsx";
 import { checkOut, savePlace } from "./data.js";
 import { NO_FILTERS, alertsPath, listPath } from "./address.js";
 import { useAlertSave } from "./alerts.js";
-import { Photo } from "./alerts.jsx";
+import { Photo } from "./wanted.jsx";
 import { cardSize, kindsOf, sizeLabel } from "./items.js";
 import { Cards, Choice, MensWomens, Row, Sheet, Switch } from "./parts.jsx";
 import Preview from "./preview.jsx";
