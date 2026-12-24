@@ -110,6 +110,7 @@ function Find({ q, popularOnly }) {
   // then what's sold out.
   const popular = q ? [] : match.filter((x) => x.of === "popular");
   const grid = q ? match : match.filter((x) => x.of === "out");
+  const seeAll = () => go(alertsPath("popular"));
   if (popularOnly && popular.length) {
     return (
       <section aria-label="Popular here">
@@ -130,9 +131,9 @@ function Find({ q, popularOnly }) {
         </button>
       )}
       {!list && <div className="k-grid k-ghosts" role="status" aria-label="Loading">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
-      {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail">
+      {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail" total={popular.length} onAll={popular.length > FIRST ? seeAll : null}>
           <WantedCards items={popular.slice(0, FIRST)} plain />
-          {popular.length > FIRST && <button type="button" className="k-seeall" onClick={() => go(alertsPath("popular"))}><span>See all {popular.length}</span><span className="k-ring"><LuChevronRight aria-hidden="true" /></span></button>}
+          {popular.length > FIRST && <button type="button" className="k-seeall" onClick={seeAll}><span>See all {popular.length}</span><span className="k-ring"><LuChevronRight aria-hidden="true" /></span></button>}
         </Rail>}
       {grid.length > 0 && (
         <section aria-label={q ? "Matches" : "Sold out"}>

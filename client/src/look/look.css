@@ -673,6 +673,7 @@ button.k-inset { display: block; }
    way there's more (scrollFade.js marks the row) */
 .k-railtop { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 24px 18px 12px; box-sizing: content-box; }
 .k-railtop h2 { flex: 1; font-size: 20px; }
+.k-railtop .k-link { margin-left: 8px; }
 .k-railtop .k-ring { transition: opacity .2s; }
 .k-rail:not(:has(> .k-strip:is([data-fade="left"], [data-fade="both"]))) .k-railprev, .k-rail:not(:has(> .k-strip:is([data-fade="right"], [data-fade="both"]))) .k-railnext { opacity: .3; pointer-events: none; }
 .k-rail:not(:has(> .k-strip:is([data-fade="left"], [data-fade="right"], [data-fade="both"]))) .k-ring { display: none; }

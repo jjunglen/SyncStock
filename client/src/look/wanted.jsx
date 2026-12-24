@@ -42,8 +42,9 @@ export const AlertButton = ({ on, name, more = "", act }) => (
   </button>
 );
 
-// A row to swipe; with a mouse, arrows by its title
-export function Rail({ title, kind = "", children }) {
+// A row to swipe; with a mouse, arrows by its title. When it's only the top
+// of a longer list, "See all" stays in view at the far right.
+export function Rail({ title, kind = "", total, onAll, children }) {
   const row = useRef(null);
   const move = (way) => row.current.scrollBy({ left: way * row.current.clientWidth * 0.8, behavior: "smooth" });
   return (
@@ -52,6 +53,7 @@ export function Rail({ title, kind = "", children }) {
         <h2>{title}</h2>
         <button type="button" className="k-ring k-railprev" aria-label={`Back in ${title}`} onClick={() => move(-1)}><LuChevronLeft aria-hidden="true" /></button>
         <button type="button" className="k-ring k-railnext" aria-label={`More in ${title}`} onClick={() => move(1)}><LuChevronRight aria-hidden="true" /></button>
+        {onAll && <button type="button" className="k-link" aria-label={`See all ${total} in ${title}`} onClick={onAll}>See all {total}</button>}
       </div>
       <div className="k-strip" ref={row} data-scroll-fade>{children}</div>
     </section>
