@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import { LuArrowUp, LuBanknote, LuBell, LuHouse, LuLayoutGrid, LuMenu, LuMoon, LuSearch, LuShoppingBag, LuSun, LuUser } from "react-icons/lu";
+import { LuArrowUp, LuBanknote, LuBell, LuChevronDown, LuHouse, LuLayoutGrid, LuMenu, LuMoon, LuSearch, LuShoppingBag, LuSun, LuUser } from "react-icons/lu";
 import "@fontsource-variable/archivo/wdth.css";
 import ProtectedRoute from "../components/ProtectedRoute.jsx";
 import { useCart } from "../lib/cart.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
+import { native } from "../lib/native.js";
 import { useTheme } from "../lib/theme.js";
 import { isMerchantSession, useSignedIn } from "../lib/useSignedIn.js";
 import { ALERTS, HOME, screenFor, shoePath } from "./address.js";
@@ -15,7 +16,7 @@ import { LookContext } from "./shared.js";
 import { BrandsSheet, DropsSheet, EverySizeSheet, FilterSheet, Home, List, Search, Shop } from "./lists.jsx";
 import { AlertSheet, Shoe } from "./shoe.jsx";
 import { AlertedSheet, Alerts, AppPushSheet, ClearInboxSheet } from "./alerts.jsx";
-import { CardsSheet, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, TryIt, You } from "./account.jsx";
+import { CardsSheet, EditAlertSheet, Footer, Front, HowSheet, InstallSheet, LogoutSheet, MeSheet, MenuSheet, NotifySheet, SizesSheet, StoresSheet, TryIt, You } from "./account.jsx";
 import "./look.css";
 
 // The new look of a store's shopper site (gate.js says who sees it). One
@@ -263,11 +264,18 @@ export default function Look() {
       toTop();
     }
   };
-  const brand = (
-    <Link to={homeTo} className="k-brand" aria-label={`${storeName} home`}>
+  const face = (
+    <>
       {store?.logo_url && badLogo !== store.logo_url ? <img src={store.logo_url} alt="" onError={() => setBadLogo(store.logo_url)} /> : <span className="k-letter">{storeName.replace(/^the /i, "")[0]}</span>}
       <span>{storeName}</span>
-    </Link>
+    </>
+  );
+  // In the app the name switches stores (Home has its own tab). On the web
+  // it goes home: a store's site is about that store only.
+  const brand = native() ? (
+    <button type="button" className="k-brand k-brand-pick" aria-haspopup="dialog" aria-label={`${storeName}, switch store`} onClick={() => setSheet({ type: "stores" })}>{face}<LuChevronDown aria-hidden="true" /></button>
+  ) : (
+    <Link to={homeTo} className="k-brand" aria-label={`${storeName} home`}>{face}</Link>
   );
   const cartButton = (
     <button type="button" className="k-tool" aria-haspopup="dialog" aria-label={`Cart, ${cart.length} ${cart.length === 1 ? "item" : "items"}`} onClick={() => setSheet({ type: "menu" })}>
@@ -326,6 +334,7 @@ export default function Look() {
         {sheet?.type === "sizes" && <SizesSheet category={sheet.category} onClose={close} />}
         {sheet?.type === "notify" && <NotifySheet pick={sheet.pick} onClose={close} />}
         {sheet?.type === "me" && <MeSheet onClose={close} />}
+        {sheet?.type === "stores" && <StoresSheet onClose={close} />}
         {sheet?.type === "how" && <HowSheet onClose={close} />}
         {sheet?.type === "install" && <InstallSheet onClose={close} />}
         {sheet?.type === "logout" && <LogoutSheet onClose={close} />}

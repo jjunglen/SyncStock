@@ -15,7 +15,7 @@ if (boot.store && !boot.web) {
       Browser: { open: async ({ url }) => os.page(url) },
       Share: { share: async ({ text }) => os.share(text) },
       App: { addListener: () => {} },
-      Preferences: { get: async ({ key }) => ({ value: db.prefs[key] || "" }), set: async ({ key, value }) => void (db.prefs[key] = value) },
+      Preferences: { get: async ({ key }) => ({ value: typeof db.prefs[key] === "object" ? JSON.stringify(db.prefs[key]) : db.prefs[key] || "" }), set: async ({ key, value }) => void (db.prefs[key] = value) },
       FirebaseMessaging: {
         addListener: () => {},
         checkPermissions: async () => ({ receive: db.prefs.notify || "prompt" }),

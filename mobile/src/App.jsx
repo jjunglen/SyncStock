@@ -9,6 +9,7 @@ import { Email, Find, Offline, Opening, SignIn, Sizes, Stores, TryIt, Verify, We
 //
 // It comes back here with a note in the address (client/src/lib/native.js):
 //   ?stores=1            "Your stores"
+//   ?find=1|scan         a new store, from the one that's open
 //   ?signin=login&store=&to=   signing in, then back to that page
 //   ?open=https://…      a link or notification for another store
 //   ?signedout=1|deleted, ?left=store
@@ -159,7 +160,8 @@ export default function App() {
       } else if (ask4.has("open")) {
         const note = await openLink(ask4.get("open"));
         if (note) show(stores.length ? "stores" : "welcome", { note });
-      } else if (ask4.has("stores")) show("stores");
+      } else if (ask4.has("find")) show("find", { inside: true, scan: ask4.get("find") === "scan" });
+      else if (ask4.has("stores")) show("stores");
       else if (token && account?.needs_sizes && !stores.length) show("find");
       else if (stores.length) enter(stores[0]);
       else show("welcome");

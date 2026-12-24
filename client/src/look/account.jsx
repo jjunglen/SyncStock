@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuSearch, LuSmartphone, LuStore, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
+import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuPlus, LuScanLine, LuSearch, LuSmartphone, LuStore, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
@@ -9,7 +9,7 @@ import { EMPTY_CARD_PREFS, cardPrefsLabel, cardPrefsOf, cardPrefsSummary, savedC
 import { getSubdomain } from "../lib/getSubdomain.js";
 import { isPushSupported, subscribeToPush, getPushSubscriptionStatus, unsubscribeFromPush } from "../lib/push.js";
 import { inApp } from "../lib/inApp.js";
-import { native, toApp } from "../lib/native.js";
+import { myStores, native, toApp } from "../lib/native.js";
 import { showToast } from "../lib/toast.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
 import DeleteAccount from "../components/auth/DeleteAccount.jsx";
@@ -304,7 +304,7 @@ export function You() {
           {store?.sms_available && row("Text messages", profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number", () => go("/store/profile?all=1"))}
           <div className="k-title k-tight"><h2>Account</h2></div>
           {row("Name and email", profile.email, () => openSheet({ type: "me" }))}
-          {native() && row("Your stores", "Switch or add", () => toApp({ stores: "1" }))}
+          {native() && row("Your stores", "Switch or add", () => openSheet({ type: "stores" }))}
           <button type="button" className="k-set" onClick={() => openSheet({ type: "logout" })}><span className="k-grow">Log out</span></button>
           <div className="k-inset k-tw"><LogoutEverywhere /><DeleteAccount storeName={storeName} /></div>
         </>
@@ -471,11 +471,56 @@ export function MenuSheet({ onClose }) {
       {signedIn && row(LuUser, wear ? "Profile and sizes" : "Profile", () => go("/store/profile"))}
       {!signedIn && !native() && row(LuBell, "Try alerts first", () => go("/preview"))}
       {row(LuCircleHelp, "How alerts work", () => openSheet({ type: "how" }))}
-      {native() && row(LuStore, "Your stores", () => toApp({ stores: "1" }))}
+      {native() && row(LuStore, "Your stores", () => openSheet({ type: "stores" }), "Switch or add")}
       {!inApp() && row(LuSmartphone, "Add to your home screen", () => openSheet({ type: "install" }))}
       {row(theme === "dark" ? LuSun : LuMoon, theme === "dark" ? "Light mode" : "Dark mode", toggleTheme)}
       {signedIn ? row(LuLogOut, "Log out", () => openSheet({ type: "logout" })) : row(LuUser, "Log in or sign up", () => go("/store/login"))}
       <p className="k-legal">{!native() && <a href={`${SITE}/stores`}>More stores</a>}<a href={`${SITE}/privacy`}>Privacy</a><a href={`${SITE}/terms`}>Terms</a><a href={`${SITE}/cookies`}>Cookies</a></p>
+    </Sheet>
+  );
+}
+
+// The app only: between their stores, and to a new one. Opened by the store's
+// name at the top, the menu and Profile.
+const Logo = ({ store }) => {
+  const [bad, setBad] = useState(false);
+  return <span className="k-storelogo" aria-hidden="true">{store.logo_url && !bad ? <img src={store.logo_url} alt="" onError={() => setBad(true)} /> : store.name.replace(/^the /i, "")[0]?.toUpperCase()}</span>;
+};
+export function StoresSheet({ onClose }) {
+  const { storeName } = useLook();
+  const logo = useStoreInfo()?.logo_url;
+  const here = getSubdomain();
+  const [others, setOthers] = useState(null);
+  const [going, setGoing] = useState("");
+  useEffect(() => {
+    let live = true;
+    myStores().then((list) => live && setOthers(list.filter((s) => s.subdomain !== here)));
+    return () => {
+      live = false;
+    };
+  }, [here]);
+  const open = (s) => {
+    setGoing(s.subdomain);
+    toApp({ open: `https://${s.subdomain}.syncstock.io/` });
+  };
+  return (
+    <Sheet
+      title="Your stores"
+      onClose={onClose}
+      foot={
+        <>
+          <button type="button" className="k-go" onClick={() => toApp({ find: "1" })}><LuPlus aria-hidden="true" />Find a new store</button>
+          <button type="button" className="k-quiet" onClick={() => toApp({ find: "scan" })}><LuScanLine aria-hidden="true" />Scan a store's code</button>
+        </>
+      }
+    >
+      <div className="k-set k-storerow" aria-current="true"><Logo store={{ name: storeName, logo_url: logo }} /><span className="k-grow">{storeName}<br /><span className="k-mute">You're here</span></span><LuCheck aria-hidden="true" /></div>
+      {others?.map((s) => (
+        <button key={s.subdomain} type="button" className="k-set k-storerow" disabled={!!going} onClick={() => open(s)}>
+          <Logo store={s} /><span className="k-grow">{s.name}{going === s.subdomain && <><br /><span className="k-mute" role="status">Opening</span></>}</span><LuChevronRight aria-hidden="true" />
+        </button>
+      ))}
+      {others?.length === 0 && <p className="k-mute k-inset">Add another store and switch between them here.</p>}
     </Sheet>
   );
 }

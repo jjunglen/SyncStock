@@ -13,6 +13,18 @@ export const toApp = (params = {}) => {
   else window.location.assign(`capacitor://localhost/index.html?${q}`);
 };
 
+// The stores they've opened in the app, last used first. The app keeps the
+// list on the phone (mobile/src/App.jsx).
+const STORE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+export const myStores = async () => {
+  try {
+    const { value } = await plugin("Preferences").get({ key: "me" });
+    return (JSON.parse(value)?.stores || []).filter((s) => STORE.test(s?.subdomain || "") && s.name).map(({ subdomain, name, logo_url }) => ({ subdomain, name, logo_url }));
+  } catch {
+    return [];
+  }
+};
+
 // A page that isn't the store's (checkout, policies): over the app, with a
 // Done button, so they come back to where they were
 export const openOver = (url) => {

@@ -114,7 +114,7 @@ export const TryIt = ({ show, me }) => (
 
 // ================================================================ Find a store
 let directory = null;
-export function Find({ show, home, pick, openLink }) {
+export function Find({ me, at, show, home, pick, enter, openLink }) {
   const [list, setList] = useState(directory);
   const [failed, setFailed] = useState("");
   const [q, setQ] = useState("");
@@ -129,14 +129,16 @@ export function Find({ show, home, pick, openLink }) {
   };
   useEffect(() => {
     if (!directory) load();
+    if (at.scan) scan();
   }, []);
   const kinds = [...new Set((list || []).flatMap(kindsOf))];
   const words = q.trim().toLowerCase();
   const found = (list || []).filter((s) => (!kind || kindsOf(s).includes(kind)) && `${s.name} ${s.subdomain}`.toLowerCase().includes(words));
   return (
     <main className="s-page">
-      <Back onClick={() => show(home)} />
-      <Head title="Find your store" />
+      {/* Came from inside a store: back is back in it */}
+      <Back onClick={() => (at.inside && me.stores.length ? enter(me.stores[0]) : show(home))} />
+      <Head title={at.inside ? "Find a new store" : "Find your store"} />
       <div className="s-seek">
         <label className="k-find"><LuSearch aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Store name" aria-label="Store name" autoComplete="off" autoCorrect="off" enterKeyHint="search" /></label>
         <button type="button" className="s-scan" aria-label="Scan a store's code" disabled={busy} onClick={scan}><LuScanLine /></button>

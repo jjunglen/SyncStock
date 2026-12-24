@@ -94,7 +94,8 @@ Store text: `mobile/store/listing.md`.
 - Opening it: the logo turns into a window onto the page and grows to fill the
   screen (`mobile/public/reveal.js`). App only; the website never runs it.
 - The first alert asks to turn on notifications.
-- Profile and the menu have "Your stores". The website's footer and "Add to your
+- The store's name at the top (and "Your stores" in Profile and the menu) switches
+  stores, finds a new one or scans a code. App only. The website's footer and "Add to your
   home screen" don't show in the app.
 
 ## Before the app launches
