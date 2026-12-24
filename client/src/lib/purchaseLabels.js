@@ -1,14 +1,16 @@
 // How each sale from alerts is labelled on the merchant dashboard and the
 // Purchases page (server: attribution.service.js).
 
-// How the sale was proven
-const SOURCE_LABELS = {
-  cart_tag: "SyncStock checkout",
-  pixel: "Buy it now",
-  utm: "Return visit",
-  // A "Buy now" link from an alert LabSync sent before the move to SyncStock
-  labsync: "LabSync link",
+// Where the buyer came from: the channel of the click behind the sale
+const CAME_FROM = {
+  story: "Instagram story",
+  email: "Email",
+  buy_now: "Buy now in SyncStock",
+  cart: "Cart in SyncStock",
 };
+// No click saved: a "Buy now" link from an alert LabSync sent before the
+// move to SyncStock, or a click that's gone
+const cameFrom = (p) => CAME_FROM[p.click_channel] || (p.attribution_source === "labsync" ? "LabSync link" : "SyncStock");
 
 // [{ label, tone }] — tone: "live" (good), "muted", "warn", "danger"
 export const purchaseBadges = (p) => {
@@ -23,7 +25,7 @@ export const purchaseBadges = (p) => {
   if (p.match_type === "product") badges.push({ label: "Assisted · other size", tone: "muted" });
   // Another item the shopper added to the same SyncStock checkout
   if (p.match_type === "basket") badges.push({ label: "Assisted · same order", tone: "muted" });
-  badges.push({ label: SOURCE_LABELS[p.attribution_source] || "SyncStock checkout", tone: "live" });
+  badges.push({ label: cameFrom(p), tone: "live" });
   return badges;
 };
 

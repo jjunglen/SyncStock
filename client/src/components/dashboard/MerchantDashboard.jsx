@@ -343,7 +343,7 @@ export function DashboardBody({
                 </div>
                 {/* Phones: badges and price wrap on their own line under the name */}
                 <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:flex-nowrap sm:gap-3">
-                  {/* How it was proven, refunds, assisted (lib/purchaseLabels.js) */}
+                  {/* Where the buyer came from, refunds, assisted (lib/purchaseLabels.js) */}
                   {purchaseBadges(p).map((b) => (
                     <span key={b.label} className={`whitespace-nowrap text-xs px-2 py-0.5 rounded-full ${BADGE_CLASSES[b.tone]}`}>
                       {b.label}

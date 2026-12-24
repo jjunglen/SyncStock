@@ -162,9 +162,9 @@ const SOURCING = [
   { product_key: "hoodie", product_name: "BAPE Color Camo Pullover Hoodie Red", size: "L", demand_count: 22, currently_in_stock: true },
 ];
 const PURCHASES = [
-  { id: "1", product_name: "A Bathing Ape Bape Sta Low Crazy White", size: "10.5M/12W", purchased_at: daysAgo(0), attribution_source: "cart_tag", price_paid: "325.00" },
-  { id: "2", product_name: "adidas Yeezy Boost 350 V2 Cream", size: "11.5M/13W", purchased_at: daysAgo(1), attribution_source: "pixel", price_paid: "270.00" },
-  { id: "3", product_name: "BAPE Color Camo Pullover Hoodie Red", size: "L", purchased_at: daysAgo(2), attribution_source: "cart_tag", price_paid: "350.00" },
+  { id: "1", product_name: "A Bathing Ape Bape Sta Low Crazy White", size: "10.5M/12W", purchased_at: daysAgo(0), click_channel: "email", price_paid: "325.00" },
+  { id: "2", product_name: "adidas Yeezy Boost 350 V2 Cream", size: "11.5M/13W", purchased_at: daysAgo(1), click_channel: "story", price_paid: "270.00" },
+  { id: "3", product_name: "BAPE Color Camo Pullover Hoodie Red", size: "L", purchased_at: daysAgo(2), click_channel: "buy_now", price_paid: "350.00" },
 ];
 
 function DashboardShot() {

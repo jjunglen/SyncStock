@@ -1,6 +1,6 @@
 const { sequelize } = require("../config/database.js");
 const { QueryTypes, Op } = require("sequelize");
-const { Purchase, User, Account } = require("../models/index.js");
+const { AlertClick, Purchase, User, Account } = require("../models/index.js");
 const { getPagination, buildMeta } = require("../utils/pagination.js");
 const { WEBSITE_SOURCES, IN_STORE_SOURCE } = require("../utils/signupSource.js");
 
@@ -177,6 +177,13 @@ const getPurchases = async (req, res) => {
       `,
       { replacements: { storeId: req.store.id, tz: STORE_TIME_ZONE }, type: QueryTypes.SELECT },
     );
+    // Where each buyer came from: the channel of the click behind the sale
+    // (null: no click saved, e.g. a LabSync link)
+    const clicks = await AlertClick.findAll({
+      where: { store_id: req.store.id, id: [...new Set(rows.map((r) => r.click_id).filter(Boolean))] },
+      attributes: ["id", "channel"],
+    });
+    const channelOf = new Map(clicks.map((c) => [c.id, c.channel || "buy_now"]));
     const monthOf = new Intl.DateTimeFormat("en-CA", { timeZone: STORE_TIME_ZONE, year: "numeric", month: "2-digit" });
 
     return res.status(200).json({
@@ -185,6 +192,7 @@ const getPurchases = async (req, res) => {
         const { User: buyer, ...purchase } = row.toJSON();
         return {
           ...purchase,
+          click_channel: channelOf.get(purchase.click_id) || null,
           customer_email: purchase.customer_email || buyer?.Account?.email || null,
           month: monthOf.format(new Date(purchase.purchased_at)).slice(0, 7),
         };

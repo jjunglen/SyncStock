@@ -69,7 +69,7 @@ const purchases = () => {
   if (!shop.month) return ok([], { months: [], meta: { page: 1, totalPages: 1, total: 0 } });
   const rows = [4, 9, 1, 12, 7].map((n, i) => {
     const at = when(14 + i * 3300);
-    return { id: `s${i}`, product_name: products[n].name, size: products[n].size, customer_email: people()[i].email, price_paid: products[n].price, refunded_amount: 0, match_type: "exact", attribution_source: i % 2 ? "pixel" : "cart_tag", purchased_at: at, month: at.slice(0, 7) };
+    return { id: `s${i}`, product_name: products[n].name, size: products[n].size, customer_email: people()[i].email, price_paid: products[n].price, refunded_amount: 0, match_type: "exact", click_channel: ["email", "story", "buy_now", "email", "cart"][i], purchased_at: at, month: at.slice(0, 7) };
   });
   const months = [...new Set(rows.map((r) => r.month))].map((month) => {
     const of = rows.filter((r) => r.month === month);
