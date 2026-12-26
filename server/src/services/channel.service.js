@@ -51,11 +51,55 @@ const userError = (errors) => {
   return err;
 };
 
+// Why a store can't be on the channel. `code` picks the page the merchant
+// sees (client lib/connectProblem.js).
+//   CURRENCY — SyncStock shows every price in US dollars and doesn't
+//              convert, so a store priced in pesos would look wrong
+//   MARKET   — Shopify only connects stores that sell to the channel's
+//              countries (specifications/syncstock-us.toml): the store needs
+//              the United States in its Markets, wherever it's based
+const problem = (code, message) => Object.assign(new Error(message), { code, userFacing: true });
+const currencyProblem = (currency) =>
+  currency && currency !== "USD"
+    ? problem("CURRENCY", `Your store's currency is ${currency}, and SyncStock doesn't convert prices yet.`)
+    : null;
+const marketProblem = (errors) =>
+  (errors || []).some((e) => /\bmarkets?\b|\bcountr(y|ies)\b|\bregions?\b/i.test(e.message))
+    ? problem("MARKET", "Your store doesn't sell to the United States yet. Add it under Markets in Shopify, then try again.")
+    : null;
+
+const shopCurrency = async (store) => (await shopifyGraphql(store, `{ shop { currencyCode } }`)).shop.currencyCode;
+
+// The same check before the merchant has filled anything in, for pages that
+// can't wait long: null when it's fine, or when Shopify is slow or down
+// (connect checks again before the store goes live).
+const EARLY_CHECK_MS = 4000;
+const usdStores = new Set(); // store ids already seen in US dollars
+const earlyProblem = async (store) => {
+  if (!isChannelStore(store) || usdStores.has(store.id)) return null;
+  let timer;
+  try {
+    const slow = new Promise((_, no) => {
+      timer = setTimeout(() => no(new Error("Shopify took too long")), EARLY_CHECK_MS);
+    });
+    const found = currencyProblem(await Promise.race([shopCurrency(store), slow]));
+    if (!found) usdStores.add(store.id);
+    return found && { code: found.code, message: found.message };
+  } catch (error) {
+    console.error(`Couldn't check the currency of ${store.shopify_domain}:`, error.message);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 // Connects the store (its SyncStock account is the store itself). Safe to
 // repeat: an existing connection is returned as is.
 const connect = async (store) => {
   const existing = await getConnection(store);
   if (existing) return existing;
+  const wrongCurrency = currencyProblem(await shopCurrency(store));
+  if (wrongCurrency) throw wrongCurrency;
   const data = await shopifyGraphql(
     store,
     `mutation ($input: ChannelCreateInput!) {
@@ -69,8 +113,12 @@ const connect = async (store) => {
       },
     },
   );
-  const err = userError(data.channelCreate.userErrors);
-  if (err) throw err;
+  const refused = data.channelCreate.userErrors;
+  if (refused?.length) {
+    // Shopify's own words, for the logs
+    console.error(`Shopify refused the channel for ${store.shopify_domain}: ${JSON.stringify(refused)}`);
+    throw marketProblem(refused) || userError(refused);
+  }
   return data.channelCreate.channel;
 };
 
@@ -219,6 +267,9 @@ const sendProductFeedback = async (store, product) => {
 };
 
 module.exports = {
+  currencyProblem,
+  marketProblem,
+  earlyProblem,
   feedbackFor,
   sendProductFeedback,
   SPECIFICATION,

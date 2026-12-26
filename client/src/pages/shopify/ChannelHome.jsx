@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../lib/api.js";
 import { PLAN, FREE_PLAN } from "../../lib/plan.js";
+import { connectProblem, SUPPORT_EMAIL } from "../../lib/connectProblem.js";
 import { openInWholeWindow, shopifyIdToken, startShopifyInstall } from "../../lib/shopifyAdmin.js";
 
 // The SyncStock sales channel's home in the Shopify admin (the first page
@@ -16,14 +17,13 @@ import { openInWholeWindow, shopifyIdToken, startShopifyInstall } from "../../li
 //   - help footer
 // Server side: server/src/controllers/channel.controller.js.
 
-const SUPPORT_EMAIL = "support@syncstock.io";
-
 export default function ChannelHome() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(""); // "connect" | "disconnect" | ""
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [refused, setRefused] = useState(null); // why Connect didn't work: { code, message }
 
   const load = useCallback(() => {
     return api
@@ -46,12 +46,15 @@ export default function ChannelHome() {
   const act = async (kind) => {
     setBusy(kind);
     setError("");
+    setRefused(null);
     try {
       await api.post(`/store/channel/${kind}`);
       setConfirmDisconnect(false);
       await load();
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Try again.");
+      const { code, message } = err.response?.data || {};
+      if (code) setRefused({ code, message });
+      else setError(message || "Something went wrong. Try again.");
     } finally {
       setBusy("");
     }
@@ -69,6 +72,8 @@ export default function ChannelHome() {
   };
 
   const connected = !!data?.connection;
+  const problem = connected ? null : refused || data?.problem;
+  const blocked = problem?.code === "CURRENCY"; // nothing to press until it changes
 
   return (
     <div style={{ minHeight: "100vh", background: "#f1f1f1", color: "#303030" }}>
@@ -85,7 +90,8 @@ export default function ChannelHome() {
           </s-section>
         )}
 
-        {data && <StatusBanner data={data} onSetup={() => navigate("/onboarding/setup")} onPermissions={reviewPermissions} />}
+        {data && problem && <ProblemBanner problem={problem} />}
+        {data && !problem && <StatusBanner data={data} onSetup={() => navigate("/onboarding/setup")} onPermissions={reviewPermissions} />}
 
         {data && (
           <Annotated
@@ -121,13 +127,13 @@ export default function ChannelHome() {
                 </s-paragraph>
               )}
 
-              {!data.setup_complete && (
+              {!data.setup_complete && !blocked && (
                 <s-button variant="primary" onClick={() => navigate("/onboarding/setup")}>
                   {data.setup_step === "account" ? "Create account" : "Continue setup"}
                 </s-button>
               )}
 
-              {data.setup_complete && !data.needs_permission && !connected && (
+              {data.setup_complete && !data.needs_permission && !connected && !blocked && (
                 <s-button variant="primary" loading={busy === "connect" || undefined} onClick={() => act("connect")}>
                   Connect
                 </s-button>
@@ -197,6 +203,23 @@ export default function ChannelHome() {
   );
 }
 
+// This store can't be connected yet: why, and what to do about it
+function ProblemBanner({ problem }) {
+  const { title, text, steps } = connectProblem(problem);
+  return (
+    <s-banner tone="warning" heading={title}>
+      {text}
+      {steps && (
+        <s-ordered-list>
+          {steps.map((line) => (
+            <s-list-item key={line}>{line}</s-list-item>
+          ))}
+        </s-ordered-list>
+      )}
+    </s-banner>
+  );
+}
+
 // One banner for where the store stands (5.7.15)
 function StatusBanner({ data, onSetup, onPermissions }) {
   if (data.needs_permission) {
@@ -233,7 +256,15 @@ function StatusBanner({ data, onSetup, onPermissions }) {
   if (!data.connection) {
     return (
       <s-banner tone="warning" heading="SyncStock is disconnected">
-        Connect SyncStock to publish products to your SyncStock site.
+        Your SyncStock site is empty until it&apos;s connected. Press Connect below, then publish your products.
+      </s-banner>
+    );
+  }
+  if (data.publishing && !data.publishing.published_count) {
+    return (
+      <s-banner tone="warning" heading="Your SyncStock site is empty">
+        No products are published to SyncStock yet, so shoppers have nothing to see. Under Publishing below, choose
+        Match my Online Store, or publish products yourself.
       </s-banner>
     );
   }

@@ -23,6 +23,7 @@ const {
   isBillingExempt,
   createSubscription,
   subscriptionStatus,
+  cancelSubscription,
   paidFields,
   freeFields,
   pendingOf,
@@ -31,7 +32,7 @@ const {
 } = require("../services/billing.service.js");
 const { signOnboardingToken } = require("../utils/jwt.js");
 const { verifySessionToken } = require("../utils/shopifySession.js");
-const { connect: connectChannel, CHANNEL_SCOPES, isChannelStore } = require("../services/channel.service.js");
+const { connect: connectChannel, earlyProblem, CHANNEL_SCOPES, isChannelStore } = require("../services/channel.service.js");
 const { PUBLISHING_SCOPES, hasPublishingScopes } = require("../services/autoPublish.service.js");
 const { THEME_SCOPES, hasThemeScope, checkThemeSetup } = require("../services/themeSetup.service.js");
 const { planUsage } = require("../services/planUsage.service.js");
@@ -203,19 +204,30 @@ const initiateShopifyConnect = async (req, res) => {
   return startOAuth(res, shop, appForConnect(req.query.app, existing));
 };
 
-// Setup just finished: a public-app store is connected to the SyncStock
-// sales channel straight away (merchants can disconnect it later on the
-// channel page). Never blocks going live — a failure is logged, and the
-// channel page offers Connect.
-const connectChannelAfterSetup = async (store) => {
-  if (store.shopify_app !== "public") return;
+// The last thing before a store goes live: a public-app store is connected
+// to the SyncStock sales channel (merchants can disconnect it later on the
+// channel page). Without it nothing can be published to SyncStock, so the
+// shopper site would be empty: the store stays in setup instead. Returns
+// null once connected, or { code, message } for the merchant.
+const connectBeforeLive = async (store) => {
+  if (!isChannelStore(store)) return null;
   try {
     await connectChannel(store);
     await store.update({ channel_connected_at: new Date() });
-    backfillInventory(store); // background: marks what's published to SyncStock
+    return null;
   } catch (error) {
-    console.error(`Channel connect after setup failed for ${store.shopify_domain}:`, error.message);
+    console.error(`Channel connect before going live failed for ${store.shopify_domain}:`, error.message);
+    return {
+      code: (error.userFacing && error.code) || "CONNECT",
+      message: error.userFacing
+        ? error.code ? error.message : `Shopify couldn't connect your store: ${error.message}`
+        : "We couldn't connect your store to SyncStock in Shopify. Try again in a minute.",
+    };
   }
+};
+// Now live. Background: marks what's published to SyncStock
+const afterGoingLive = (store) => {
+  if (isChannelStore(store)) backfillInventory(store);
 };
 
 // GET /api/store/shopify/reauthorize?id_token=… — opened in the whole
@@ -676,7 +688,11 @@ const updateSubdomain = async (req, res) => {
 // GET /api/store/onboarding — where this merchant is in setup
 const getOnboarding = async (req, res) => {
   const { store } = req;
-  if (store.onboarding_step !== "complete") logSetup(store, "opened_setup", { detail: store.onboarding_step });
+  const unfinished = store.onboarding_step !== "complete";
+  if (unfinished) logSetup(store, "opened_setup", { detail: store.onboarding_step });
+  // Told before they fill anything in, not at the last step
+  const problem = unfinished ? await earlyProblem(store) : null;
+  if (problem) logSetup(store, "blocked", { ok: false, detail: problem.message });
   return res.status(200).json({
     success: true,
     data: {
@@ -685,11 +701,20 @@ const getOnboarding = async (req, res) => {
       store_name: store.name,
       subdomain: store.subdomain,
       shopify_domain: store.shopify_domain,
+      problem,
+      // Already approved in Shopify (billingCallback couldn't connect them)
+      paid_plan: approvedPlan(store),
     },
   });
 };
 
-// PUT /api/store/plan — the last onboarding step. The flagship store
+// The paid plan a store in setup has already approved, or null
+const approvedPlan = (store) =>
+  store.billing_status === "active" && store.shopify_subscription_id ? store.plan : null;
+
+// PUT /api/store/plan — the last onboarding step. The store is connected to
+// the sales channel first; if Shopify won't, it stays on this step (409 with
+// a code) and nothing is charged. The flagship store
 // (billing-exempt) and the Free plan go live straight away. A paid plan goes
 // live straight away too, on Free: Shopify only bills what the merchant
 // approves on its own page, and waiting for that left stores stuck. The
@@ -706,7 +731,11 @@ const selectPlan = async (req, res) => {
         .json({ success: false, message: "Store not resolved" });
     }
 
-    if (await isBillingExempt(req.store)) {
+    const exempt = await isBillingExempt(req.store);
+    const problem = await connectBeforeLive(req.store);
+    if (problem) return res.status(409).json({ success: false, ...problem });
+
+    if (exempt) {
       await req.store.update({
         plan: "internal",
         billing_status: "exempt",
@@ -714,11 +743,25 @@ const selectPlan = async (req, res) => {
         onboarding_step: "complete",
         status: "active",
       });
-      await connectChannelAfterSetup(req.store);
+      afterGoingLive(req.store);
       return res.status(200).json({
         success: true,
         data: { plan: req.store.plan, status: req.store.status, confirmation_url: null },
       });
+    }
+
+    // They approved a paid plan earlier and only the connection was left:
+    // never a second charge, and none if they now want Free
+    if (approvedPlan(req.store) && (await subscriptionStatus(req.store, req.store.shopify_subscription_id)) === "ACTIVE") {
+      if (choice.plan === req.store.plan) {
+        await req.store.update({ onboarding_step: "complete", status: "active" });
+        afterGoingLive(req.store);
+        return res.status(200).json({
+          success: true,
+          data: { plan: req.store.plan, status: req.store.status, confirmation_url: null },
+        });
+      }
+      if (choice.plan === "free") await cancelSubscription(req.store, req.store.shopify_subscription_id);
     }
 
     // First, so a failure here leaves them on the plan step to try again
@@ -732,7 +775,7 @@ const selectPlan = async (req, res) => {
       status: "active",
       ...(approval && { pending_subscriptions: rememberPending(req.store, approval.subscriptionId, choice) }),
     });
-    await connectChannelAfterSetup(req.store);
+    afterGoingLive(req.store);
     return res.status(200).json({
       success: true,
       data: { plan: "free", status: req.store.status, confirmation_url: approval?.confirmationUrl || null },
@@ -827,12 +870,19 @@ const billingCallback = async (req, res) => {
     }
 
     const firstSetup = store.onboarding_step !== "complete";
+    // Their plan is kept either way; without the channel, setup isn't done
+    const problem = firstSetup ? await connectBeforeLive(store) : null;
+    if (problem) {
+      await store.update(paidFields(store, approved));
+      logSetup(store, "blocked", { ok: false, detail: problem.message });
+      return res.redirect(pageUrl("/onboarding/setup?billing=approved"));
+    }
     await store.update({
       ...paidFields(store, approved),
       onboarding_step: "complete",
       ...(!store.uninstalled_at && { status: "active" }),
     });
-    if (firstSetup) await connectChannelAfterSetup(store);
+    if (firstSetup) afterGoingLive(store);
     // Setup's last step: their theme's Restock alerts button (TurnOnButton.jsx)
     return res.redirect(firstSetup || fromSetup ? pageUrl("/onboarding/button") : pageUrl(`${home}?billing=active`));
   } catch (error) {

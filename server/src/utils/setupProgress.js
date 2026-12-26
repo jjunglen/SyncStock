@@ -26,6 +26,7 @@ const words = ({ event, ok, detail }) => {
     case "subdomain": return ok ? "Chose a site address" : `Tried to choose a site address. They saw: ${problem}`;
     case "plan": return ok ? "Chose the Free plan" : `Tried to choose a plan. They saw: ${problem}`;
     case "plan_approval": return "Chose the paid plan and was sent to Shopify to approve it";
+    case "blocked": return `Couldn't go on. They saw: ${problem}`;
     case "plan_stopped": return `Didn't get the paid plan approved in Shopify${detail ? ` (${detail})` : ""}`;
     default: return event;
   }
@@ -42,7 +43,11 @@ const setupProgress = (store, ownerAt, events = []) => {
   const when = { installed: store.created_at, account: ownerAt || null, subdomain: worked("subdomain")?.created_at || null, plan: null };
 
   // The last thing that went wrong on the step they're on
-  const failed = events.find((e) => e.event === step && !e.ok);
+  // ("blocked": this store can't be connected, whatever step it's on —
+  // unless they've opened setup since without being stopped)
+  const lastOpened = events.find((e) => e.event === "opened_setup");
+  const stillBlocked = (e) => e.event === "blocked" && (!lastOpened || time(e.updated_at) >= time(lastOpened.updated_at));
+  const failed = events.find((e) => (e.event === step || stillBlocked(e)) && !e.ok);
   const opened = events.filter((e) => e.event === "opened_setup" && e.detail === step).reduce((n, e) => n + e.times, 0);
 
   let stopped;

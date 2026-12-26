@@ -10,6 +10,7 @@ import {
 import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
 import SwapIcon from "../../components/ui/SwapIcon.jsx";
+import ConnectProblem from "./ConnectProblem.jsx";
 import SetupShell, { Field, Notice, fieldClass, actionClass } from "./SetupShell.jsx";
 import api from "../../lib/api.js";
 import { PLAN, PLANS } from "../../lib/plan.js";
@@ -55,11 +56,15 @@ export default function OnboardingSteps() {
     const params = new URLSearchParams(window.location.search);
     const billing = params.get("billing");
     if (billing === "declined") return "Billing wasn't approved in Shopify. Finish again to approve it and go live.";
+    if (billing === "approved") return "Your plan is approved. One thing is left: connecting your store. Finish below, and you won't be charged twice.";
     if (billing === "error") return "We couldn't confirm billing with Shopify. Try again.";
     return GOOGLE_ERRORS[params.get("google_error")] || "";
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [plan, setPlan] = useState("free");
+  // Why the store can't go live yet: { code, message } (ConnectProblem.jsx)
+  const [problem, setProblem] = useState(null);
+  const [checks, setChecks] = useState(0); // times they checked again
 
   const [subdomain, setSubdomain] = useState("");
   const [fullName, setFullName] = useState("");
@@ -95,7 +100,7 @@ export default function OnboardingSteps() {
     finishGoogle()
       .then(() => api.get("/store/onboarding"))
       .then((res) => {
-        const { step, logged_in, store_name, subdomain: saved } = res.data.data;
+        const { step, logged_in, store_name, subdomain: saved, problem: found, paid_plan } = res.data.data;
         if (step === "complete") {
           navigate(DONE_PATH, { replace: true });
           return;
@@ -108,6 +113,9 @@ export default function OnboardingSteps() {
         setStoreName(store_name || "");
         setSubdomain(saved || "");
         setCurrent(Math.max(0, STEPS.indexOf(step)));
+        setProblem(found || null);
+        if (paid_plan) setPlan(paid_plan);
+        setIsSubmitting(false);
         setStatus("ready");
       })
       .catch((err) => {
@@ -119,7 +127,7 @@ export default function OnboardingSteps() {
         );
         setStatus("error");
       });
-  }, [searchParams, navigate]);
+  }, [searchParams, navigate, checks]);
 
   const goTo = useCallback((index) => {
     setError("");
@@ -209,10 +217,20 @@ export default function OnboardingSteps() {
         }
         navigate("/onboarding/button", { replace: true });
       } catch (err) {
-        failWith(err);
+        // Shopify wouldn't connect the store: its own page, with the fix
+        const { code, message } = err.response?.data || {};
+        if (code) setProblem({ code, message });
+        else failWith(err);
         setIsSubmitting(false);
       }
     }
+  };
+
+  // The currency is checked on loading setup; the rest by finishing again
+  const tryAgain = () => {
+    if (problem.code !== "CURRENCY") return handleNext();
+    setIsSubmitting(true);
+    setChecks((n) => n + 1);
   };
 
   if (status !== "ready") {
@@ -238,6 +256,19 @@ export default function OnboardingSteps() {
           </div>
         )}
       </div>
+    );
+  }
+
+  if (problem) {
+    return (
+      <ConnectProblem
+        problem={problem}
+        step={GLOBAL_STEP_OFFSET + current}
+        name={storeName}
+        busy={isSubmitting}
+        onRetry={tryAgain}
+        onBack={problem.code === "CURRENCY" ? null : () => setProblem(null)}
+      />
     );
   }
 
