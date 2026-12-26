@@ -37,6 +37,9 @@ const median = (nums) => {
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 };
 
+// StockX's prices are in US dollars: nothing to compare another currency with
+const { currencyOf } = require("../utils/money.js");
+
 const push = (map, key, value) => {
   if (!key) return;
   if (!map.has(key)) map.set(key, []);
@@ -118,7 +121,7 @@ async function withDeals(store, items) {
   try {
     const market = await marketFor(store.id);
     return plain.map((i) => {
-      const deal = dealFor(i, market);
+      const deal = dealFor(i, currencyOf(store) === "USD" ? market : { ...market, stockx: new Map() });
       return deal ? { ...i, deal } : i;
     });
   } catch (error) {

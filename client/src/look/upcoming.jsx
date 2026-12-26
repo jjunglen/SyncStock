@@ -3,8 +3,9 @@ import { LuBell, LuCheck } from "react-icons/lu";
 import { alertsPath } from "./address.js";
 import { matchWanted, useAsk, useWatched } from "./alerts.js";
 import { plain } from "./engine.js";
-import { money, useLook } from "./shared.js";
+import { useLook } from "./shared.js";
 import { AlertButton, Elsewhere, Photo, Rail, TilePhoto } from "./wanted.jsx";
+import { getCurrency } from "../lib/currency.js";
 
 // Alerts → Upcoming. Release dates from StockX, each section its own shape:
 // the next drop as one big card, what's coming as a timeline, then what just
@@ -33,7 +34,7 @@ const usePair = (item, on) => {
     day,
     short: words(day, { month: "short", day: "numeric" }),
     out: inDays(day, now),
-    retail: item.retail ? `Retail ${money(item.retail)}` : "",
+    retail: item.retail ? `Retail ${getCurrency() === "USD" ? "" : "US"}$${item.retail.toLocaleString("en-US")}` : "",
     act: () => (on ? go(alertsPath("watch")) : ask({ name: item.name, sku: item.sku, image: item.image, category: "sneakers", stockx_product_id: item.stockx_product_id, stockx_url_key: item.stockx_url_key })),
   };
 };

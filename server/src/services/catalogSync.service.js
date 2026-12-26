@@ -133,8 +133,20 @@ const toProductPayload = (product, variants) => {
   };
 };
 
+// The currency the store's prices are in (it can change until the store's
+// first sale). If Shopify doesn't say, the one saved before stays.
+const refreshCurrency = async (store) => {
+  try {
+    const currency = (await shopifyGraphql(store, `{ shop { currencyCode } }`)).shop?.currencyCode;
+    if (currency && currency !== store.currency) await store.update({ currency });
+  } catch (error) {
+    console.error(`Catalog sync for ${store.shopify_domain}: couldn't read the store's currency:`, error.message);
+  }
+};
+
 const syncCatalog = async (store, { removeMissing = false } = {}) => {
   const shop = store.shopify_domain;
+  await refreshCurrency(store);
   const seen = new Set();
   let cursor = null;
   let hasNextPage = true;

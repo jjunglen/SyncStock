@@ -75,8 +75,20 @@ app.use(
       return callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
     },
     credentials: true,
+    exposedHeaders: ["X-Store-Currency"],
   }),
 );
+
+// Every answer about a store says what currency its prices are in, so the
+// page knows before it draws the first one (client lib/currency.js)
+app.use((req, res, next) => {
+  const { writeHead } = res;
+  res.writeHead = function (...args) {
+    if (req.store?.currency && !res.headersSent) res.setHeader("X-Store-Currency", req.store.currency);
+    return writeHead.apply(this, args);
+  };
+  next();
+});
 
 // After CORS on purpose: rate-limited (429) responses still get CORS
 // headers, so the browser can read "Too many requests" instead of a

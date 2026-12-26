@@ -82,6 +82,14 @@ const Store = sequelize.define(
     type: DataTypes.STRING,
     allowNull: true,
     },
+    // The currency of the store's prices, from Shopify ("USD", "COP").
+    // Prices are shown in it, never converted (utils/money.js;
+    // migrateStoreCurrency.js)
+    currency: {
+    type: DataTypes.STRING(3),
+    allowNull: false,
+    defaultValue: "USD",
+    },
     // free | starter ($19) | internal (the flagship store). "pro" is what
     // Starter was called until Dec 2026; treated the same
     plan: {

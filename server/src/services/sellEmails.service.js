@@ -3,12 +3,13 @@ const { sendStoreEmail } = require("./email.service.js");
 const { renderEmail, itemRow, button, escapeHtml } = require("./emailLayout.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { logoUrl } = require("../utils/storeSettings.js");
+const { sign } = require("../utils/money.js");
 const { payoutFor } = require("./sellRequest.service.js");
 
 // Emails for "Sell your items" (beta). Never throw: a failed email is
 // logged and the request carries on.
 
-const money = (n) => `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const money = (store, n) => `${sign(store)}${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const CONDITION = { new: "brand new", used: "pre-owned" };
 // Buttons are SyncStock brand orange for every store (services/emailLayout.js)
 const brand = () => null;
@@ -69,17 +70,17 @@ const offerSent = (store, account, request) =>
     await sendStoreEmail({
       fromName: store.name,
       to: account.email,
-      subject: `${store.name} made you an offer: ${money(total)} ${kind}`,
+      subject: `${store.name} made you an offer: ${money(store, total)} ${kind}`,
       html: renderEmail({
-        preheader: `${money(total)} ${kind} for ${pairs(offered.length)}`,
-        heading: `You have an offer: ${money(total)} ${kind}.`,
+        preheader: `${money(store, total)} ${kind} for ${pairs(offered.length)}`,
+        heading: `You have an offer: ${money(store, total)} ${kind}.`,
         intro: `${escapeHtml(store.name)} reviewed your items.${request.merchant_message ? ` Their note: “${escapeHtml(request.merchant_message)}”` : ""}`,
         bodyHtml:
           request.items
             .map((i) =>
               itemRow({
                 name: i.product_name,
-                details: `${itemDetails(i)} — ${i.offer_skipped || i.offer_price === null ? "not buying this one" : `${money(payoutFor(i.offer_price, request))} ${kind}`}`,
+                details: `${itemDetails(i)} — ${i.offer_skipped || i.offer_price === null ? "not buying this one" : `${money(store, payoutFor(i.offer_price, request))} ${kind}`}`,
                 imageUrl: i.image_url,
                 href: shopperLink(store),
               }),
@@ -88,7 +89,7 @@ const offerSent = (store, account, request) =>
         footer: "Nothing is final until you accept and drop the items off at the store.",
         logoUrl: logoUrl(store),
       }),
-      text: `${store.name} offered ${money(total)} ${kind}. Accept or decline: ${shopperLink(store)}`,
+      text: `${store.name} offered ${money(store, total)} ${kind}. Accept or decline: ${shopperLink(store)}`,
     });
   });
 

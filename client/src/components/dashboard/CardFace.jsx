@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { itemConditionLabel } from "../../lib/alertOptions.js";
 import { DealChip } from "./DealChip.jsx";
 import { shortName } from "../../lib/shortName.js";
+import { price as inCurrency } from "../../lib/currency.js";
 
 // The face of every product card (signed-in cards: ProductCard.jsx; the
 // public tiles: store/ProductTile.jsx), so they always match. A clean,
@@ -30,7 +31,7 @@ const FOOTER = { lg: "w-[min(17rem,60%)]", md: "w-full sm:w-[min(15rem,62%)]", s
 // The small buttons on phone-width 2-across cards: 28px instead of 32px
 const COMPACT_ACTIONS = "max-sm:[&>button]:size-7 max-sm:[&>a]:size-7 max-sm:[&>span]:size-7";
 
-const money = (n) => `$${Math.round(Number(n))}`;
+const money = (n) => inCurrency(Math.round(Number(n)));
 
 export default function CardFace({ item, size = "md", photo, actions, nameTo, footer }) {
   const condition = itemConditionLabel(item);

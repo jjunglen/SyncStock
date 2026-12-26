@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LuExternalLink, LuArrowUp, LuArrowDown, LuArrowUpDown, LuSearch } from "react-icons/lu";
 import SalesImport from "./SalesImport.jsx";
+import { price, sign } from "../../lib/currency.js";
 
 // Pricing → "Your listings": each in-stock listing against what this
 // store's own past sales of the same item went for (server:
@@ -14,8 +15,8 @@ const FILTERS = [
 ];
 
 const STATUS = {
-  above: { label: (r) => `$${r.vs_typical} above usual`, className: "bg-danger/10 text-danger" },
-  below: { label: (r) => `$${-r.vs_typical} below usual`, className: "bg-warn/10 text-warn" },
+  above: { label: (r) => `${price(r.vs_typical)} above usual`, className: "bg-danger/10 text-danger" },
+  below: { label: (r) => `${price(-r.vs_typical)} below usual`, className: "bg-warn/10 text-warn" },
   in_line: { label: () => "In line", className: "bg-live/10 text-live" },
   no_history: { label: () => "No sales yet", className: "bg-text/5 text-text-muted" },
 };
@@ -34,7 +35,7 @@ const COLUMNS = [
 ];
 const GRID = "md:grid-cols-[minmax(0,2.4fr)_0.8fr_1fr_0.9fr_0.7fr_1.4fr_auto]";
 
-const money = (n) => (n == null ? "—" : `$${Math.round(n).toLocaleString()}`);
+const money = (n) => (n == null ? "—" : `${sign()}${Math.round(n).toLocaleString()}`);
 
 function Stat({ label, value, tone = "" }) {
   return (
@@ -192,9 +193,9 @@ export default function ListingsVsSales({ data, onImported }) {
                   {r.vs_typical == null
                     ? "—"
                     : r.vs_typical > 0
-                      ? `$${r.vs_typical} over`
+                      ? `${price(r.vs_typical)} over`
                       : r.vs_typical < 0
-                        ? `$${-r.vs_typical} under`
+                        ? `${price(-r.vs_typical)} under`
                         : "Same"}
                 </span>
                 <span className="text-text-muted">

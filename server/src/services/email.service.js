@@ -4,6 +4,7 @@ const { businessLine, renderEmail, productCard, itemRow, button, escapeHtml } = 
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { unsubscribeUrl } = require("../utils/unsubscribe.js");
 const { logoUrl } = require("../utils/storeSettings.js");
+const { price } = require("../utils/money.js");
 const { signedLinker, buyLinker } = require("../utils/emailLink.js");
 
 // A store's branding for its emails: its logo. Buttons are SyncStock
@@ -26,8 +27,8 @@ const greeting = (account) =>
   `Hi${account.full_name ? ` ${escapeHtml(account.full_name)}` : ""}`;
 
 // "Size 10M/11.5W — $215"; trading cards have no size
-const itemDetails = (item) =>
-  [item.size && `Size ${item.size}`, item.price && `$${item.price}`]
+const itemDetails = (store, item) =>
+  [item.size && `Size ${item.size}`, item.price && price(store, item.price)]
     .filter(Boolean)
     .join(" — ");
 
@@ -53,7 +54,7 @@ const sendAlertEmail = async ({ store, account, inventory }) => {
       intro: `${greeting(account)}, something you're tracking just came back at ${escapeHtml(fromName)}.`,
       bodyHtml: productCard({
         name: inventory.product_name,
-        details: itemDetails(inventory),
+        details: itemDetails(store, inventory),
         imageUrl: inventory.image_url,
         href: inventory.shopify_url,
       }),
@@ -76,12 +77,12 @@ const sendPriceDropEmail = async ({ store, account, inventory }) => {
     to: account.email,
     subject: `${inventory.product_name} price drop`,
     html: renderEmail({
-      preheader: `${inventory.product_name} dropped to $${inventory.price}`,
+      preheader: `${inventory.product_name} dropped to ${price(store, inventory.price)}`,
       heading: "Price drop.",
       intro: `${greeting(account)}, something you're tracking just got cheaper at ${escapeHtml(fromName)}.`,
       bodyHtml: productCard({
         name: inventory.product_name,
-        details: itemDetails(inventory),
+        details: itemDetails(store, inventory),
         imageUrl: inventory.image_url,
         href: inventory.shopify_url,
       }),
@@ -132,12 +133,12 @@ const digestSubject = (lead, items) => {
   return `${lead}: ${items[0].product_name}${more}`;
 };
 
-const rowsFor = (items) =>
+const rowsFor = (store, items) =>
   items
     .map((item) =>
       itemRow({
         name: item.product_name,
-        details: itemDetails(item),
+        details: itemDetails(store, item),
         imageUrl: item.image_url,
         href: item.shopify_url,
         buyHref: item.buy_url,
@@ -148,13 +149,13 @@ const rowsFor = (items) =>
 const sectionTitle = (text) =>
   `<p class="ss-muted" style="margin: 24px 0 4px; font-size: 12px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: #a1a1a1;">${escapeHtml(text)}</p>`;
 
-const plainText = ({ greetingText, intro, parts, both, ctaHref, footer, unsubscribeHref }) =>
+const plainText = ({ store, greetingText, intro, parts, both, ctaHref, footer, unsubscribeHref }) =>
   [
     `${greetingText}, ${intro}`,
     "",
     ...parts.flatMap(([kind, items]) => [
       ...(both ? [DIGEST_KINDS[kind].section.toUpperCase()] : []),
-      ...items.map((i) => `- ${i.product_name} (${itemDetails(i)})\n  ${i.buy_url ? `Buy now: ${i.buy_url}\n  ` : ""}${i.shopify_url}`),
+      ...items.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  ${i.buy_url ? `Buy now: ${i.buy_url}\n  ` : ""}${i.shopify_url}`),
       "",
     ]),
     `See your matches: ${ctaHref}`,
@@ -207,7 +208,7 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
   const single = allItems.length === 1 && allItems[0].buy_url ? allItems[0] : null;
   const ctaHref = allItems.length === 1 ? allItems[0].shopify_url : signed(`${storeBaseUrl(store)}/store/dashboard`);
   const rowsHtml = parts
-    .map(([kind, items]) => `${both ? sectionTitle(DIGEST_KINDS[kind].section) : ""}${rowsFor(single ? items.map((i) => ({ ...i, buy_url: null })) : items)}`)
+    .map(([kind, items]) => `${both ? sectionTitle(DIGEST_KINDS[kind].section) : ""}${rowsFor(store, single ? items.map((i) => ({ ...i, buy_url: null })) : items)}`)
     .join("");
   const bodyHtml = single
     ? rowsHtml +
@@ -236,6 +237,7 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
       logoUrl: brand.logoUrl,
     }),
     text: plainText({
+      store,
       greetingText: `Hi${account.full_name ? ` ${account.full_name}` : ""}`,
       intro: introText,
       parts,
@@ -325,7 +327,7 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
       heading: firstKind === "missed" ? "Still here for you." : "New in your size.",
       intro: `${greeting(account)}, ${escapeHtml(say)}`,
       bodyHtml:
-        parts.map(([kind, items]) => `${sectionTitle(REMINDER[kind].section)}${rowsFor(items)}`).join("") +
+        parts.map(([kind, items]) => `${sectionTitle(REMINDER[kind].section)}${rowsFor(store, items)}`).join("") +
         `<div style="margin-top: 24px;">${button(ctaHref, "See what's in stock", brand)}</div>`,
       footer: escapeHtml(note),
       unsubscribeHref,
@@ -336,7 +338,7 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
       "",
       ...parts.flatMap(([kind, items]) => [
         REMINDER[kind].section.toUpperCase(),
-        ...items.map((i) => `- ${i.product_name} (${itemDetails(i)})\n  Buy now: ${i.buy_url}\n  ${i.shopify_url}`),
+        ...items.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  Buy now: ${i.buy_url}\n  ${i.shopify_url}`),
         "",
       ]),
       `See what's in stock: ${ctaHref}`,

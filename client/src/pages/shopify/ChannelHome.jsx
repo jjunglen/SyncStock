@@ -72,8 +72,7 @@ export default function ChannelHome() {
   };
 
   const connected = !!data?.connection;
-  const problem = connected ? null : refused || data?.problem;
-  const blocked = problem?.code === "CURRENCY"; // nothing to press until it changes
+  const problem = connected ? null : refused;
 
   return (
     <div style={{ minHeight: "100vh", background: "#f1f1f1", color: "#303030" }}>
@@ -127,13 +126,13 @@ export default function ChannelHome() {
                 </s-paragraph>
               )}
 
-              {!data.setup_complete && !blocked && (
+              {!data.setup_complete && (
                 <s-button variant="primary" onClick={() => navigate("/onboarding/setup")}>
                   {data.setup_step === "account" ? "Create account" : "Continue setup"}
                 </s-button>
               )}
 
-              {data.setup_complete && !data.needs_permission && !connected && !blocked && (
+              {data.setup_complete && !data.needs_permission && !connected && (
                 <s-button variant="primary" loading={busy === "connect" || undefined} onClick={() => act("connect")}>
                   Connect
                 </s-button>

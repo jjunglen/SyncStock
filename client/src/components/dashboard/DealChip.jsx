@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
+import { price as inCurrency } from "../../lib/currency.js";
 
 // "Good deal": the store's price against the market for that shoe, from
 // the server (services/dealBadge.service.js sets item.deal when the price
@@ -17,7 +18,7 @@ const marketLabel = (deal) => (deal.source === "stockx" ? "StockX" : `Avg of ${d
 const savingsLine = (price, deal) => {
   const diff = Math.round(deal.market - price);
   const against = deal.source === "stockx" ? "StockX" : "what it sells for used";
-  if (diff > 0) return `$${diff} under ${against}. You save $${diff}.`;
+  if (diff > 0) return `${inCurrency(diff)} under ${against}. You save ${inCurrency(diff)}.`;
   if (diff === 0) return `Same price as ${against}.`;
   return `Within 10% of ${against}.`;
 };
@@ -92,11 +93,11 @@ export function DealChip({ item, compact = false, large = false, light = false, 
         >
           <div className="flex justify-between gap-3 py-0.5">
             <span>This store</span>
-            <span className="font-semibold">${Math.round(price)}</span>
+            <span className="font-semibold">{inCurrency(Math.round(price))}</span>
           </div>
           <div className="flex justify-between gap-3 py-0.5 text-text-muted">
             <span>{marketLabel(deal)}</span>
-            <span>${deal.market}</span>
+            <span>{inCurrency(deal.market)}</span>
           </div>
           <p className="deal-text mt-1.5 border-t border-border pt-1.5">{savingsLine(price, deal)}</p>
         </div>
@@ -113,11 +114,11 @@ export function DealCompare({ item }) {
     <div className="mb-5 rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm">
       <div className="flex justify-between gap-3 py-0.5">
         <span>This store</span>
-        <span className="font-semibold">${Math.round(price)}</span>
+        <span className="font-semibold">{inCurrency(Math.round(price))}</span>
       </div>
       <div className="flex justify-between gap-3 py-0.5 text-text-muted">
         <span>{marketLabel(deal)}</span>
-        <span className={deal.market > price ? "line-through" : ""}>${deal.market}</span>
+        <span className={deal.market > price ? "line-through" : ""}>{inCurrency(deal.market)}</span>
       </div>
       <div className="deal-chip mt-2 flex items-center gap-2 rounded-lg px-3 py-2">
         <Fire className="text-lg" />

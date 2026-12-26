@@ -187,14 +187,14 @@ const nameText = (name, style, font, fontSize) => {
 // One product (all its in-stock variants) → JPEG buffer.
 // style: { background, box, text, font, showName } — see storyStyle — plus
 // logo: { key, data } when the store has its own logo
-const renderStory = async (variants, style = DEFAULT_STYLE, layout = DEFAULT_LAYOUT) => {
+const renderStory = async (variants, style = DEFAULT_STYLE, layout = DEFAULT_LAYOUT, store = null) => {
   const first = variants[0];
   const font = fontFor(style.font);
   const area = style.showName ? layout.photoWithName : layout.photo;
   const [photo, mark] = await Promise.all([productPhoto(first.image_url, area), storyLogo(style.background, style.logo)]);
   const name = style.showName ? first.product_name : null;
   const size = sizeLine(variants);
-  const price = priceLine(variants);
+  const price = priceLine(variants, store);
   // Most product photos have a white background, which would show as a
   // hard-edged square on any other color — so they sit on a white card
   const card = !isWhite(style.background);

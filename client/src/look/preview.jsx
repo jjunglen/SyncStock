@@ -4,6 +4,7 @@ import { cardImage } from "../lib/cardImage.js";
 import { tapFelt } from "../lib/native.js";
 import { cardSize, sizeLabel } from "./items.js";
 import "./preview.css";
+import { sign, steps } from "../lib/currency.js";
 
 // "Try it": alerts before signing up. Pick what you're into, your size and
 // one thing, and see the alert you'd get. Nothing is saved or sent. A store's
@@ -93,6 +94,9 @@ function Story({ act, size, onDone }) {
 }
 
 // from: the store's name; none in the app before one is picked. children: what to do next.
+// A made-up item's price is in US dollars: about the same in the store's
+const cost = (i) => `${sign()}${(i.icon ? i.price * steps() : i.price).toLocaleString("en-US")}`;
+
 export default function Preview({ kinds, from, logo, onBack, children }) {
   const [kind, setKind] = useState(kinds.length === 1 ? kinds[0] : null);
   const [size, setSize] = useState(null);
@@ -205,7 +209,7 @@ export default function Preview({ kinds, from, logo, onBack, children }) {
         {at === "item" && (
           <div className={`k-try-table ${act ? (act.reel ? "k-gather" : "k-scatter") : ""}`}>
             <div className="k-try-items" ref={deck} inert={!!act}>
-            {choices.map((i) => <button key={i.id} type="button" className={act?.rect && act.item === i ? "k-picked" : ""} onClick={(e) => play(i, e.currentTarget)}><Pic item={i} /><b>{i.name}</b><span className="k-mute">{says ? cardSize(size, women) : `$${i.price.toLocaleString("en-US")}`}</span></button>)}
+            {choices.map((i) => <button key={i.id} type="button" className={act?.rect && act.item === i ? "k-picked" : ""} onClick={(e) => play(i, e.currentTarget)}><Pic item={i} /><b>{i.name}</b><span className="k-mute">{says ? cardSize(size, women) : cost(i)}</span></button>)}
             </div>
             {act ? <Story act={act} size={says} onDone={act.end} /> : <button type="button" className="k-quiet k-try-skip" onClick={skip}><LuShuffle aria-hidden="true" />{size ? `Skip, anything in ${says}` : "Skip, pick one for me"}</button>}
           </div>
@@ -216,7 +220,7 @@ export default function Preview({ kinds, from, logo, onBack, children }) {
               <span className="k-try-day" aria-hidden="true">Example</span>
               <div className="k-try-note">
                 {logo ? <img src={logo} alt="" /> : <i aria-hidden="true"><LuBell /></i>}
-                <span className="k-grow"><b>{any ? "New in your size" : "Your alert just hit"}</b><br />{item.name}{says && `, ${says}`}, ${item.price.toLocaleString("en-US")}<br /><span>{from || "Your store"}</span></span>
+                <span className="k-grow"><b>{any ? "New in your size" : "Your alert just hit"}</b><br />{item.name}{says && `, ${says}`}, {cost(item)}<br /><span>{from || "Your store"}</span></span>
                 <small>now</small>
               </div>
               <div className="k-try-note k-try-mail">

@@ -3,6 +3,8 @@
 // the drawing (services/storyImage.service.js), which needs the image
 // packages, so the rest of the server never loads those at startup.
 
+const { price } = require("./money.js");
+
 // "10.5M/12W" → "10.5" (resale lists the men's size); "5Y", "L" as-is
 const shortSize = (size) => {
   const match = /^(\d+(?:\.\d+)?)M\/\d+(?:\.\d+)?W$/i.exec(String(size || "").trim());
@@ -39,18 +41,18 @@ const sizeLine = (variants) => {
   return condition ? `${label} - ${condition}` : label;
 };
 
-const money = (n) => {
+const money = (store, n) => {
   const value = Number(n);
-  return `$${Number.isInteger(value) ? value : value.toFixed(2)}`;
+  return price(store, Number.isInteger(value) ? value : value.toFixed(2));
 };
 
 // "$165", or "$90 - $110" when sizes are priced differently
-const priceLine = (variants) => {
+const priceLine = (variants, store) => {
   const prices = variants.map((v) => Number(v.price)).filter((p) => p > 0);
   if (prices.length === 0) return null;
   const low = Math.min(...prices);
   const high = Math.max(...prices);
-  return low === high ? money(low) : `${money(low)} - ${money(high)}`;
+  return low === high ? money(store, low) : `${money(store, low)} - ${money(store, high)}`;
 };
 
 // Label fonts a store can pick, named after the Instagram story style

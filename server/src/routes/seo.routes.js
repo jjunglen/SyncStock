@@ -4,6 +4,7 @@ const { Store, Inventory } = require("../models/index.js");
 const { listable } = require("../controllers/inventory.controller.js");
 const { productPath } = require("../utils/productPath.js");
 const { shopperVisible } = require("../services/channel.service.js");
+const { price: money } = require("../utils/money.js");
 
 const router = express.Router();
 
@@ -140,7 +141,7 @@ router.get("/preview", async (req, res) => {
   }
   const site = store ? `https://${store.subdomain}.syncstock.io` : "https://www.syncstock.io";
   const url = item ? site + productPath(item.shopify_product_id, item.product_name) : site + "/";
-  const price = item?.price ? ` · $${parseFloat(item.price).toFixed(0)}` : "";
+  const price = item?.price ? ` · ${money(store, parseFloat(item.price).toFixed(0))}` : "";
   const title = item ? `${item.product_name}${price}` : store?.name || "SyncStock";
   const description = item
     ? `${item.available > 0 ? "In stock" : "Sold out"} at ${store.name}. Get an alert when ${["sneakers", "clothing"].includes(item.category) ? "your size is" : "it's"} back.`

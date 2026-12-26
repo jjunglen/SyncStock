@@ -30,6 +30,7 @@ import StoryStatsCard from "./StoryStatsCard.jsx";
 import MerchantOverview from "./MerchantOverview.jsx";
 import api from "../../lib/api.js";
 import { purchaseBadges, BADGE_CLASSES, netAmount, isRefunded } from "../../lib/purchaseLabels.js";
+import { sign } from "../../lib/currency.js";
 
 // `to`: the page with the details behind that number
 // Shoppers at each step; each step only counts shoppers from the one
@@ -43,7 +44,7 @@ const FUNNEL_STAGES = [
 
 // 12480 → "$12,480.00"; 1284 → "1,284"
 const money = (n) =>
-  `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `${sign()}${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const count = (n) => Number(n || 0).toLocaleString();
 
 // Shared look for rows that open another page

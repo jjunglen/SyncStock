@@ -3,7 +3,8 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import NumberFlow from "@number-flow/react";
 import { LuX } from "react-icons/lu";
 import Button from "./Button.jsx";
-import { PRICE_MIN, PRICE_MAX } from "../../lib/priceRange.js";
+import { PRICE_MIN, priceMax } from "../../lib/priceRange.js";
+import { sign, steps } from "../../lib/currency.js";
 
 // Two-handle price range, adapted from the "Slider 06" design (radix
 // slider + animated numbers) to this app's colors and components.
@@ -11,11 +12,11 @@ import { PRICE_MIN, PRICE_MAX } from "../../lib/priceRange.js";
 // "no maximum" and shows as "$1,000+"; the bottom means "no minimum".
 // Prices can be dragged or typed (Min / Max boxes). Hovering outside the
 // selected range previews where a handle would land.
-const STEP = 10;
-const LABELS = [0, 250, 500, 750, 1000];
+const LABELS = [0, 0.25, 0.5, 0.75, 1]; // of the top price
 
-const clampToStep = (v) => Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(v / STEP) * STEP));
-const toPct = (v) => ((v - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
+const step = () => 10 * steps();
+const clampToStep = (v) => Math.max(PRICE_MIN, Math.min(priceMax(), Math.round(v / step()) * step()));
+const toPct = (v) => ((v - PRICE_MIN) / (priceMax() - PRICE_MIN)) * 100;
 
 // A typed price: digits only, whole dollars. Empty means "no limit".
 const parsePrice = (text) => {
@@ -33,7 +34,7 @@ function PriceInput({ label, value, placeholder, onType, onDone }) {
     <label className="flex-1 min-w-0">
       <span className="block text-[11px] font-medium text-text-muted mb-1">{label}</span>
       <span className="flex items-center rounded-lg border border-border bg-surface-muted focus-within:border-text/30 focus-within:ring-2 focus-within:ring-primary/20">
-        <span className="pl-3 text-sm text-text-muted" aria-hidden="true">$</span>
+        <span className="pl-3 text-sm text-text-muted" aria-hidden="true">{sign()}</span>
         <input
           type="text"
           inputMode="numeric"
@@ -42,7 +43,7 @@ function PriceInput({ label, value, placeholder, onType, onDone }) {
           placeholder={placeholder}
           aria-label={`${label} price`}
           onChange={(e) => {
-            const cleaned = e.target.value.replace(/[^0-9]/g, "").slice(0, 5);
+            const cleaned = e.target.value.replace(/[^0-9]/g, "").slice(0, steps() > 1 ? 9 : 5);
             setText(cleaned);
             onType(parsePrice(cleaned));
           }}
@@ -62,6 +63,7 @@ export default function PriceRangeSlider({ value, onChange, label = "Price range
   const [preview, setPreview] = useState(null);
   const rootRef = useRef(null);
   const [low, high] = value;
+  const PRICE_MAX = priceMax();
   const isDefault = low === PRICE_MIN && high === PRICE_MAX;
 
   const handleMouseMove = (e) => {
@@ -90,11 +92,11 @@ export default function PriceRangeSlider({ value, onChange, label = "Price range
           <p className="text-xs font-medium text-text-muted uppercase tracking-wider mb-1">{label}</p>
           <div className="flex items-baseline gap-1.5">
             <span className="text-xl font-bold tabular-nums text-text">
-              $<NumberFlow value={low} />
+              {sign()}<NumberFlow value={low} />
             </span>
             <span className="text-text-muted">–</span>
             <span className="text-xl font-bold tabular-nums text-text">
-              $<NumberFlow value={high} />
+              {sign()}<NumberFlow value={high} />
               {high === PRICE_MAX && "+"}
             </span>
           </div>
@@ -143,7 +145,7 @@ export default function PriceRangeSlider({ value, onChange, label = "Price range
             onValueChange={onChange}
             min={PRICE_MIN}
             max={PRICE_MAX}
-            step={STEP}
+            step={step()}
             minStepsBetweenThumbs={1}
             className="relative flex w-full touch-none select-none items-center"
           >
@@ -170,8 +172,8 @@ export default function PriceRangeSlider({ value, onChange, label = "Price range
         <div className="flex justify-between text-[11px] font-medium text-text-muted/70 select-none">
           {LABELS.map((v) => (
             <span key={v}>
-              ${v.toLocaleString()}
-              {v === PRICE_MAX && "+"}
+              {sign()}{(v * PRICE_MAX).toLocaleString()}
+              {v === 1 && "+"}
             </span>
           ))}
         </div>

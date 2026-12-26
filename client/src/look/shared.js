@@ -3,6 +3,7 @@ import { itemConditionLabel } from "../lib/alertOptions.js";
 import api, { API_URL } from "../lib/api.js";
 import { native, openOver } from "../lib/native.js";
 import { showToast } from "../lib/toast.js";
+import { price, sign } from "../lib/currency.js";
 
 // Everything the screens share (Look.jsx fills it in)
 export const LookContext = createContext(null);
@@ -17,9 +18,9 @@ export const condOf = (i) => (i.card ? itemConditionLabel({ condition: i.cond, g
 export const dealWords = (i) => {
   const under = Math.round(i.market - i.price);
   const against = i.marketFrom === "sales" ? "past sales" : "StockX";
-  return under > 0 ? `$${under} under ${against}` : `Same as ${against}`;
+  return under > 0 ? `${price(under)} under ${against}` : `Same as ${against}`;
 };
-export const money = (n) => `$${Number(n).toLocaleString("en-US")}`;
+export const money = (n) => `${sign()}${Number(n).toLocaleString("en-US")}`;
 
 // Buy now: the store's own checkout for this pair, through the tracked link.
 // alertId: the alert that brought them here, so the sale is credited to it

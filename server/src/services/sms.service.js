@@ -1,6 +1,7 @@
 require("dotenv").config();
 const twilio = require("twilio");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
+const { price } = require("../utils/money.js");
 
 let client = null;
 
@@ -45,7 +46,7 @@ const isPriceDrop = (item) =>
   item.compare_at_price && item.price &&
   parseFloat(item.price) < parseFloat(item.compare_at_price);
 
-const dollars = (price) => "$" + parseFloat(price).toFixed(2).replace(/\.00$/, "");
+const dollars = (store, n) => price(store, parseFloat(n).toFixed(2).replace(/\.00$/, ""));
 
 // What hit, in one line. in_size (digest.service.js) is set only when the
 // item matched a size the shopper chose. Texts open with SyncStock, the
@@ -56,7 +57,7 @@ const headline = (items, store) => {
   const at = ` at ${plain(store.name)}`;
   if (items.length === 1) {
     return isPriceDrop(items[0])
-      ? `${name} dropped to ${dollars(items[0].price)}${inSize}${at}.`
+      ? `${name} dropped to ${dollars(store, items[0].price)}${inSize}${at}.`
       : `${name} is in stock${inSize}${at}.`;
   }
   if (items.some(isPriceDrop)) {

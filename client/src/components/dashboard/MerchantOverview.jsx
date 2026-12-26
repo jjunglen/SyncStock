@@ -4,6 +4,7 @@ import { LuX, LuImage } from "react-icons/lu";
 import RecentActivity from "./RecentActivity.jsx";
 import api from "../../lib/api.js";
 import { usePreviewMode } from "../../lib/previewMode.js";
+import { sign } from "../../lib/currency.js";
 
 // The merchant dashboard's overview (GET /api/analytics/overview): pick a
 // range (7, 30 or 90 days) and a number to chart. Each card shows its
@@ -33,11 +34,11 @@ const SOURCES = {
 };
 
 const count = (n) => Number(n || 0).toLocaleString();
-const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 0 : 2 })}`;
+const money = (n) => `${sign()}${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 0 : 2 })}`;
 const short = (n, isMoney) => {
   const v = Number(n || 0);
   const s = v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString();
-  return isMoney ? `$${s}` : s;
+  return isMoney ? `${sign()}${s}` : s;
 };
 const dayOf = (iso) => new Date(`${iso}T12:00:00`);
 const dateLabel = (iso, long = false) =>

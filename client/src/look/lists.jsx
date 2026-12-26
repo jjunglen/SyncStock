@@ -12,6 +12,7 @@ import { cardSize, isAisle, kindName, kindsOf, sizeLabel, sizeOrder } from "./it
 import { Num } from "./Num.jsx";
 import { Cards, Choice, Empty, MensWomens, NameLink, Sheet, Switch } from "./parts.jsx";
 import { condOf, money, showPhoto, useLook } from "./shared.js";
+import { price as inCurrency, sign, steps } from "../lib/currency.js";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -543,7 +544,7 @@ const chipsFor = (f, women) => [
   ...(f.line && !f.brand ? [[f.line, { line: null }]] : []),
   ...f.conds.map((c) => [c === "pre_owned" ? "Pre-owned" : "New", { conds: f.conds.filter((x) => x !== c) }]),
   ...(f.card ? [[CARD_KINDS.find(([k]) => k === f.card)[1], { card: null }]] : []),
-  ...(f.lo != null || f.hi != null ? [[f.lo != null && f.hi != null ? `$${f.lo} to $${f.hi}` : f.lo != null ? `$${f.lo} and up` : `Up to $${f.hi}`, { lo: null, hi: null }]] : []),
+  ...(f.lo != null || f.hi != null ? [[f.lo != null && f.hi != null ? `${inCurrency(f.lo)} to ${inCurrency(f.hi)}` : f.lo != null ? `${inCurrency(f.lo)} and up` : `Up to ${inCurrency(f.hi)}`, { lo: null, hi: null }]] : []),
 ];
 
 // The filters down the side are only made where there's room for them
@@ -907,6 +908,7 @@ function Price({ f, setF, price }) {
   const [lo, setLo] = useState(f.lo);
   const [hi, setHi] = useState(f.hi);
   const top = price.top;
+  const step = 10 * steps();
   const save = (a = lo, b = hi) => {
     let x = a || null;
     let y = b || null;
@@ -920,15 +922,15 @@ function Price({ f, setF, price }) {
     <section>
       <div className="k-pricehead"><h3>Price</h3><span className="k-mute">These run {money(price.low)} to {money(price.high)}</span></div>
       <div className="k-price">
-        <label><span>$</span><input type="number" inputMode="numeric" min="0" value={lo ?? ""} placeholder="0" aria-label="Lowest price" onChange={(e) => setLo(num(e.target.value))} onBlur={() => save()} onKeyDown={(e) => e.key === "Enter" && save()} /></label>
+        <label><span>{sign()}</span><input type="number" inputMode="numeric" min="0" value={lo ?? ""} placeholder="0" aria-label="Lowest price" onChange={(e) => setLo(num(e.target.value))} onBlur={() => save()} onKeyDown={(e) => e.key === "Enter" && save()} /></label>
         <span className="k-mute">to</span>
-        <label><span>$</span><input type="number" inputMode="numeric" min="0" value={hi ?? ""} placeholder="Any" aria-label="Highest price" onChange={(e) => setHi(num(e.target.value))} onBlur={() => save()} onKeyDown={(e) => e.key === "Enter" && save()} /></label>
+        <label><span>{sign()}</span><input type="number" inputMode="numeric" min="0" value={hi ?? ""} placeholder="Any" aria-label="Highest price" onChange={(e) => setHi(num(e.target.value))} onBlur={() => save()} onKeyDown={(e) => e.key === "Enter" && save()} /></label>
       </div>
       <div className="k-range" style={{ "--a": `${(a / top) * 100}%`, "--b": `${(b / top) * 100}%` }}>
-        <input type="range" min="0" max={top} step="10" value={a} aria-label="Lowest price" onChange={(e) => { const v = Math.min(+e.target.value, b - 10); setLo(v > 0 ? v : null); }} onPointerUp={() => save()} onKeyUp={() => save()} />
-        <input type="range" min="0" max={top} step="10" value={b} aria-label="Highest price" onChange={(e) => { const v = Math.max(+e.target.value, a + 10); setHi(v < top ? v : null); }} onPointerUp={() => save()} onKeyUp={() => save()} />
+        <input type="range" min="0" max={top} step={step} value={a} aria-label="Lowest price" onChange={(e) => { const v = Math.min(+e.target.value, b - step); setLo(v > 0 ? v : null); }} onPointerUp={() => save()} onKeyUp={() => save()} />
+        <input type="range" min="0" max={top} step={step} value={b} aria-label="Highest price" onChange={(e) => { const v = Math.max(+e.target.value, a + step); setHi(v < top ? v : null); }} onPointerUp={() => save()} onKeyUp={() => save()} />
       </div>
-      <div className="k-rangeends" aria-hidden="true"><span>$0</span><span>{money(top)}</span></div>
+      <div className="k-rangeends" aria-hidden="true"><span>{money(0)}</span><span>{money(top)}</span></div>
     </section>
   );
 }

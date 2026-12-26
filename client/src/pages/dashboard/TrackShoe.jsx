@@ -7,12 +7,13 @@ import api from "../../lib/api.js";
 import { CONDITION_OPTIONS, EMPTY_CARD_PREFS, isSealedOnly, savedCardPrefs } from "../../lib/alertOptions.js";
 import CardPrefsPicker from "../../components/dashboard/CardPrefsPicker.jsx";
 import PriceRangeSlider from "../../components/ui/PriceRangeSlider.jsx";
-import { PRICE_MIN, PRICE_MAX, pricesFromRange } from "../../lib/priceRange.js";
+import { PRICE_MIN, priceMax, pricesFromRange } from "../../lib/priceRange.js";
 import SizePicker from "../../components/dashboard/SizePicker.jsx";
 import TrackByName from "../../components/dashboard/TrackByName.jsx";
 import Switch from "../../components/ui/Switch.jsx";
 import { CATEGORY_META, SIZES_BY_CATEGORY, GS_SIZES } from "../../lib/categories.js";
 import { categoryFromStockx, cardKindsFromStockx, isGradeSchool } from "../../lib/stockxCategory.js";
+import { getCurrency } from "../../lib/currency.js";
 
 // What can be tracked here (trading cards have no sizes and aren't on
 // StockX search). ?category=clothing opens in clothing mode.
@@ -36,7 +37,7 @@ export default function TrackShoe() {
   const [selectedShoe, setSelectedShoe] = useState(null);
   const [searching, setSearching] = useState(false);
   const [sizes, setSizes] = useState([]);
-  const [priceRange, setPriceRange] = useState([PRICE_MIN, PRICE_MAX]);
+  const [priceRange, setPriceRange] = useState(() => [PRICE_MIN, priceMax()]);
   const [condition, setCondition] = useState("either");
   // Trading cards: raw or graded, and how good (CardPrefsPicker)
   const [cardPrefs, setCardPrefs] = useState(EMPTY_CARD_PREFS);
@@ -159,7 +160,7 @@ export default function TrackShoe() {
       setSelectedShoe(null);
       setQuery("");
       setSizes([]);
-      setPriceRange([PRICE_MIN, PRICE_MAX]);
+      setPriceRange([PRICE_MIN, priceMax()]);
       setCondition("either");
       setCardPrefs(myCardPrefs || EMPTY_CARD_PREFS);
       setResults([]);
@@ -378,7 +379,7 @@ export default function TrackShoe() {
                         selectedShoe.styleId,
                         selectedShoe.productAttributes?.colorway,
                         selectedShoe.productAttributes?.retailPrice &&
-                          `Retail $${selectedShoe.productAttributes.retailPrice}`,
+                          `Retail ${getCurrency() === "USD" ? "" : "US"}$${selectedShoe.productAttributes.retailPrice}`,
                       ]
                         .filter(Boolean)
                         .join(" · ")}

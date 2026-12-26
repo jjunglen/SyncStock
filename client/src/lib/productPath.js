@@ -1,3 +1,5 @@
+import { price as inCurrency } from "./currency.js";
+
 // A product's public page on the store's site: /p/<shopify product id>-<name>
 // ("/p/8123456789-jordan-4-retro-white-oreo"). The number finds the
 // product; the name is for people and search engines. The server's
@@ -21,4 +23,4 @@ export const productPath = (item) => {
 // The product id at the start of a /p/ address, or null
 export const productIdFromParam = (param) => String(param || "").match(/^(\d{1,20})(?:-|$)/)?.[1] || null;
 
-export const formatPrice = (price) => (price ? `$${parseFloat(price).toFixed(0)}` : "");
+export const formatPrice = (price) => (price ? inCurrency(parseFloat(price).toFixed(0)) : "");

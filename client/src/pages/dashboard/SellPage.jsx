@@ -9,6 +9,7 @@ import AddPairs from "../../components/sell/AddPairs.jsx";
 import BatchPairCard from "../../components/sell/BatchPairCard.jsx";
 import SellRequestsList from "../../components/sell/SellRequestsList.jsx";
 import api from "../../lib/api.js";
+import { sign } from "../../lib/currency.js";
 
 // /store/sell — "Sell your items" (beta) on a store's site. The shopper
 // builds a batch (pairs + photos), picks cash or store credit and sends
@@ -169,7 +170,7 @@ export default function SellPage() {
                 <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
                   <p className="text-sm text-text-muted">
                     {pairs.length} pair{pairs.length === 1 ? "" : "s"}
-                    {asking > 0 && ` · asking $${asking.toLocaleString()}`}
+                    {asking > 0 && ` · asking ${sign()}${asking.toLocaleString()}`}
                     {short.length > 0 && ` · ${short.length} need${short.length === 1 ? "s" : ""} photos`}
                   </p>
                   <button type="button" onClick={discard} disabled={!!busy} className="text-xs text-text-muted underline hover:text-text">

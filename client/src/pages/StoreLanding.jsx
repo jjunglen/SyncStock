@@ -25,6 +25,7 @@ import { getSubdomain } from "../lib/getSubdomain.js";
 import { getStoreInfo, readCachedStoreInfo } from "../lib/storeInfo.js";
 import { useSignedIn, signedInHint, isMerchantSession } from "../lib/useSignedIn.js";
 import { ProductSkeletonGrid } from "../components/store/ProductSkeleton.jsx";
+import { price as inCurrency } from "../lib/currency.js";
 
 // Shopper-facing page on a store's subdomain. Same visual language as
 // the merchant landing (pages/Landing.jsx); every product shown is the
@@ -50,7 +51,7 @@ const FAQS = [
 ];
 
 const formatPrice = (price) =>
-  price ? `$${parseFloat(price).toFixed(0)}` : "";
+  price ? inCurrency(parseFloat(price).toFixed(0)) : "";
 
 // The hero's "live notification" — built from a real in-stock item.
 // Only the channels shoppers can turn on today (texts are coming soon).

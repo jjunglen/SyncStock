@@ -25,6 +25,7 @@ import Pulse from "../../components/ui/Pulse.jsx";
 import SwapIcon from "../../components/ui/SwapIcon.jsx";
 import { countProductClick } from "../../lib/productClick.js";
 import { collapseToCard } from "../../lib/photoCollapse.js";
+import { getCurrency } from "../../lib/currency.js";
 
 // A product's public page (/p/<id>-<name>): photos, sizes, price and
 // details, open to everyone and to search engines. Anyone can add to the
@@ -204,7 +205,7 @@ function StoreProduct({ productId }) {
     offers: {
       "@type": "Offer",
       url: canonical,
-      priceCurrency: "USD",
+      priceCurrency: getCurrency(),
       price: Number(schemaPrice).toFixed(2),
       availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       ...(CONDITION_SCHEMA[item.condition] && { itemCondition: CONDITION_SCHEMA[item.condition] }),

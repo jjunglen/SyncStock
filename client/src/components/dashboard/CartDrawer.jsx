@@ -4,6 +4,7 @@ import Button from "../ui/Button.jsx";
 import Spinner from "../ui/Spinner.jsx";
 import api from "../../lib/api.js";
 import { useCart, removeFromCart, clearCart } from "../../lib/cart.js";
+import { price } from "../../lib/currency.js";
 
 // Slide-over cart. Checkout asks the server for one Shopify cart link
 // with every item (each tagged, so each sale counts); if something sold
@@ -106,7 +107,7 @@ export default function CartDrawer({ open, onClose, storeName, autoCheckout = fa
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-text">{item.product_name}</p>
                     <p className="text-xs text-text-muted">
-                      {[item.size, item.price && `$${parseFloat(item.price).toFixed(0)}`]
+                      {[item.size, item.price && price(parseFloat(item.price).toFixed(0))]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
@@ -126,7 +127,7 @@ export default function CartDrawer({ open, onClose, storeName, autoCheckout = fa
               {notice && <p className="text-xs text-warn">{notice}</p>}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-text-muted">Subtotal</span>
-                <span className="font-semibold text-text">${total.toFixed(0)}</span>
+                <span className="font-semibold text-text">{price(total.toFixed(0))}</span>
               </div>
               <Button variant="primary" fullWidth disabled={checkingOut} onClick={handleCheckout}>
                 {checkingOut ? <Spinner size={18} /> : `Checkout on ${storeName || "the store"}`}

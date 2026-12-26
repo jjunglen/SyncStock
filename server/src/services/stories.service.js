@@ -109,7 +109,7 @@ const findNewArrivals = async (store, from, to) => {
         name: list[0].product_name,
         url: list[0].shopify_url,
         size: sizeLine(list),
-        price: priceLine(list),
+        price: priceLine(list, store),
         variants: list,
       };
     })
@@ -147,7 +147,7 @@ const storyImage = async (store, item) => {
   const key = `${store.id}:${item.product_id}:${item.size}:${item.price}:${style.background}${style.box}${style.text}:${style.font}:${style.showName ? "name" : ""}:${style.logo?.key || "syncstock"}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.jpg;
-  const jpg = await renderStory(item.variants, style);
+  const jpg = await renderStory(item.variants, style, undefined, store);
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
   cache.set(key, { jpg, at: Date.now() });
   return jpg;
@@ -376,7 +376,7 @@ const latestItem = async (store) => {
     name: newest.product_name,
     url: newest.shopify_url,
     size: sizeLine(variants),
-    price: priceLine(variants),
+    price: priceLine(variants, store),
     variants,
   };
   return { ...item, url: await storyLinkFor(store, item) };

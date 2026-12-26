@@ -4,9 +4,8 @@ import Spinner from "../../components/ui/Spinner.jsx";
 import SetupShell, { Notice, actionClass } from "./SetupShell.jsx";
 import { connectProblem, SUPPORT_EMAIL } from "../../lib/connectProblem.js";
 
-// Setup can't go on: Shopify won't connect this store to SyncStock, or
-// SyncStock can't show its prices (channel.service.js on the server). Says
-// why and what to do, instead of putting an empty site live.
+// Setup can't go on: Shopify won't connect this store to SyncStock
+// (channel.service.js on the server). Says why and what to do, instead of putting an empty site live.
 export default function ConnectProblem({ problem, step, name, busy, onRetry, onBack }) {
   const { title, text, steps } = connectProblem(problem);
   // Checked again and it's the same: say so, or the button seems dead
@@ -22,11 +21,9 @@ export default function ConnectProblem({ problem, step, name, busy, onRetry, onB
       actions={
         <>
           <div className="flex gap-3">
-            {onBack && (
-              <Button className={`${actionClass} px-6!`} variant="secondary" disabled={busy} onClick={onBack}>
-                Back
-              </Button>
-            )}
+            <Button className={`${actionClass} px-6!`} variant="secondary" disabled={busy} onClick={onBack}>
+              Back
+            </Button>
             <Button
               className={`${actionClass} flex-1`}
               variant="primary"
@@ -36,7 +33,7 @@ export default function ConnectProblem({ problem, step, name, busy, onRetry, onB
                 onRetry();
               }}
             >
-              {busy ? <Spinner size={18} /> : onBack ? "Try again" : "Check again"}
+              {busy ? <Spinner size={18} /> : "Try again"}
             </Button>
           </div>
           <p className="mt-6 text-center text-sm text-text-muted">

@@ -6,6 +6,7 @@ import AuthPhoto from "../sell/AuthPhoto.jsx";
 import { Confidence } from "./PriceGuide.jsx";
 import api from "../../lib/api.js";
 import { sellItemDetails, sellItemShort } from "../../lib/sellLabels.js";
+import { sign } from "../../lib/currency.js";
 
 // Buy requests (merchant): batches shoppers sent. Open ones get an offer
 // per pair (pre-filled with the price guide's suggestion), accepted ones
@@ -25,7 +26,7 @@ const STATUS = {
   expired: ["Expired", "bg-text/5 text-text-muted"],
   cancelled: ["Cancelled by shopper", "bg-text/5 text-text-muted"],
 };
-const money = (n) => (n === null || n === undefined || n === "" || Number.isNaN(Number(n)) ? "—" : `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
+const money = (n) => (n === null || n === undefined || n === "" || Number.isNaN(Number(n)) ? "—" : `${sign()}${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
 const when = (d) => (d ? new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 const withBonus = (n, r) => (r.payout_method === "credit" ? n * (1 + r.credit_bonus / 100) : n);
 
@@ -196,14 +197,14 @@ function RequestCard({ request, onChange }) {
                   <label className="flex items-center gap-2 text-xs text-text-muted">
                     Your offer
                     <span className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-text-muted">$</span>
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-text-muted">{sign()}</span>
                       <input
                         inputMode="decimal"
                         disabled={!o.on}
                         value={o.price}
                         onChange={(e) => setOffers((prev) => ({ ...prev, [item.id]: { ...prev[item.id], price: e.target.value.replace(/[^0-9.]/g, "") } }))}
                         aria-label={`Offer for ${item.product_name} ${sellItemShort(item)}`}
-                        className="w-24 rounded-lg border border-border bg-surface-muted py-1.5 pl-6 pr-2.5 text-right text-sm text-text focus:outline-none focus:ring-2 focus:ring-text/10"
+                        className={`rounded-lg border border-border bg-surface-muted py-1.5 pr-2.5 text-right text-sm text-text focus:outline-none focus:ring-2 focus:ring-text/10 ${sign() === "$" ? "w-24 pl-6" : "w-36 pl-12"}`}
                       />
                     </span>
                     {o.on && s?.typical_payout ? <span>{Math.round((1 - (Number(o.price) || 0) / s.typical_payout) * 100)}% margin</span> : null}

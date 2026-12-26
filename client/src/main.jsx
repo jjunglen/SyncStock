@@ -3,7 +3,7 @@ import ReachDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import * as Sentry from "@sentry/react";
 import "./App.css"
-import App from './App.jsx'
+import InCurrency from "./InCurrency.jsx";
 import { installTapPulse } from "./lib/tapPulse.js";
 import { installScrollFade } from "./lib/scrollFade.js";
 import { IN_SHOPIFY_ADMIN, SHOPIFY_ADMIN_BASE, leaveIfOutsideAdmin } from "./lib/shopifyAdmin.js";
@@ -62,7 +62,7 @@ if (!leaveIfOutsideAdmin()) ReachDOM.createRoot(document.getElementById('root'),
   <React.StrictMode>
     {/* Inside the Shopify admin, every page lives under /shopify */}
     <BrowserRouter basename={IN_SHOPIFY_ADMIN ? SHOPIFY_ADMIN_BASE : undefined}>
-      <App />
+      <InCurrency />
     </BrowserRouter>
   </React.StrictMode>
 )

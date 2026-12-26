@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuX, LuSearch, LuShoppingBag, LuMousePointerClick, LuUserPlus, LuInstagram, LuMail } from "react-icons/lu";
 import api from "../../lib/api.js";
+import { sign } from "../../lib/currency.js";
 
 // Recent activity on the merchant dashboard (MerchantOverview.jsx): the
 // latest sales, clicks and new shoppers, and "View all", a pop-up with
 // every one, a search by product, and filters (GET /api/analytics/activity).
 
-const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 0 : 2 })}`;
+const money = (n) => `${sign()}${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 0 : 2 })}`;
 const ago = (at) => {
   const m = Math.max(1, Math.round((Date.now() - new Date(at)) / 60000));
   if (m < 60) return `${m}m`;

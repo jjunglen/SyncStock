@@ -178,8 +178,8 @@ button.k-inset { display: block; }
    every card in a row lines up whatever its name runs to */
 .k-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 0 16px; }
 .k-grid.k-one { grid-template-columns: minmax(0, 1fr); }
-.k-card { display: flex; flex-direction: column; min-width: 0; background: var(--k-raise); border: 1px solid var(--k-edge); border-radius: 20px; padding: 6px 6px 8px; box-shadow: 0 1px 2px rgb(16 17 19 / .05), 0 6px 16px rgb(16 17 19 / .06); }
-.k-card .k-tile, .k-dealcard .k-tile { position: relative; border-radius: 14px; padding: 30px 4px 10px; margin-bottom: 8px; }
+.k-card { display: flex; flex-direction: column; min-width: 0; background: var(--k-raise); border: 1px solid var(--k-edge); border-radius: 20px; padding: 8px 8px 12px; box-shadow: 0 1px 2px rgb(16 17 19 / .05), 0 6px 16px rgb(16 17 19 / .06); }
+.k-card .k-tile, .k-dealcard .k-tile { position: relative; border-radius: 12px; padding: 30px 4px 10px; margin-bottom: 10px; }
 .k-card > .k-tile { min-height: 0; }
 .k-card .k-gal:not(:has(.k-dots)) { padding-bottom: 14px; }
 .k-tag { position: absolute; z-index: 1; left: 12px; right: 12px; top: 8px; display: flex; justify-content: space-between; font-size: 12px; color: #55585f; pointer-events: none; transition: opacity .2s; }
@@ -193,20 +193,22 @@ button.k-inset { display: block; }
 .k-cost .k-mute { font-size: 12px; line-height: 1; white-space: nowrap; }
 /* Small phones: both sizes go under the price, on every card alike */
 @media (max-width: 379px) { .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-cost { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; min-height: 48px; } }
-.k-acts { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
+.k-acts { display: flex; align-items: center; gap: 2px; margin-top: 12px; padding: 0 4px; }
+@media (max-width: 379px) { .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-acts { padding: 0; } .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-act { width: 29px; } }
 .k-act { position: relative; width: 36px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
 .k-act svg { width: 20px; height: 20px; }
 .k-in-cart { background: var(--k-ink); color: var(--k-onink); }
 .k-buy { position: relative; flex: 1; height: 38px; border-radius: 12px; background: var(--k-tile); font-weight: 700; font-size: 13px; text-align: center !important; white-space: nowrap; }
 .k-grid:not(.k-one) .k-card:not(.k-wide) .k-buy { order: -1; margin-right: 2px; }
 .k-wide { grid-column: 1 / -1; }
+:is(.k-wide, .k-one > .k-card) { padding: 10px 10px 16px; }
 :is(.k-wide, .k-one > .k-card) .k-tile { padding: 32px 12px 14px; }
 :is(.k-wide, .k-one > .k-card) .k-name { font-size: 17px; }
-:is(.k-wide, .k-one > .k-card) .k-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
-:is(.k-wide, .k-one > .k-card) .k-cost { justify-content: flex-start; padding-top: 2px; }
+:is(.k-wide, .k-one > .k-card) .k-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 6px 0; }
+:is(.k-wide, .k-one > .k-card) .k-cost { justify-content: flex-start; padding: 0; }
 :is(.k-wide, .k-one > .k-card) .k-cost .k-num { font-size: 22px; }
 :is(.k-wide, .k-one > .k-card) .k-cost .k-mute { font-size: 14px; }
-:is(.k-wide, .k-one > .k-card) .k-acts { margin: 0; gap: 4px; padding-right: 4px; }
+:is(.k-wide, .k-one > .k-card) .k-acts { margin: 0; gap: 4px; padding: 0; }
 :is(.k-wide, .k-one > .k-card) .k-buy { flex: none; height: 42px; padding: 0 16px; font-size: 14px; background: var(--k-ink); color: var(--k-onink); }
 .k-hot { position: absolute; z-index: 2; top: 5px; right: 6px; height: 25px; padding: 0 9px 0 6px; border-radius: 13px; display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #b94f05; color: #fff; }
 .k-hot::after { content: ""; position: absolute; inset: -9px -6px; }
@@ -334,7 +336,7 @@ button.k-inset { display: block; }
 .k-strip, .k-models, .k-picks { display: flex; overflow-x: auto; scrollbar-width: none; gap: 12px; padding: 0 18px; scroll-padding: 18px; }
 :is(.k-strip, .k-models, .k-picks)::-webkit-scrollbar { display: none; }
 .k-strip { scroll-snap-type: x proximity; }
-.k-dealcard { flex: 0 0 232px; scroll-snap-align: start; display: flex; flex-direction: column; background: var(--k-raise); color: var(--k-ink); border-radius: 20px; padding: 6px 6px 12px; }
+.k-dealcard { flex: 0 0 232px; scroll-snap-align: start; display: flex; flex-direction: column; background: var(--k-raise); color: var(--k-ink); border-radius: 20px; padding: 8px 8px 16px; }
 :root:not([data-theme="light"]) .k-dealcard { background: #131417; }
 .k-dealcard .k-tile { cursor: pointer; padding: 32px 10px 12px; }
 .k-dealcard .k-cost { margin-top: auto; display: grid; justify-content: start; }
@@ -836,6 +838,14 @@ button.k-inset { display: block; }
 /* ---- Good deal: at the market or a little under. Quieter than a hot one */
 .k-hot.k-good { background: #17613a; }
 .k-hot.k-good svg { fill: none; width: 13px; height: 13px; }
+/* Two across on a phone: room for "Pre-owned" beside it. The smallest phones
+   keep only the icon; a tap still opens it */
+@media (max-width: 699px) {
+  .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-tag { left: 8px; font-size: 11px; }
+  .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-hot { right: 4px; padding: 0 7px 0 5px; font-size: 11px; gap: 2px; }
+  .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-hot svg { width: 13px; height: 13px; }
+}
+@media (max-width: 379px) { .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-hot { padding: 0 6px; } .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-hot[aria-expanded="false"] > .k-hot-a { display: none; } }
 .k-deal.k-deal-good { background: #e4f4ea; }
 .k-deal-good h2 { color: #14532d; } .k-deal-good h2 svg { fill: none; stroke: currentColor; }
 :root:not([data-theme="light"]) .k-deal.k-deal-good { background: #12301d; } :root:not([data-theme="light"]) .k-deal-good h2 { color: #a8e5bd; }
@@ -848,3 +858,19 @@ button.k-inset { display: block; }
 a.k-name { color: inherit; }
 .k-tw button[aria-pressed] { min-height: 42px; padding-inline: 16px; }
 .k-tw .rounded-xl button { min-height: 42px; }
+
+/* A store that isn't in US dollars: "COP 400,000" is three times as long as
+   "$95", so big prices are smaller and the buttons go
+   under them (lib/currency.js marks the page) */
+[data-money="long"] .k-pair .k-num { font-size: 26px; }
+[data-money="long"] .k-pair > div:last-child { white-space: nowrap; }
+[data-money="long"] .k-cost .k-num { font-size: 17px; }
+[data-money="long"] :is(.k-wide, .k-one > .k-card) .k-cost .k-num { font-size: 22px; }
+[data-money="long"] :is(.k-wide, .k-one > .k-card) .k-foot { flex-wrap: wrap; row-gap: 14px; }
+[data-money="long"] :is(.k-wide, .k-one > .k-card) .k-cost { flex: 1 0 100%; }
+[data-money="long"] :is(.k-wide, .k-one > .k-card) .k-acts { flex: 1; }
+[data-money="long"] :is(.k-wide, .k-one > .k-card) .k-buy { flex: 1; order: -1; }
+@media (max-width: 379px) {
+  [data-money="long"] .k-pair .k-num { font-size: 21px; }
+  [data-money="long"] .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-cost .k-num { font-size: 14px; }
+}

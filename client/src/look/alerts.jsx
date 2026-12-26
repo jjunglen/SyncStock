@@ -16,6 +16,7 @@ import { MensWomens, Sheet, Switch } from "./parts.jsx";
 import { money, useLook } from "./shared.js";
 import { Upcoming } from "./upcoming.jsx";
 import { Elsewhere, Photo, Rail, WantedCards, WantedGrid } from "./wanted.jsx";
+import { price } from "../lib/currency.js";
 
 const AppQr = lazy(() => import("./AppQr.jsx"));
 
@@ -216,7 +217,7 @@ function Watching() {
 const priceWords = (a) => {
   const lo = Number(a.min_price) || null;
   const hi = Number(a.max_price) || null;
-  return lo && hi ? `$${lo} to $${hi}` : hi ? `up to $${hi}` : lo ? `$${lo} and up` : "any price";
+  return lo && hi ? `${price(lo)} to ${price(hi)}` : hi ? `up to ${price(hi)}` : lo ? `${price(lo)} and up` : "any price";
 };
 
 function AlertRow({ alert: a, onEdit, women }) {

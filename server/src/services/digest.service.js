@@ -18,6 +18,7 @@ const { canSendAlertEmail, holdAlertEmail } = require("./planUsage.service.js");
 const { sendPushNotification } = require("./push.service.js");
 const { sendAppNotification } = require("./appPush.service.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
+const { price } = require("../utils/money.js");
 const { buildDashboardUrl } = require("./notification.service.js");
 const { localTime, arrivalsCanGo, arrivalsBuzz, afterArrivals, paceAlerts } = require("../utils/notifyPace.js");
 
@@ -61,9 +62,9 @@ const isPriceDrop = (item) =>
   item.compare_at_price && item.price &&
   parseFloat(item.price) < parseFloat(item.compare_at_price);
 
-const inAppMessage = (item) => {
+const inAppMessage = (store, item) => {
   const name = item.size ? `${item.product_name} (Size ${item.size})` : item.product_name;
-  return isPriceDrop(item) ? `${name} dropped to $${item.price}` : `${name} is back in stock`;
+  return isPriceDrop(item) ? `${name} dropped to ${price(store, item.price)}` : `${name} is back in stock`;
 };
 
 const names = (items) => {
@@ -82,7 +83,7 @@ const pushPayload = (store, alerts, arrivals, alertsHit) => {
     return {
       ...look,
       title: isPriceDrop(first) ? "Price drop" : first.alert_id ? "Your alert just hit" : "New in your size",
-      body: inAppMessage(first),
+      body: inAppMessage(store, first),
       url: first.shopify_url,
     };
   }
@@ -109,7 +110,7 @@ const addToInbox = (store, userId, items) =>
       inventory_id: item.inventory_id,
       channel: "in_app",
       image_url: item.image_url || null,
-      message: inAppMessage(item),
+      message: inAppMessage(store, item),
     })),
   );
 

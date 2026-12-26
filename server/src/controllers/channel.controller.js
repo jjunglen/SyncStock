@@ -70,8 +70,6 @@ const getChannel = async (req, res) => {
     connection: null,
     publishing: null,
     auto_publish: null,
-    // Why this store can't be connected, when that's known already
-    problem: null,
   };
   try {
     const { appHandle, scopes } = await channel.appInstallation(store);
@@ -79,12 +77,10 @@ const getChannel = async (req, res) => {
       data.needs_permission = true;
       return res.status(200).json({ success: true, data });
     }
-    if (!data.setup_complete) data.problem = await channel.earlyProblem(store);
     if (data.setup_complete) {
       const connection = await channel.getConnection(store);
       data.connection = connection && { id: connection.id, account_name: connection.accountName };
       if (connection) data.publishing = await channel.publishing(store, appHandle);
-      else data.problem = await channel.earlyProblem(store);
       data.auto_publish = {
         mode: await autoPublish.getMode(store),
         has_permission: autoPublish.hasPublishingScopes(scopes),

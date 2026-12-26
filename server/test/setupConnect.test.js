@@ -97,9 +97,7 @@ test("paid, then picks Free: the paid plan is cancelled", async () => {
   assert.equal(store.plan, "free");
 });
 
-test("currency and market refusals are recognised", () => {
-  assert.equal(channel.currencyProblem("COP").code, "CURRENCY");
-  assert.equal(channel.currencyProblem("USD"), null);
+test("a market refusal is recognised", () => {
   assert.equal(channel.marketProblem([{ message: "The store's markets don't cover these countries: US" }]).code, "MARKET");
   assert.equal(channel.marketProblem([{ message: "Connection handle has already been taken" }]), null);
 });

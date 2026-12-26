@@ -32,7 +32,7 @@ const {
 } = require("../services/billing.service.js");
 const { signOnboardingToken } = require("../utils/jwt.js");
 const { verifySessionToken } = require("../utils/shopifySession.js");
-const { connect: connectChannel, earlyProblem, CHANNEL_SCOPES, isChannelStore } = require("../services/channel.service.js");
+const { connect: connectChannel, CHANNEL_SCOPES, isChannelStore } = require("../services/channel.service.js");
 const { PUBLISHING_SCOPES, hasPublishingScopes } = require("../services/autoPublish.service.js");
 const { THEME_SCOPES, hasThemeScope, checkThemeSetup } = require("../services/themeSetup.service.js");
 const { planUsage } = require("../services/planUsage.service.js");
@@ -383,7 +383,7 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
   const shopResp = await fetch(`https://${shop}/admin/api/2026-07/graphql.json`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": access_token },
-    body: JSON.stringify({ query: "{ shop { name primaryDomain { host } } }" }),
+    body: JSON.stringify({ query: "{ shop { name currencyCode primaryDomain { host } } }" }),
   });
   const shopBody = await shopResp.json().catch(() => ({}));
   const shopInfo = shopBody.data?.shop;
@@ -395,6 +395,7 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
     return null;
   }
   const shopData = { name: shopInfo.name, domain: shopInfo.primaryDomain?.host || shop };
+  const currency = shopInfo.currencyCode || "USD";
 
   let store = await Store.findOne({ where: { shopify_domain: shop } });
   // For the team's heads-up email (sendStoreEventEmail): a new store, or
@@ -405,6 +406,7 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
     const subdomain = await generateSubdomain(shopData.name);
     store = await Store.create({
       name: shopData.name,
+      currency,
       shopify_domain: shop,
       storefront_url: `https://${shopData.domain}`,
       ...tokenFields(tokenBody),
@@ -415,7 +417,7 @@ const finishInstall = async (shop, appKey, tokenBody, { backgroundCatalog = fals
     });
   } else {
     // Reconnected — possibly moving to the other app
-    await store.update({ ...tokenFields(tokenBody), shopify_app: appKey });
+    await store.update({ ...tokenFields(tokenBody), shopify_app: appKey, currency });
     // Reinstalled after an uninstall. Shopify cancelled their
     // subscription on uninstall, so paying stores pick their plan again
     // (no second trial); the flagship store goes straight back online.
@@ -688,11 +690,7 @@ const updateSubdomain = async (req, res) => {
 // GET /api/store/onboarding — where this merchant is in setup
 const getOnboarding = async (req, res) => {
   const { store } = req;
-  const unfinished = store.onboarding_step !== "complete";
-  if (unfinished) logSetup(store, "opened_setup", { detail: store.onboarding_step });
-  // Told before they fill anything in, not at the last step
-  const problem = unfinished ? await earlyProblem(store) : null;
-  if (problem) logSetup(store, "blocked", { ok: false, detail: problem.message });
+  if (store.onboarding_step !== "complete") logSetup(store, "opened_setup", { detail: store.onboarding_step });
   return res.status(200).json({
     success: true,
     data: {
@@ -701,7 +699,6 @@ const getOnboarding = async (req, res) => {
       store_name: store.name,
       subdomain: store.subdomain,
       shopify_domain: store.shopify_domain,
-      problem,
       // Already approved in Shopify (billingCallback couldn't connect them)
       paid_plan: approvedPlan(store),
     },
@@ -907,6 +904,7 @@ const getStore = async (req, res) => {
       subdomain: req.store.subdomain,
       plan: req.store.plan,
       status: req.store.status,
+      currency: req.store.currency,
       // Branding + categories for the shopper site
       logo_url: logoUrl(req.store),
       enabled_categories: enabledCategories(req.store),

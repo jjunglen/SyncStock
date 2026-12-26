@@ -1,6 +1,7 @@
 import axios from "axios";
 import { getSubdomain } from "./getSubdomain";
 import { IN_SHOPIFY_ADMIN, shopifyIdToken } from "./shopifyAdmin.js";
+import { setCurrency } from "./currency.js";
 
 // The API's address. Locally (no VITE_API_URL) it's port 5000 on the
 // page's own host: plain localhost as always, and on a store preview
@@ -49,5 +50,18 @@ api.interceptors.request.use(async (config) => {
 
   return config;
 });
+
+// The store's currency, before anything draws its prices
+const noteCurrency = (res) => setCurrency(res?.headers?.["x-store-currency"]);
+api.interceptors.response.use(
+  (res) => {
+    noteCurrency(res);
+    return res;
+  },
+  (err) => {
+    noteCurrency(err.response);
+    return Promise.reject(err);
+  },
+);
 
 export default api;

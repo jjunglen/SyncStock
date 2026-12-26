@@ -64,7 +64,6 @@ export default function OnboardingSteps() {
   const [plan, setPlan] = useState("free");
   // Why the store can't go live yet: { code, message } (ConnectProblem.jsx)
   const [problem, setProblem] = useState(null);
-  const [checks, setChecks] = useState(0); // times they checked again
 
   const [subdomain, setSubdomain] = useState("");
   const [fullName, setFullName] = useState("");
@@ -100,7 +99,7 @@ export default function OnboardingSteps() {
     finishGoogle()
       .then(() => api.get("/store/onboarding"))
       .then((res) => {
-        const { step, logged_in, store_name, subdomain: saved, problem: found, paid_plan } = res.data.data;
+        const { step, logged_in, store_name, subdomain: saved, paid_plan } = res.data.data;
         if (step === "complete") {
           navigate(DONE_PATH, { replace: true });
           return;
@@ -113,9 +112,7 @@ export default function OnboardingSteps() {
         setStoreName(store_name || "");
         setSubdomain(saved || "");
         setCurrent(Math.max(0, STEPS.indexOf(step)));
-        setProblem(found || null);
         if (paid_plan) setPlan(paid_plan);
-        setIsSubmitting(false);
         setStatus("ready");
       })
       .catch((err) => {
@@ -127,7 +124,7 @@ export default function OnboardingSteps() {
         );
         setStatus("error");
       });
-  }, [searchParams, navigate, checks]);
+  }, [searchParams, navigate]);
 
   const goTo = useCallback((index) => {
     setError("");
@@ -226,12 +223,6 @@ export default function OnboardingSteps() {
     }
   };
 
-  // The currency is checked on loading setup; the rest by finishing again
-  const tryAgain = () => {
-    if (problem.code !== "CURRENCY") return handleNext();
-    setIsSubmitting(true);
-    setChecks((n) => n + 1);
-  };
 
   if (status !== "ready") {
     return (
@@ -266,8 +257,8 @@ export default function OnboardingSteps() {
         step={GLOBAL_STEP_OFFSET + current}
         name={storeName}
         busy={isSubmitting}
-        onRetry={tryAgain}
-        onBack={problem.code === "CURRENCY" ? null : () => setProblem(null)}
+        onRetry={handleNext}
+        onBack={() => setProblem(null)}
       />
     );
   }

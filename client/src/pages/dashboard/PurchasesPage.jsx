@@ -3,13 +3,14 @@ import { LuShoppingBag } from "react-icons/lu";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
 import api from "../../lib/api.js";
 import { purchaseBadges, BADGE_CLASSES, netAmount, isRefunded } from "../../lib/purchaseLabels.js";
+import { sign } from "../../lib/currency.js";
 
 // "2026-10" → "October 2026"
 const monthLabel = (key) => {
   const [y, m] = key.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 };
-const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n) => `${sign()}${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Purchases (already newest first) split into runs of the same month
 const groupByMonth = (rows) => {
@@ -117,10 +118,10 @@ export default function PurchasesPage() {
                             <span className="ml-auto whitespace-nowrap text-sm font-semibold sm:ml-0">
                               {isRefunded(p) && (
                                 <span className="mr-1.5 text-xs font-normal text-text-muted line-through">
-                                  ${parseFloat(p.price_paid).toFixed(2)}
+                                  {money(p.price_paid)}
                                 </span>
                               )}
-                              ${netAmount(p).toFixed(2)}
+                              {money(netAmount(p))}
                             </span>
                           </div>
                         </div>

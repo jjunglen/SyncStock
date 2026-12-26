@@ -26,6 +26,7 @@ import { Cards, Choice, MensWomens, Row, Sheet, Switch } from "./parts.jsx";
 import Preview from "./preview.jsx";
 import { previewKinds } from "./previewKinds.js";
 import { money, useLook } from "./shared.js";
+import { sign } from "../lib/currency.js";
 
 const SITE = "https://www.syncstock.io";
 const FAQ = [
@@ -250,7 +251,7 @@ export function EditAlertSheet({ id, onClose }) {
     >
       <div className="k-row"><span className="k-thumb k-white">{a.image_url && <img src={cardImage(a.image_url, 200)} alt="" />}</span><span className="k-grow"><span className="k-row-name">{a.product_name}</span><span className="k-mute">{a.size ? (/^[\dA-Z/.]{1,9}$/.test(a.size) ? `Size ${sizeLabel(a.size, women)}` : a.size) : isCard ? cardPrefsLabel(a) : ["sneakers", "clothing"].includes(a.category) ? "Any size" : ""}</span></span></div>
       <h3>Price</h3>
-      <div className="k-price"><label><span>$</span><input type="number" inputMode="numeric" min="0" value={lo} placeholder="0" aria-label="Lowest price" onChange={(e) => setLo(e.target.value)} /></label><span className="k-mute">to</span><label><span>$</span><input type="number" inputMode="numeric" min="0" value={hi} placeholder="Any" aria-label="Highest price" onChange={(e) => setHi(e.target.value)} /></label></div>
+      <div className="k-price"><label><span>{sign()}</span><input type="number" inputMode="numeric" min="0" value={lo} placeholder="0" aria-label="Lowest price" onChange={(e) => setLo(e.target.value)} /></label><span className="k-mute">to</span><label><span>{sign()}</span><input type="number" inputMode="numeric" min="0" value={hi} placeholder="Any" aria-label="Highest price" onChange={(e) => setHi(e.target.value)} /></label></div>
       {isCard ? <div className="k-inset k-tw"><CardPrefsPicker value={prefs} onChange={setPrefs} kinds={a.attributes?.card_type === "sealed" ? ["sealed"] : null} /></div> : <><h3>Condition</h3>
       <Choice className="k-threes" label="Condition" options={[["either", "Either"], ["brand_new", "New"], ["pre_owned", "Pre-owned"]]} value={cond} onChange={setCond} /></>}
       {error && <p className="k-oops" role="alert">{error}</p>}

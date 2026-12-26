@@ -9,6 +9,7 @@ import CardPrefsPicker from "./CardPrefsPicker.jsx";
 import CartButton from "../store/CartButton.jsx";
 import PriceRangeSlider from "../ui/PriceRangeSlider.jsx";
 import { rangeFromPrices, pricesFromRange, priceRangeLabel } from "../../lib/priceRange.js";
+import { price } from "../../lib/currency.js";
 
 // One alert on the "Your alerts" tab: switch notifications on/off, edit its
 // price range and new-or-pre-owned setting, or delete it. When its item is
@@ -137,7 +138,7 @@ export default function AlertCard({ alert, onDelete, onUpdated }) {
               <span className="h-2 w-2 rounded-full bg-live" aria-hidden="true" />
               In stock now{alert.in_stock.size ? ` · ${alert.in_stock.size}` : ""}
             </span>
-            <span className="font-bold text-text">${Math.round(Number(alert.in_stock.price))}</span>
+            <span className="font-bold text-text">{price(Math.round(Number(alert.in_stock.price)))}</span>
           </p>
           <CartButton item={alert.in_stock} variant="button" />
         </div>

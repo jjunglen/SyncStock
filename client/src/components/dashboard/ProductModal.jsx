@@ -19,6 +19,7 @@ import { itemConditionLabel } from "../../lib/alertOptions.js";
 import { countProductClick } from "../../lib/productClick.js";
 import Pulse from "../ui/Pulse.jsx";
 import SwapIcon from "../ui/SwapIcon.jsx";
+import { price } from "../../lib/currency.js";
 
 
 // fromAlert: opened from an alert (email, push or the bell). The top says
@@ -183,7 +184,7 @@ export default function ProductModal({ item, onClose, onAlertCreated, alerts, on
                 {item.product_name}
               </h2>
               <p className="mt-3 text-2xl font-semibold text-text">
-                ${parseFloat(item.price).toFixed(0)}
+                {price(parseFloat(item.price).toFixed(0))}
               </p>
               {(condition || item.sku) && (
                 <p className="mt-1 text-sm text-text-muted">

@@ -1,3 +1,5 @@
+import { getCurrency, price, steps } from "../lib/currency.js";
+
 // The thinking behind the new look's lists: reading what a shopper typed,
 // and filters built from what's really there. Works on the items from
 // catalog.js, with no server calls, so every count is instant.
@@ -79,6 +81,11 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   if (!raw.trim()) return null;
   const wear = isWearStore(items);
   let rest = ` ${raw.toLowerCase().replace(/[’`]/g, "'")} `;
+  // "under COP 200,000", "under 200.000": the way other currencies are typed
+  if (getCurrency() !== "USD") {
+    rest = rest.replace(/\d{1,3}(?:[.,]\d{3})+(?!\d)/g, (n) => n.replace(/[.,]/g, ""));
+    rest = rest.replace(new RegExp(`\\b${getCurrency().toLowerCase()}\\s?(?=\\d)`, "g"), "$$").replace(new RegExp(`(\\d)\\s?${getCurrency().toLowerCase()}\\b`, "g"), "$1");
+  }
   const a = { size: null, mine: false, cond: null, lo: null, hi: null, hot: false, kind: null, cheap: false, said: [], dropped: [], missed: [], words: [], fixed: false };
   const take = (re, fn, only = true) => {
     const m = only && rest.match(re);
@@ -103,23 +110,23 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   const hers = /\b(?:women'?s|wmns|ladies'?)\b/.test(rest) && /\d/.test(rest);
   const theirs = (n) => (hers || (women && !/\bmen'?s\b/.test(rest)) ? n - 1.5 : n);
 
-  take(/(?:\bfrom |\bbetween )?\$?(\d{2,4})\s?(?:-|to|and)\s?\$?(\d{2,4})(?=\s)/, (m) => {
-    if (+m[2] <= +m[1] || +m[1] < 20) return null;
+  take(/(?:\bfrom |\bbetween )?\$?(\d{2,9})\s?(?:-|to|and)\s?\$?(\d{2,9})(?=\s)/, (m) => {
+    if (+m[2] <= +m[1] || +m[1] < 20 || (steps() === 1 && m[2].length > 4)) return null;
     a.lo = +m[1];
     a.hi = +m[2];
-    return ["price", `$${m[1]} to $${m[2]}`];
+    return ["price", `${price(a.lo)} to ${price(a.hi)}`];
   });
-  take(/\b(?:under|below|less than|up to|max|no more than)\s*\$?(\d{2,5})\b|<\s*\$?(\d{2,5})\b/, (m) => {
+  take(/\b(?:under|below|less than|up to|max|no more than)\s*\$?(\d{2,9})\b|<\s*\$?(\d{2,9})\b/, (m) => {
     a.hi = +(m[1] || m[2]);
-    return ["price", `Up to $${a.hi}`];
+    return ["price", `Up to ${price(a.hi)}`];
   });
-  take(/\b(?:over|above|more than|at least)\s*\$?(\d{2,5})\b/, (m) => {
+  take(/\b(?:over|above|more than|at least)\s*\$?(\d{2,9})\b/, (m) => {
     a.lo = +m[1];
-    return ["price", `$${a.lo} and up`];
+    return ["price", `${price(a.lo)} and up`];
   });
-  take(/\s\$(\d{2,5})\b/, (m) => {
+  take(/\s\$(\d{2,9})\b/, (m) => {
     a.hi = +m[1];
-    return ["price", `Up to $${a.hi}`];
+    return ["price", `Up to ${price(a.hi)}`];
   });
   take(/\b(?:cheap(?:est)?|lowest price|affordable|budget)\b/, () => ((a.cheap = true), ["sort", "Cheapest first"]));
   take(/\b(?:hot )?(?:deals?|steals?|discount(?:ed)?)\b|\b(?:on )?sale\b/, () => ((a.hot = true), ["hot", "Hot deals"]));
@@ -276,7 +283,7 @@ export function facets(items, f, ctx) {
     conds: (conds.every((c) => c.n) && forCond.some((i) => i.cond !== "either")) || f.conds.length ? conds : [],
     cards: cards.filter((c) => /^(sealed|raw|graded)$/.test(c.key)).length > 1 || cards.some((c) => c.key.startsWith("graded_")) || f.card ? cards : [],
     hot: { n: forHot.filter((i) => i.off > 0).length, show: f.hot || (forHot.some((i) => i.off > 0) && !forHot.every((i) => i.off > 0)) },
-    price: { low, high, top: Math.max(100, Math.ceil(high / 50) * 50), show: high > low || f.lo != null || f.hi != null },
+    price: { low, high, top: Math.max(100 * steps(), Math.ceil(high / (50 * steps())) * 50 * steps()), show: high > low || f.lo != null || f.hi != null },
     savings: all.filter((i) => i.off > 0).length > 1 || f.sort === "savings",
   };
 }
@@ -301,10 +308,11 @@ export function quickPicks(items, f, ctx) {
   if (!f.hot && !a?.hot) add("hot", "Hot deals", { hot: true }, list.filter((i) => i.off > 0).length);
   if (f.lo == null && f.hi == null && a?.hi == null && a?.lo == null) {
     const best = [50, 75, 100, 150, 200, 250, 300, 400, 500, 750]
+      .map((n) => n * steps())
       .map((x) => [x, list.filter((i) => i.price <= x).length])
       .filter((x) => x[1] > 0 && x[1] < n)
       .sort((x, y) => Math.abs(x[1] / n - 0.45) - Math.abs(y[1] / n - 0.45))[0];
-    if (best) add("price", `Up to $${best[0]}`, { hi: best[0] }, best[1]);
+    if (best) add("price", `Up to ${price(best[0])}`, { hi: best[0] }, best[1]);
   }
   if (!f.conds.length && !a?.cond) add("new", "New", { conds: ["brand_new"] }, list.filter((i) => condFits(i, "brand_new")).length);
   return out.slice(0, 5);

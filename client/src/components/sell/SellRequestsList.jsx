@@ -4,6 +4,7 @@ import Button from "../ui/Button.jsx";
 import Spinner from "../ui/Spinner.jsx";
 import api from "../../lib/api.js";
 import { sellItemDetails, sellItemShort } from "../../lib/sellLabels.js";
+import { sign } from "../../lib/currency.js";
 
 // The shopper's sent batches: where each one stands, and the store's offer
 // to accept (all or some pairs) or decline.
@@ -18,7 +19,7 @@ const STATUS = {
   expired: { label: "Expired", className: "bg-text/5 text-text-muted" },
   cancelled: { label: "Cancelled", className: "bg-text/5 text-text-muted" },
 };
-const money = (n) => `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const money = (n) => `${sign()}${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
 
 // What the shopper gets for an offer: cash, or credit with the bonus

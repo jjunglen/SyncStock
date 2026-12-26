@@ -20,6 +20,7 @@ import { Choice, Gallery, MensWomens, Sheet, Swap } from "./parts.jsx";
 import CardPrefsPicker from "../components/dashboard/CardPrefsPicker.jsx";
 import { EMPTY_CARD_PREFS, isSealedOnly, savedCardPrefs } from "../lib/alertOptions.js";
 import { buyNow, condOf, dealWords, money, useLook } from "./shared.js";
+import { getCurrency, sign } from "../lib/currency.js";
 
 // Sold out, or not in the list: the store's regular product page
 const StoreProduct = lazy(() => import("../pages/store/StoreProduct.jsx"));
@@ -135,7 +136,7 @@ function Details({ item: product, over, onClose, fromAlert, alertId }) {
   const schema = {
     "@context": "https://schema.org", "@type": "Product", name: item.name, image: item.photos.slice(0, 6),
     ...(item.says && { description: item.says.slice(0, 1000) }), ...(item.sku && { sku: item.sku }), ...(item.brand && { brand: { "@type": "Brand", name: item.brand } }),
-    offers: { "@type": "Offer", priceCurrency: "USD", price: item.price.toFixed(2), availability: "https://schema.org/InStock", ...(SCHEMA_CONDITION[item.cond] && { itemCondition: SCHEMA_CONDITION[item.cond] }) },
+    offers: { "@type": "Offer", priceCurrency: getCurrency(), price: item.price.toFixed(2), availability: "https://schema.org/InStock", ...(SCHEMA_CONDITION[item.cond] && { itemCondition: SCHEMA_CONDITION[item.cond] }) },
   };
 
   return (
@@ -260,7 +261,7 @@ export function AlertSheet({ target, preset = {}, onClose }) {
       )}
       {isCard && <div className="k-inset k-tw"><CardPrefsPicker value={prefs} onChange={setPrefs} kinds={target.card_kinds} /></div>}
       <h3>Most you'd pay</h3>
-      <div className="k-price"><label><span>$</span><input type="number" inputMode="numeric" min="0" value={max} placeholder="Any price" aria-label="Most you'd pay" onChange={(e) => setMax(e.target.value)} /></label></div>
+      <div className="k-price"><label><span>{sign()}</span><input type="number" inputMode="numeric" min="0" value={max} placeholder="Any price" aria-label="Most you'd pay" onChange={(e) => setMax(e.target.value)} /></label></div>
       {charted && <h3>Condition</h3>}
       {charted && <Choice className="k-threes" label="Condition" options={CONDS} value={cond} onChange={setCond} />}
       {error && <p className="k-oops" role="alert">{error}</p>}
