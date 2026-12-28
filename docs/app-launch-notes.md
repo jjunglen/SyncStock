@@ -130,6 +130,7 @@ Store text: `mobile/store/listing.md`.
 - [ ] client/src/lib/plan.js: take `soon` off Pro and the app add-on, and "(coming soon)" off the app line.
 - [ ] App Store listing on Shopify: add the new prices.
 - **Other currencies:** a store's prices show in its own Shopify currency ("COP 100,000"); US dollar stores look the same as before. Part of the shared screens, so the app gets it with its next build.
+- **Taps and photos:** a tap fills a button with orange from the finger, and icons glow and move; every photo after the first shows whole. Store pages have it as soon as it's live; the app's own screens (and the centered loading screen) need a new build.
 
 ## Not built yet
 - **Dropping soon** is finished but held back, on the `coming-soon` branch: dated

@@ -280,7 +280,7 @@ export default function Look() {
     <Link to={homeTo} className="k-brand" aria-label={`${storeName} home`}>{face}</Link>
   );
   const cartButton = (
-    <button type="button" className="k-tool" aria-haspopup="dialog" aria-label={`Cart, ${cart.length} ${cart.length === 1 ? "item" : "items"}`} onClick={() => setSheet({ type: "menu" })}>
+    <button type="button" className="k-tool" data-tap="hop" aria-haspopup="dialog" aria-label={`Cart, ${cart.length} ${cart.length === 1 ? "item" : "items"}`} onClick={() => setSheet({ type: "menu" })}>
       <LuShoppingBag />{cart.length > 0 && <em>{cart.length}</em>}
     </button>
   );
@@ -293,7 +293,7 @@ export default function Look() {
           <nav className="k-nav" aria-label="Main">
             {brand}
             {tabs.map(([label, Icon, to, on]) => (
-              <Link key={label} to={to} className={`k-tab ${label === "Sell" ? "k-tab-sell" : ""}`} aria-current={on.includes(screen) ? "page" : undefined} onClick={(e) => tab(e, to)}>
+              <Link key={label} to={to} data-tap={label === "Alerts" ? "bell" : undefined} className={`k-tab ${label === "Sell" ? "k-tab-sell" : ""}`} aria-current={on.includes(screen) ? "page" : undefined} onClick={(e) => tab(e, to)}>
                 <Icon aria-hidden="true" />{label}
                 {label === "Alerts" && unread && screen !== "alerts" && <i className="k-news"><span className="sr-only">New</span></i>}
               </Link>

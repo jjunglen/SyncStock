@@ -108,7 +108,7 @@ export function Home() {
           ) : oneSize ? (
             <SizeAlert key={pick} size={pick} word={inSize} profile={profile} saveProfile={saveProfile} mySizes={mySizes} />
           ) : (
-            <button type="button" className="k-go" onClick={() => go(alertsPath("find"))}><LuBell aria-hidden="true" />{wear ? "Find a pair" : "Find something"}</button>
+            <button type="button" className="k-go" data-tap="bell" onClick={() => go(alertsPath("find"))}><LuBell aria-hidden="true" />{wear ? "Find a pair" : "Find something"}</button>
           )}
         </section>
       )}
@@ -146,7 +146,7 @@ function SizeAlert({ size, word, profile, saveProfile, mySizes }) {
     await saveProfile({ sizes: [...new Set([...mySizes, size])], notify_size_alerts: true, size_alert_picks: null });
     setBusy(false);
   };
-  return <button type="button" className="k-go" disabled={busy || !profile} onClick={turnOn}><LuBell aria-hidden="true" />{busy ? "Saving" : `Alert me for ${word}`}</button>;
+  return <button type="button" className="k-go" data-tap="bell" disabled={busy || !profile} onClick={turnOn}><LuBell aria-hidden="true" />{busy ? "Saving" : `Alert me for ${word}`}</button>;
 }
 
 // Shoes, kids, clothing on one bar. More than four (a store with aisles):
@@ -314,8 +314,8 @@ function Dial({ stops, value, onChange, onAgain, children }) {
             <button key={z} type="button" data-z={z} aria-pressed={z === value} className={String(label).length > 3 ? "k-long" : ""} onClick={() => (z === value ? onAgain() : choose(z))}>{label}</button>
           ))}
         </div>
-        <button type="button" className="k-step k-step-back" aria-label="Smaller size" disabled={at <= 0} onClick={() => step(-1)}><LuChevronLeft /></button>
-        <button type="button" className="k-step k-step-on" aria-label="Bigger size" disabled={at >= stops.length - 1} onClick={() => step(1)}><LuChevronRight /></button>
+        <button type="button" className="k-step k-step-back" data-tap="left" aria-label="Smaller size" disabled={at <= 0} onClick={() => step(-1)}><LuChevronLeft /></button>
+        <button type="button" className="k-step k-step-on" data-tap="right" aria-label="Bigger size" disabled={at >= stops.length - 1} onClick={() => step(1)}><LuChevronRight /></button>
         <div className="k-bubs">{children}</div>
       </div>
     </>
@@ -673,7 +673,7 @@ export function List({ view }) {
   return (
     <>
       <div className="k-listhead">
-        <button type="button" className="k-back" aria-label="Back to Shop" onClick={() => go("/browse")}><LuChevronLeft /></button>
+        <button type="button" className="k-back" data-tap="left" aria-label="Back to Shop" onClick={() => go("/browse")}><LuChevronLeft /></button>
         <h1>{title}</h1>
       </div>
       <form className="k-find k-findin" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>

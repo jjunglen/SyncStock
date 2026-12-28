@@ -52,7 +52,9 @@ img { display: block; }
 .s-mark { display: block; align-self: flex-start; }
 .s-mark img { height: 100%; width: auto; }
 :root:not([data-theme="light"]) .s-onlight, [data-theme="light"] .s-ondark { display: none; }
-.s-logo { flex: none; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: #fff; border: 1px solid var(--k-line); color: #101113; }
+/* The grid track is the box itself: left to size to the picture, Safari
+   lets a tall logo run past the bottom */
+.s-logo { flex: none; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: #fff; border: 1px solid var(--k-line); color: #101113; }
 .s-logo img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
 .s-logo b { font-size: 20px; }
 .s-logo-big { width: 72px; height: 72px; border-radius: 20px; margin-bottom: 16px; }
@@ -108,6 +110,8 @@ img { display: block; }
 
 .s-who { margin-top: 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; overflow-wrap: anywhere; }
 .s-middle { justify-content: center; }
+.s-opening { align-items: center; text-align: center; }
+.s-opening h1 { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
 .s-middle .s-wait { width: 28px; height: 28px; margin-top: 24px; border-radius: 50%; border: 3px solid var(--k-tile); border-top-color: var(--k-ink); animation: s-spin .8s linear infinite; }
 @keyframes s-spin { to { transform: rotate(1turn); } }
 

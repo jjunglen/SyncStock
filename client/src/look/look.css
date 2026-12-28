@@ -18,7 +18,7 @@
 
 .k-root {
   --k-bg: #fff; --k-ink: #101113; --k-onink: #fff; --k-mute: #5f626b; --k-tile: #eff0f3; --k-line: rgb(16 17 19 / .11); --k-edge: rgb(16 17 19 / .16);
-  --k-hot: #b94f05; --k-hot-soft: #fff1e6; --k-red: #b3261e; --k-focus: #2f6bff; --k-raise: #fff; --k-off: #878b95;
+  --k-hot: #b94f05; --k-hot-soft: #fff1e6; --k-red: #b3261e; --k-pulse: #ff7a1f; --k-focus: #2f6bff; --k-raise: #fff; --k-off: #878b95;
   --k-ease: cubic-bezier(.22, 1, .36, 1);
   /* The site's own parts (sizes, picks, Sell, Track) in these colors */
   --color-bg: var(--k-bg); --color-surface: var(--k-bg); --color-surface-muted: var(--k-tile); --color-border: var(--k-line); --color-text: var(--k-ink); --color-text-muted: var(--k-mute);
@@ -67,7 +67,7 @@ button.k-inset { display: block; }
 .k-brand-pick > svg { width: 18px; height: 18px; flex: none; margin-left: -4px; color: var(--k-mute); }
 .k-storerow { min-height: 72px; text-align: left; }
 .k-storerow:last-child { border-bottom: 0; }
-.k-storelogo { flex: none; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: #fff; border: 1px solid var(--k-line); color: #101113; font-size: 20px; font-weight: 700; }
+.k-storelogo { flex: none; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: #fff; border: 1px solid var(--k-line); color: #101113; font-size: 20px; font-weight: 700; }
 .k-storelogo img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
 .k-brand img { height: 38px; max-width: 120px; object-fit: contain; background: #fff; border-radius: 10px; padding: 2px 4px; }
 .k-letter { width: 32px; height: 32px; border-radius: 10px; background: var(--k-ink); color: var(--k-onink); display: grid; place-items: center; }
@@ -135,6 +135,12 @@ button.k-inset { display: block; }
 .k-swap > span { grid-area: 1 / 1; transition: opacity .22s, transform .26s var(--k-ease), filter .22s; }
 .k-swap > [data-on="false"] { opacity: 0; transform: scale(.5); filter: blur(4px); }
 
+/* A tap's orange (taps.js): behind the words, inside the shape */
+[data-ink] { isolation: isolate; }
+[data-ink="rel"] { position: relative; }
+k-ink { position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; }
+k-dot { position: absolute; display: block; border-radius: 50%; background: var(--k-pulse); }
+
 /* ---- Photos. Always on a light tile, the way the store shot them */
 .k-tile, .k-hero, .k-thumb { position: relative; background: #fff; color: #101113; }
 /* The soft gray: a tint over the white tile and the photo's own white
@@ -150,7 +156,8 @@ button.k-inset { display: block; }
 .k-grid .k-photo { content-visibility: auto; }
 .k-photo { position: relative; flex: 0 0 100%; aspect-ratio: 1.5; scroll-snap-align: center; scroll-snap-stop: always; display: block; overflow: hidden; }
 .k-photo img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 92%; -webkit-user-select: none; user-select: none; }
-.k-track .k-photo:not(:first-child) img { object-position: 50% 50%; }
+/* Soles, heels and boxes fill their square, so these show whole */
+.k-track .k-photo:not(:first-child) img { object-fit: contain; object-position: 50% 50%; }
 .k-gal img { opacity: 0; transition: opacity .35s; }
 .k-gal img.k-in { opacity: 1; }
 .k-photo img.k-fit { object-fit: contain; }

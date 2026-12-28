@@ -37,7 +37,7 @@ export function TilePhoto({ src, kind = "", children }) {
 }
 
 export const AlertButton = ({ on, name, more = "", act }) => (
-  <button type="button" className={`k-alertme ${on ? "k-set-on" : ""}`} aria-label={on ? `Alert on for ${name}, see your alerts` : `Alert me about ${name}${more}`} onClick={act}>
+  <button type="button" data-tap="bell" className={`k-alertme ${on ? "k-set-on" : ""}`} aria-label={on ? `Alert on for ${name}, see your alerts` : `Alert me about ${name}${more}`} onClick={act}>
     {on ? <LuCheck aria-hidden="true" /> : <LuBell aria-hidden="true" />}{on ? "Alert on" : "Alert me"}
   </button>
 );

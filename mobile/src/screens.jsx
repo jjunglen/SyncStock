@@ -30,7 +30,7 @@ export function Logo({ store, big = false }) {
     </span>
   );
 }
-const Back = ({ onClick }) => <button type="button" className="k-back s-back" aria-label="Back" onClick={onClick}><LuChevronLeft /></button>;
+const Back = ({ onClick }) => <button type="button" className="k-back s-back" data-tap="left" aria-label="Back" onClick={onClick}><LuChevronLeft /></button>;
 const Oops = ({ children }) => (children ? <p className="s-oops" role="alert">{children}</p> : null);
 const Head = ({ title, children }) => <div className="s-head"><h1>{title}</h1>{children && <p>{children}</p>}</div>;
 
@@ -208,7 +208,7 @@ export function Sheet({ title, onClose, children }) {
     <div className="k-over">
       <div className="k-shade" onClick={onClose} />
       <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="k-sheet">
-        <div className="k-head"><div><h2>{title}</h2></div><button type="button" className="k-ring" aria-label="Close" onClick={onClose}><LuX /></button></div>
+        <div className="k-head"><div><h2>{title}</h2></div><button type="button" className="k-ring" data-tap="turn" aria-label="Close" onClick={onClose}><LuX /></button></div>
         <div className="k-body s-body">{children}</div>
       </section>
     </div>
@@ -428,7 +428,7 @@ export function Stores({ me, at, enter, show, openLink, signOut }) {
 
 // ================================================================ On the way into a store
 export const Opening = ({ store }) => (
-  <main className="s-page s-middle" role="status"><Logo store={store} big /><h1>{store.name}</h1><span className="s-wait" aria-hidden="true" /><span className="sr-only">Opening</span></main>
+  <main className="s-page s-middle s-opening" role="status"><Logo store={store} big /><h1>{store.name}</h1><span className="s-wait" aria-hidden="true" /><span className="sr-only">Opening</span></main>
 );
 
 export function Offline({ at, me, show, enter }) {

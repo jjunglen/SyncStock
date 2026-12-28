@@ -110,10 +110,10 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
       </div>
       {large && n > 1 && (
         <>
-          <button type="button" className="k-arr k-prev" aria-label="Previous photo" disabled={at === 0} onClick={() => go(at - 1)}>
+          <button type="button" className="k-arr k-prev" data-tap="left" aria-label="Previous photo" disabled={at === 0} onClick={() => go(at - 1)}>
             <LuChevronLeft />
           </button>
-          <button type="button" className="k-arr k-next" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}>
+          <button type="button" className="k-arr k-next" data-tap="right" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}>
             <LuChevronRight />
           </button>
         </>
@@ -183,11 +183,12 @@ export function Card({ item, wide = false }) {
           {many ? <span className="k-mute">{many} options</span> : item.size && <span className="k-mute">{cardSize(item.size, women)}</span>}
         </div>
         <div className="k-acts">
-          <button type="button" className="k-act" aria-label={`Share ${item.name}`} onClick={() => openSheet({ type: "share", item })}>
+          <button type="button" className="k-act" data-tap="fly" aria-label={`Share ${item.name}`} onClick={() => openSheet({ type: "share", item })}>
             <LuShare2 />
           </button>
           {!many && <button
             type="button"
+            data-tap="hop"
             className={`k-act ${inCart ? "k-in-cart" : ""}`}
             aria-label={inCart ? `In your cart, remove ${item.name}` : `Add to cart, ${item.name}`}
             onClick={() => (inCart ? openSheet({ type: "uncart", item }) : putInCart(item))}
@@ -277,7 +278,7 @@ export function Sheet({ title, onClose, children, foot, kind = "", wide = false,
             <h2>{title}</h2>
             {note && <p className="k-mute">{note}</p>}
           </div>
-          <button type="button" className="k-ring" aria-label="Close" onClick={onClose}><LuX /></button>
+          <button type="button" className="k-ring" data-tap="turn" aria-label="Close" onClick={onClose}><LuX /></button>
         </div>
         <div className="k-body">{children}</div>
         {foot && <div className="k-sheet-foot">{foot}</div>}

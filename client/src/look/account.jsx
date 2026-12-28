@@ -213,7 +213,7 @@ export function AlertsHead() {
         <h2>{title}</h2>
         <p>{n ? `You have ${n} ${n === 1 ? "alert" : "alerts"} on. We'll reach you by ${ways.join(" and ")}.` : "We'll tell you the moment it lands."}</p>
         <div className="k-all-go">
-          <button type="button" className="k-go" onClick={find}><LuBell aria-hidden="true" />{wear ? "Find a pair" : "Find something"}</button>
+          <button type="button" className="k-go" data-tap="bell" onClick={find}><LuBell aria-hidden="true" />{wear ? "Find a pair" : "Find something"}</button>
           <button type="button" className="k-go k-line1" onClick={() => go(alertsPath("watch"))}>Your alerts</button>
         </div>
       </div>

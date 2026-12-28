@@ -184,7 +184,7 @@ export default function Preview({ kinds, from, logo, onBack, children }) {
   return (
     <div className="k-narrow k-try">
       <div className="k-try-top">
-        <button type="button" className="k-back" aria-label="Back" onClick={back}><LuChevronLeft /></button>
+        <button type="button" className="k-back" data-tap="left" aria-label="Back" onClick={back}><LuChevronLeft /></button>
         <span className="k-try-bar" role="img" aria-label={`Step ${n + 1} of ${steps.length}`}>{steps.map((s, i) => <i key={s} className={i <= n ? "k-on" : ""} />)}</span>
         {at === "item" && !act ? <button type="button" className="k-link k-try-jump" onClick={skip}>Skip</button> : <span className="k-try-jump" />}
       </div>

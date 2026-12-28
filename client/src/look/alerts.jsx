@@ -116,7 +116,7 @@ function Find({ q, popularOnly }) {
     return (
       <section aria-label="Popular here">
         <div className="k-listhead k-popularhead">
-          <button type="button" className="k-back" aria-label="Back to Find" onClick={() => go(alertsPath("find"), { replace: true })}><LuChevronLeft aria-hidden="true" /></button>
+          <button type="button" className="k-back" data-tap="left" aria-label="Back to Find" onClick={() => go(alertsPath("find"), { replace: true })}><LuChevronLeft aria-hidden="true" /></button>
           <h2>Popular here</h2><span className="k-mute">{popular.length}</span>
         </div>
         <WantedGrid items={popular.slice(0, more.n || 24)} plain />

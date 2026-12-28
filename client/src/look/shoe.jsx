@@ -143,8 +143,8 @@ function Details({ item: product, over, onClose, fromAlert, alertId }) {
     <>
       {!over && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />}
       <div className="k-shoehead">
-        <button type="button" className="k-ring" aria-label="Close" onClick={onClose}><LuX /></button>
-        <button type="button" className="k-ring" aria-label={`Share ${item.name}`} onClick={() => openSheet({ type: "share", item })}><LuShare2 /></button>
+        <button type="button" className="k-ring" data-tap="turn" aria-label="Close" onClick={onClose}><LuX /></button>
+        <button type="button" className="k-ring" data-tap="fly" aria-label={`Share ${item.name}`} onClick={() => openSheet({ type: "share", item })}><LuShare2 /></button>
       </div>
       <div className="k-shoebody">
         <div className="k-hero">
@@ -185,13 +185,13 @@ function Details({ item: product, over, onClose, fromAlert, alertId }) {
           )}
           {gone ? (
             <div className="k-buys">
-              <button type="button" className="k-go k-icon" onClick={() => (waiting ? openSheet({ type: "notify" }) : signedIn ? openSheet({ type: "alert", target: { name: product.name, sku: product.sku, image: product.photos[0], category: product.category, store_product_id: product.shopify_product_id, sizes: [chosen.size] } }) : go(`/store/signup?redirect=${encodeURIComponent(shoePath(product))}`))}>
+              <button type="button" className="k-go k-icon" data-tap="bell" onClick={() => (waiting ? openSheet({ type: "notify" }) : signedIn ? openSheet({ type: "alert", target: { name: product.name, sku: product.sku, image: product.photos[0], category: product.category, store_product_id: product.shopify_product_id, sizes: [chosen.size] } }) : go(`/store/signup?redirect=${encodeURIComponent(shoePath(product))}`))}>
                 {waiting ? <LuCheck aria-hidden="true" /> : <LuBell aria-hidden="true" />}{waiting ? "Alert on, see settings" : "Tell me when it's back"}
               </button>
             </div>
           ) : <div className="k-buys">
             <button type="button" className="k-go" onClick={() => buyNow(item, alertId)}>Buy now</button>
-            <button type="button" className="k-quiet k-icon" onClick={() => (inCart ? openSheet({ type: "menu" }) : putInCart(item))}>
+            <button type="button" className="k-quiet k-icon" data-tap="hop" onClick={() => (inCart ? openSheet({ type: "menu" }) : putInCart(item))}>
               <Swap on={inCart} off={<LuShoppingBag />} yes={<LuCheck />} />{inCart ? "In your cart, view it" : "Add to cart"}
             </button>
           </div>}
