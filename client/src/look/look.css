@@ -881,3 +881,33 @@ a.k-name { color: inherit; }
   [data-money="long"] .k-pair .k-num { font-size: 21px; }
   [data-money="long"] .k-grid:not(.k-one) > .k-card:not(.k-wide) .k-cost .k-num { font-size: 14px; }
 }
+
+/* ---- Profile: a tile for each thing, big with what it's set to */
+.k-nows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 16px; }
+.k-now { display: flex; flex-direction: column; min-width: 0; min-height: 138px; padding: 16px; border-radius: 22px; background: var(--k-tile); text-align: left; }
+.k-now-wide { grid-column: span 2; }
+.k-now:last-child { grid-column: span var(--two); }
+.k-now-top { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--k-mute); }
+.k-now-top svg { width: 20px; height: 20px; flex: none; }
+.k-now-is { margin-top: auto; padding-top: 14px; font-family: "Archivo Variable", sans-serif; font-stretch: 125%; font-weight: 800; font-size: 30px; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.k-now-words .k-now-is { font-size: 20px; line-height: 1.12; letter-spacing: -.02em; }
+.k-now-note { margin-top: 5px; font-size: 13px; line-height: 1.35; color: var(--k-mute); }
+.k-now-lit { background: var(--k-ink); color: var(--k-onink); }
+.k-now-lit :is(.k-now-top, .k-now-note) { color: inherit; opacity: .78; }
+.k-via { display: flex; flex-wrap: wrap; gap: 6px; font: 600 14px/1.2 "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: 0; }
+.k-via > span { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid currentColor; }
+.k-via > span:not(.k-way-on) { opacity: .62; }
+.k-via .k-way-on { background: var(--k-onink); color: var(--k-ink); border-color: transparent; }
+.k-via svg { width: 15px; height: 15px; color: var(--k-hot); }
+.k-you .k-ends { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 18px; }
+.k-you .k-ends .k-quiet { border: 1px solid var(--k-edge); border-radius: 22px; min-height: 56px; }
+@media (max-width: 379px) { .k-now { padding: 14px; } .k-now-is { font-size: 24px; } .k-now-words .k-now-is { font-size: 18px; } }
+.k-sheet .k-tw h3 { padding: 0; }
+.k-opens svg { transition: transform .2s var(--k-ease); }
+.k-opens[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (min-width: 700px) {
+  .k-you { max-width: 860px; }
+  .k-nows { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .k-now { min-height: 156px; }
+  .k-now:last-child { grid-column: span var(--four); }
+}

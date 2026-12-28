@@ -104,7 +104,7 @@ export function Home() {
             <p>{told ? "We'll tell you the moment something lands." : oneSize ? "Get told the moment a new one lands." : "Tell us what you want and we'll tell you when it lands."}</p>
           </div>
           {told ? (
-            <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "notify" })}>Alert settings</button>
+            <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "notify" })}>Notification settings</button>
           ) : oneSize ? (
             <SizeAlert key={pick} size={pick} word={inSize} profile={profile} saveProfile={saveProfile} mySizes={mySizes} />
           ) : (

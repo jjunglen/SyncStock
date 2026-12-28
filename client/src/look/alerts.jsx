@@ -209,7 +209,7 @@ function Watching() {
       )}
       {ready.length > 0 && <section><h2 className="k-group">Ready to buy</h2><div className="k-readies">{ready.map(row)}</div></section>}
       {rest.length > 0 && <section>{ready.length > 0 && <h2 className="k-group">Still watching</h2>}{rest.map(row)}</section>}
-      <button type="button" className="k-set" onClick={() => openSheet({ type: "notify" })}><span className="k-grow">Alert settings</span><LuChevronRight aria-hidden="true" /></button>
+      <button type="button" className="k-set" onClick={() => openSheet({ type: "notify" })}><span className="k-grow">Notifications</span><LuChevronRight aria-hidden="true" /></button>
     </div>
   );
 }

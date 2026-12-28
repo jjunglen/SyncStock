@@ -40,7 +40,7 @@ SyncStock lets shoppers follow independent stores and get a notification when an
 - To try alerts, use the test login entered in App Store Connect. Alerts → Find a pair → Alert me.
 - Items are physical goods, sold and shipped by each store through its own Shopify checkout (3.1.3(e)). The app takes no payments.
 - The camera is only used to scan a store's QR code.
-- Delete account: Profile → Delete my account, inside a store.
+- Delete account: Profile → Account → Delete my account, inside a store.
 - Beyond the stores' websites, the app adds notifications, QR scanning, Sign in with Apple, one place for every store, sharing and haptics.
 
 ## App privacy answers

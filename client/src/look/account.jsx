@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuLogOut, LuMoon, LuPause, LuPlay, LuPlus, LuScanLine, LuSearch, LuSmartphone, LuStore, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
+import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHelp, LuEye, LuLayers, LuLogOut, LuMoon, LuPause, LuPlay, LuPlus, LuRuler, LuScanLine, LuSearch, LuSmartphone, LuStore, LuSun, LuTrendingDown, LuUser, LuX } from "react-icons/lu";
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
@@ -261,55 +261,81 @@ export function EditAlertSheet({ id, onClose }) {
 
 // ================================================================ You
 const sizesOf = (sizes, category) => (SIZES_BY_CATEGORY[category] || []).filter((z) => sizes.includes(z));
+// Push is per device, not on their account. Shared, so the tile on Profile
+// changes as the switch in the pop-up does. null: can't be had here.
+let pushNow = null;
+const pushWatchers = new Set();
+const sayPush = (status) => {
+  pushNow = status;
+  pushWatchers.forEach((tell) => tell(status));
+};
+const askPush = () => isPushSupported() && getPushSubscriptionStatus().then(sayPush).catch(() => {});
+function usePush() {
+  const [status, setStatus] = useState(pushNow);
+  useEffect(() => {
+    pushWatchers.add(setStatus);
+    askPush();
+    return () => {
+      pushWatchers.delete(setStatus);
+    };
+  }, []);
+  return status;
+}
+
+// One tile: what it's about, and what it's set to
+const Tile = ({ icon, label, value, note, className = "", ...rest }) => (
+  <button type="button" className={`k-now ${className}`} {...rest}>
+    <span className="k-now-top">{icon}<span>{label}</span></span>
+    <span className="k-now-is">{value}</span>
+    {note && <span className="k-now-note">{note}</span>}
+  </button>
+);
+
+// Profile: a tile for each thing, showing what's on. Each opens what it's
+// about and nothing else.
 export function You() {
-  const { profile, saveProfile, mySizes, women, openSheet, alerts, go, wear, storeName } = useLook();
+  const { profile, mySizes, women, openSheet, alerts, go, wear, storeName, theme, toggleTheme } = useLook();
   const store = useStoreInfo();
-  const row = (label, value, onClick) => <button key={label} type="button" className="k-set" onClick={onClick}><span>{label}</span><span className="k-grow k-val">{value}</span><LuChevronRight aria-hidden="true" /></button>;
-  const say = (category) => sizesOf(mySizes, category).map((z) => sizeLabel(z, women && category === "sneakers")).join(", ") || "Add yours";
-  const picks = Array.isArray(profile?.size_alert_picks) ? profile.size_alert_picks : null;
-  // On means everything that fits, so it needs their sizes first
-  const allArrivals = async (on) => {
-    const saved = await saveProfile(on ? { notify_size_alerts: true, size_alert_picks: null } : { notify_size_alerts: false });
-    if (saved && on && !mySizes.length) openSheet({ type: "sizes" });
-  };
+  const push = usePush();
+  const title = <div className="k-title"><h1>Profile</h1></div>;
+  if (!profile) return <div className="k-narrow">{title}<p className="k-mute k-inset" role="status">Loading</p></div>;
+
+  const texts = store?.sms_available && profile.phone_verified;
+  const ways = [
+    isPushSupported() && ["Push notifications", push === "subscribed" && profile.notify_inapp],
+    ["Email", profile.notify_email],
+    ["Inbox", profile.notify_inapp],
+    texts && ["Texts", profile.notify_sms],
+  ].filter(Boolean);
+  const anyOn = ways.some(([, on]) => on);
+  const news = wear && profile.notify_size_alerts && mySizes.length > 0;
+  const shoes = sizesOf(mySizes, "sneakers").map((z) => sizeLabel(z, women));
+  const clothes = sizesOf(mySizes, "clothing");
+  const few = (list) => `${list.slice(0, 3).join(", ")}${list.length > 3 ? ` +${list.length - 3}` : ""}`;
+  const watching = (alerts || []).filter((a) => a.active !== false).length;
+  const open = (type) => ({ "aria-haspopup": "dialog", onClick: () => openSheet({ type }) });
+
+  const tiles = [
+    <Tile
+      key="notify" className={`k-now-wide ${anyOn ? "k-now-lit" : ""}`} data-tap="bell" icon={<LuBell aria-hidden="true" />} label="Notifications" {...open("notify")}
+      value={<span className="k-via">{ways.map(([way, on]) => <span key={way} className={on ? "k-way-on" : ""}>{on && <LuCheck aria-hidden="true" />}{way}<span className="sr-only">{on ? " on" : " off"}</span></span>)}</span>}
+      note={!anyOn ? "Everything is off" : news ? `Your alerts right away, new arrivals ${paceOf(profile)[3]}` : "Only the alerts you set, right away"}
+    />,
+    wear && <Tile key="sizes" icon={<LuRuler aria-hidden="true" />} label="Your sizes" value={shoes.length ? few(shoes) : clothes.length ? few(clothes) : "Add"} note={shoes.length && clothes.length ? `Clothing ${few(clothes)}` : shoes.length ? "Shoes" : clothes.length ? "Clothing" : "So you see what fits"} {...open("sizes")} />,
+    <Tile key="alerts" icon={<LuEye aria-hidden="true" />} label="My alerts" value={watching} note={watching ? "Watching for you" : "Nothing yet"} onClick={() => go(alertsPath("watch"))} />,
+    store?.enabled_categories?.includes("trading_cards") && <Tile key="cards" className="k-now-words" icon={<LuLayers aria-hidden="true" />} label="Trading cards" value={savedCardPrefs(profile) ? cardPrefsSummary(savedCardPrefs(profile)) : "Anything"} note="What you collect" {...open("cards")} />,
+    <Tile key="me" className="k-now-words" icon={<LuUser aria-hidden="true" />} label="Account" value={profile.full_name || "Add your name"} note="Email, devices, delete" {...open("me")} />,
+    <Tile key="look" className="k-now-words" role="switch" aria-checked={theme === "dark"} aria-label="Dark mode" icon={theme === "dark" ? <LuMoon aria-hidden="true" /> : <LuSun aria-hidden="true" />} label="Look" value={theme === "dark" ? "Dark" : "Light"} note="Tap to switch" onClick={toggleTheme} />,
+    native() && <Tile key="stores" className="k-now-words" icon={<LuStore aria-hidden="true" />} label="Your stores" value={storeName} note="Switch or add" {...open("stores")} />,
+    <Tile key="help" className="k-now-words" icon={<LuCircleHelp aria-hidden="true" />} label="Help" value="How alerts work" {...open("how")} />,
+  ].filter(Boolean);
+  // The first tile is two wide. The last one takes what's left of its row.
+  const rest = (across) => 1 + ((across - ((tiles.length + 1) % across)) % across);
   return (
-    <div className="k-narrow">
-      <div className="k-title"><h1>Profile</h1></div>
-      {!profile ? <p className="k-mute k-inset" role="status">Loading</p> : (
-        <>
-          {wear && (
-            <>
-              <div className="k-title k-tight"><h2>Your sizes</h2></div>
-              {row("Shoe size", say("sneakers"), () => openSheet({ type: "sizes", category: "sneakers" }))}
-              {row("Clothing size", say("clothing"), () => openSheet({ type: "sizes", category: "clothing" }))}
-            </>
-          )}
-          {store?.enabled_categories?.includes("trading_cards") && (
-            <>
-              <div className="k-title k-tight"><h2>Trading cards</h2></div>
-              {row("You collect", savedCardPrefs(profile) ? cardPrefsSummary(savedCardPrefs(profile)) : "Anything", () => openSheet({ type: "cards" }))}
-            </>
-          )}
-          <div className="k-title k-tight"><h2>Notifications</h2></div>
-          {wear && <div className="k-set">
-            <span className="k-grow">All new arrivals in your size<br /><span className="k-mute">{!profile.notify_size_alerts ? "Get told about every new pair that fits you" : picks ? `On, only for ${picks.join(", ")}` : "On, for everything that fits you"}</span></span>
-            <Switch on={profile.notify_size_alerts && !picks} label="All new arrivals in your size" onChange={allArrivals} />
-          </div>}
-          {wear && row("Only certain shoes", picks && profile.notify_size_alerts ? `${picks.length} picked` : "Choose", async () => {
-            // Picking shoes means wanting them: turns new arrivals on
-            if (profile.notify_size_alerts || (await saveProfile({ notify_size_alerts: true }))) openSheet({ type: "notify", pick: true });
-          })}
-          {wear && profile.notify_size_alerts && mySizes.length > 0 && row("How often", paceOf(profile)[1], () => openSheet({ type: "notify" }))}
-          {row("Send alerts by", [profile.notify_email && "Email", profile.notify_inapp && "push"].filter(Boolean).join(", ") || "Off", () => openSheet({ type: "notify" }))}
-          {row("Watching", `${alerts?.length || 0} ${alerts?.length === 1 ? "alert" : "alerts"}`, () => go(alertsPath("watch")))}
-          {store?.sms_available && row("Text messages", profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number", () => go("/store/profile?all=1"))}
-          <div className="k-title k-tight"><h2>Account</h2></div>
-          {row("Name and email", profile.email, () => openSheet({ type: "me" }))}
-          {native() && row("Your stores", "Switch or add", () => openSheet({ type: "stores" }))}
-          <button type="button" className="k-set" onClick={() => openSheet({ type: "logout" })}><span className="k-grow">Log out</span></button>
-          <div className="k-inset k-tw"><LogoutEverywhere /><DeleteAccount storeName={storeName} /></div>
-        </>
-      )}
+    <div className="k-narrow k-you">
+      {title}
+      <div className="k-nows" style={{ "--two": rest(2), "--four": rest(4) }}>{tiles}</div>
+      <div className="k-ends"><button type="button" className="k-quiet" {...open("logout")}><LuLogOut aria-hidden="true" />Log out</button></div>
     </div>
   );
 }
@@ -336,33 +362,32 @@ const PACES = [
 ];
 const paceOf = (profile) => PACES.find(([k]) => k === profile.notify_pace) || PACES[1];
 
-// pick: opens ready to pick shoes ("Only certain shoes")
-export function NotifySheet({ onClose, pick = false }) {
-  const { profile, saveProfile, mySizes, women, openSheet, wear } = useLook();
+// Three questions: about what, how often, and how it reaches them. Every
+// change saves as it's made.
+export function NotifySheet({ onClose }) {
+  const { profile, saveProfile, mySizes, women, openSheet, wear, alerts, go } = useLook();
   // What they're picking. An empty list is "Only what I pick" with nothing
   // picked yet: it stays on screen, but isn't saved, since nothing picked
   // would mean no alerts at all. undefined: whatever is saved.
-  const [draft, setDraft] = useState(pick ? [] : undefined);
+  const [draft, setDraft] = useState(undefined);
   const store = useStoreInfo();
-  const [push, setPush] = useState(null);
-  const [asked, setAsked] = useState(false);
+  const push = usePush();
   const [changing, setChanging] = useState(false);
-  if (!asked) {
-    setAsked(true);
-    if (isPushSupported()) getPushSubscriptionStatus().then(setPush).catch(() => {});
-  }
+  const [choosing, setChoosing] = useState(false);
   if (!profile) return null;
   const setPushOn = async (on) => {
     if (changing) return;
     setChanging(true);
     try {
       await (on ? subscribeToPush() : unsubscribeFromPush());
-      setPush(on ? "subscribed" : "not-subscribed");
-      showToast({ message: on ? "Push is on for this device" : "Push is off for this device" });
+      sayPush(on ? "subscribed" : "not-subscribed");
+      // The server only pushes what it also puts in the inbox
+      if (on && !profile.notify_inapp) await saveProfile({ notify_inapp: true });
+      showToast({ message: on ? "Push notifications are on" : "Push notifications are off on this device" });
     } catch (e) {
       // They may have just blocked it
-      getPushSubscriptionStatus().then(setPush).catch(() => {});
-      showToast({ tone: "error", message: on ? e.message || "Couldn't turn on push" : "Couldn't turn push off. Try again." });
+      askPush();
+      showToast({ tone: "error", message: on ? e.message || "Couldn't turn on push notifications" : "Couldn't turn off push notifications. Try again." });
     }
     setChanging(false);
   };
@@ -379,40 +404,35 @@ export function NotifySheet({ onClose, pick = false }) {
   const worn = [...sizesOf(mySizes, "sneakers").map((z) => sizeLabel(z, women)), ...sizesOf(mySizes, "clothing")];
   const arrivals = wear && profile.notify_size_alerts && mySizes.length > 0;
   const pace = paceOf(profile);
-  // Long (every shoe line the store has), so it goes last, where it can't
-  // push the other settings out of sight. First when it's what they came for.
-  const which = arrivals && (
-    <>
-      <h3>Which new arrivals</h3>
-      <div className="k-inset k-tw">
-        <SizeAlertPicks picks={picks} sizes={worn} onChange={choosePicks} />
-      </div>
-    </>
-  );
+  const watching = (alerts || []).filter((a) => a.active !== false).length;
   return (
-    <Sheet title="Alert settings" onClose={onClose} kind="tall" foot={<button type="button" className="k-go" onClick={onClose}>Done</button>}>
-      {wear && set("New arrivals in your size", "Any new pair that fits, even shoes you aren't tracking", "notify_size_alerts")}
+    <Sheet title="Notifications" onClose={onClose} kind="tall" foot={<button type="button" className="k-go" onClick={onClose}>Done</button>}>
+      <h3>Tell me about</h3>
+      <button type="button" className="k-set" onClick={() => go(alertsPath("watch"))}><span className="k-grow"><b>Alerts I set</b><br /><span className="k-mute">Always, right away</span></span><span className="k-mute">{watching} on</span><LuChevronRight aria-hidden="true" /></button>
+      {wear && set("New arrivals in my size", "Any new pair that fits, even shoes you aren't tracking", "notify_size_alerts")}
       {wear && profile.notify_size_alerts && !mySizes.length && <button type="button" className="k-go k-line1" onClick={() => openSheet({ type: "sizes" })}>Add your sizes first</button>}
-      {pick && which}
       {arrivals && (
         <>
-          <h3>How often for new arrivals</h3>
+          <button type="button" className="k-set k-opens" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><span className="k-grow"><b>Which ones</b><br /><span className="k-mute">{saved ? `Only ${saved.join(", ")}` : "Everything that fits"}</span></span><LuChevronDown aria-hidden="true" /></button>
+          {choosing && <div className="k-inset k-tw k-which"><SizeAlertPicks picks={picks} sizes={worn} onChange={choosePicks} /></div>}
+          <h3>New arrivals, how often</h3>
           <Choice className="k-threes" label="How often for new arrivals" options={PACES.map(([k, label]) => [k, label])} value={pace[0]} onChange={(notify_pace) => saveProfile({ notify_pace })} />
-          <p className="k-mute k-inset k-pacenote" role="status">{pace[2]} Pairs you set an alert for always come right away.</p>
+          <p className="k-mute k-inset k-pacenote" role="status">{pace[2]}</p>
         </>
       )}
-      <h3>Send alerts by</h3>
-      {set("Email", arrivals ? `New arrivals ${pace[3]}. Alerts you set, right away` : "Right away, when something you set an alert for is in", "notify_email")}
-      {set(native() ? "Inbox in the app" : "Inbox on this site", "Shows under Alerts, and sends push if it's on", "notify_inapp")}
+      <h3>Send them by</h3>
       {isPushSupported() && (
         <div className="k-set">
-          <span className="k-grow"><b>Push on this device</b><br /><span className="k-mute">{push === "denied" ? (native() ? "Off in your phone's Settings. Turn on notifications for SyncStock there" : "Blocked. Allow notifications for this site in your browser's settings") : `Pops up even when the ${native() ? "app" : "site"} is closed`}</span></span>
-          {push !== "denied" && <Switch on={push === "subscribed"} label="Push on this device" onChange={setPushOn} />}
+          <span className="k-grow"><b>Push notifications</b><br /><span className="k-mute">{push === "denied" ? (native() ? "Off in your phone's Settings. Turn on notifications for SyncStock there" : "Blocked. Allow notifications for this site in your browser's settings") : `On this device, even when the ${native() ? "app" : "site"} is closed`}</span></span>
+          {push !== "denied" && <Switch on={push === "subscribed"} label="Push notifications" onChange={setPushOn} />}
         </div>
       )}
+      {set("Email", profile.email, "notify_email")}
+      {set("Inbox", "Kept under Alerts. Push notifications need this on", "notify_inapp")}
+      {store?.sms_available
+        ? <button type="button" className="k-set" onClick={() => go("/store/profile?all=1")}><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">{profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number"}</span></span><LuChevronRight aria-hidden="true" /></button>
+        : <div className="k-set"><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">Coming soon</span></span></div>}
       {store?.reminder_emails && profile.notify_email && set("Weekly reminder", "One email a week at most: things you missed that are still in stock, and new ones you might like", "notify_reminders")}
-      {!store?.sms_available && <div className="k-set"><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">Coming soon</span></span></div>}
-      {!pick && which}
     </Sheet>
   );
 }
@@ -429,7 +449,7 @@ export function CardsSheet({ onClose }) {
 }
 
 export function MeSheet({ onClose }) {
-  const { profile, saveProfile } = useLook();
+  const { profile, saveProfile, storeName } = useLook();
   const [name, setName] = useState(profile?.full_name || "");
   const [email, setEmail] = useState(profile?.email || "");
   const save = async (e) => {
@@ -437,12 +457,13 @@ export function MeSheet({ onClose }) {
     if (await saveProfile({ full_name: name, email })) onClose();
   };
   return (
-    <Sheet title="Name and email" onClose={onClose}>
+    <Sheet title="Account" onClose={onClose} kind="tall">
       <form className="k-form" onSubmit={save}>
         <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
         <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
         <button type="submit" className="k-go">Save changes</button>
       </form>
+      <div className="k-inset k-tw"><LogoutEverywhere /><DeleteAccount storeName={storeName} /></div>
     </Sheet>
   );
 }

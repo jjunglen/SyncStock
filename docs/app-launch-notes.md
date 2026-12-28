@@ -58,14 +58,14 @@ Live since 2026-12-20.
 - Anything else new in their size: once an hour at most per store, 3 sounds a day
   across every store, nothing from 10pm to 8am (their own time), then a morning
   summary. Emails follow the same timing.
-- "How often" under Alert settings: Right away, Hourly (the default), Once a day.
+- "How often" under Profile, Notifications: Right away, Hourly (the default), Once a day.
 - Someone with the app gets it there, not on the website too.
 
 ### Back from the earlier design
 - **Good deal** badge, next to Hot deal: a price at the market or a little under,
   never above it. Hot deal still means 10% or more under.
 - Buy now from an alert records which alert led to the sale.
-- Push can be turned off for a device, not only on (Alert settings).
+- Push can be turned off for a device, not only on (Profile, Notifications).
 - **Clear all** notifications, after asking.
 - Search engines: the store's details on its front page, and item names are real
   links.
@@ -73,7 +73,7 @@ Live since 2026-12-20.
   each card, raw or graded alerts with a lowest grade, and "You collect" under Profile.
 
 ### Account, links and safety
-- **Delete my account**, or just leave one store, at the bottom of Profile. Apple
+- **Delete my account**, or just leave one store, under Profile, Account. Apple
   requires this in the app.
 - A texted or posted link to a store shows the store's own name and logo.
 - Sign-up limits count per person, so a line of customers on one store's wifi

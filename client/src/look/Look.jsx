@@ -356,7 +356,7 @@ export default function Look() {
         {sheet?.type === "apppush" && <AppPushSheet what={sheet.what} onClose={close} />}
         {sheet?.type === "editalert" && <EditAlertSheet id={sheet.id} onClose={close} />}
         {sheet?.type === "sizes" && <SizesSheet category={sheet.category} onClose={close} />}
-        {sheet?.type === "notify" && <NotifySheet pick={sheet.pick} onClose={close} />}
+        {sheet?.type === "notify" && <NotifySheet onClose={close} />}
         {sheet?.type === "me" && <MeSheet onClose={close} />}
         {sheet?.type === "stores" && <StoresSheet onClose={close} />}
         {sheet?.type === "how" && <HowSheet onClose={close} />}
