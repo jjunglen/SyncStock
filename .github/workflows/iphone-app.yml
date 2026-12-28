@@ -103,7 +103,11 @@ jobs:
         run: |
           printf '%s' "$KEY" > "$RUNNER_TEMP/key.p8"
           printf '%s' "$FIREBASE" > ios/App/App/GoogleService-Info.plist
-          plutil -lint ios/App/App/GoogleService-Info.plist
+          # -lint alone also passes text that isn't Firebase's file
+          if [ "$(plutil -extract BUNDLE_ID raw -o - ios/App/App/GoogleService-Info.plist 2>/dev/null)" != "io.syncstock.app" ] || ! plutil -extract GOOGLE_APP_ID raw -o /dev/null ios/App/App/GoogleService-Info.plist; then
+            echo "::error::The FIREBASE_IOS_PLIST secret isn't the GoogleService-Info.plist file's text (${#FIREBASE} characters)."
+            exit 1
+          fi
           node scripts/add-firebase.mjs
       - name: Build, sign and send
         env:
@@ -116,6 +120,10 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_IDENTITY="Apple Development" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" archive | tail -60
+          if [ ! -s build/App.xcarchive/Products/Applications/App.app/GoogleService-Info.plist ]; then
+            echo "::error::The Firebase file didn't make it into the app, so notifications wouldn't work."
+            exit 1
+          fi
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>%s</string></dict></plist>' "$TEAM" > build/export.plist
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out "${AUTH[@]}" | tail -40
       - name: Remove the keys
