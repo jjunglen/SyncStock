@@ -10,6 +10,7 @@ import { putInCart } from "./data.js";
 import { cardSize, isAisle, sizeLabel } from "./items.js";
 import { openSheets, useLeave } from "./leave.js";
 import { productPath } from "../lib/productPath.js";
+import { fitShoe } from "./shoeFit.js";
 import { buyNow, condOf, dealWords, money, showPhoto, useLook } from "./shared.js";
 
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -76,6 +77,10 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
     }, 450);
   };
 
+  // Every photo of a shoe after the first is zoomed to the shoe, then shown
+  const shoe = item.kind !== "cloth" && !item.card && !isAisle(item.kind);
+  const ready = (img, src, i) => (i && shoe ? fitShoe(img, src).then(() => showPhoto(img)) : showPhoto(img));
+
   return (
     <div className={`k-gal ${large ? "k-large" : ""} ${item.kind === "cloth" ? "k-whole" : item.card ? "k-whole" : isAisle(item.kind) ? "k-whole k-fill" : ""}`}>
       {/* The name under the photo is the real link; this is the bigger target */}
@@ -101,8 +106,8 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
                 decoding="async"
                 draggable="false"
                 // Already there (kept by the browser): no load event to wait for
-                ref={(img) => img?.complete && img.naturalWidth > 0 && showPhoto(img)}
-                onLoad={(e) => showPhoto(e.currentTarget)}
+                ref={(img) => { if (img?.complete && img.naturalWidth > 0) ready(img, src, i); }}
+                onLoad={(e) => ready(e.currentTarget, src, i)}
               />
             )}
           </span>
