@@ -544,7 +544,7 @@ export function LogoutSheet({ onClose }) {
     } catch {
       // Signed out on the next page load either way
     }
-    savePlace({ last: null });
+    savePlace({ last: null, shoe: null });
     if (native()) return toApp({ signedout: "1" });
     // A full reload, so every part of the page forgets the account
     window.location.assign("/");

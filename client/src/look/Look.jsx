@@ -33,6 +33,10 @@ const NO_SIZES = [];
 const NEEDS_LOGIN = ["home", "you", "sell", "track"];
 // Coming back within a day opens where they left off
 const KEEP_MS = 24 * 60 * 60 * 1000;
+// The app comes back to whichever screen they closed it on; the website to
+// where they were shopping
+const PLACES = ["home", "shop", "list", "search"];
+const APP_PLACES = [...PLACES, "alerts", "you"];
 
 // Where each address was scrolled to, and how many cards it had drawn
 const spots = new Map();
@@ -147,7 +151,7 @@ export default function Look() {
       timer = 0;
       if (!ready || document.documentElement.classList.contains("k-locked")) return;
       spots.set(path, { y: window.scrollY, count: count.current });
-      if (["home", "shop", "list", "search"].includes(screen)) savePlace({ last: { path, y: window.scrollY, count: count.current, at: Date.now() } });
+      if ((native() ? APP_PLACES : PLACES).includes(screen)) savePlace({ last: { path, y: window.scrollY, count: count.current, at: Date.now() } });
     };
     const later = () => {
       timer ||= setTimeout(save, 200);
@@ -161,6 +165,19 @@ export default function Look() {
       window.removeEventListener("pagehide", save);
     };
   }, [path, screen, ready, shoeOpen]);
+
+  // The pair open over it is part of the place: closing the app on a shoe
+  // comes back to that shoe, with the list still behind it
+  const reopen = location.state?.shoe;
+  useEffect(() => {
+    if (screen !== "front" && !reopen) savePlace({ shoe: shoeOpen ? { path: shoeOpen, at: Date.now() } : null });
+  }, [shoeOpen, screen, reopen]);
+  useEffect(() => {
+    if (!reopen || !ready) return;
+    // Off this page's history first, or Back would open the pair again
+    navigate(path, { replace: true, state: { resume: true } });
+    navigate(reopen, { state: { bg: view, opened: true } });
+  }, [reopen, ready, navigate, path, view]);
 
   // ---- Getting around
   const go = useCallback(
@@ -208,12 +225,17 @@ export default function Look() {
   }, [oldKey, ready, location, navigate, stock.byId, cart]);
 
   // ---- Opening the store's front door: signed in, straight to where they
-  // left off today, or Home
-  if (screen === "front" && signedIn && !isMerchantSession()) {
-    const last = readPlace().last;
-    const to = how === "POP" && last && now - last.at < KEEP_MS ? last.path : HOME;
-    if (last && to === last.path) spots.set(to, { y: last.y, count: last.count });
-    return <Navigate to={to} replace state={{ resume: true }} />;
+  // left off today, or Home. The app does it without an account too, for the
+  // screens that don't need one.
+  if (screen === "front" && !isMerchantSession() && (signedIn || native())) {
+    const fresh = (spot) => (how === "POP" && spot && now - spot.at < KEEP_MS ? spot : null);
+    const open = (spot) => signedIn || !NEEDS_LOGIN.includes(screenFor(new URL(spot.path, window.location.origin)));
+    const kept = fresh(readPlace().last);
+    const last = kept && open(kept) ? kept : null;
+    const shoe = fresh(readPlace().shoe)?.path;
+    if (last) spots.set(last.path, { y: last.y, count: last.count });
+    // Not known yet if they're signed in: only what we're sure of
+    if (signedIn || last || (shoe && signedIn === false)) return <Navigate to={last?.path || (signedIn ? HOME : "/browse")} replace state={{ resume: true, shoe }} />;
   }
 
   const storeName = store?.name || "";
