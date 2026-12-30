@@ -119,7 +119,7 @@ test("the save page looks its list up once, and draws each picture once, 3 at a 
     const page = await (await at("tok")).text();
     assert.match(page, /12 new arrival stories/);
     assert.match(page, /data-link="https:\/\/api\.example\/s\/abc234"/);
-    assert.equal(page.match(/class="pick"/g).length, 12);
+    assert.equal(page.match(/class="post"/g).length, 12);
     // The page's own script is valid
     new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
     assert.equal(made.length, 11); // the ones without a link got one

@@ -89,15 +89,15 @@ router.get("/:token/:n.jpg", async (req, res) => {
   }
 });
 
-// GET /api/stories/:token — the posting page, one story at a time. On an
-// iPhone the pictures are saved to Photos once, then each story copies its
-// link and opens Instagram's story camera (instagram://story-camera),
-// which skips Instagram's Reel/Post/Story/Message screen; that screen
-// stayed open over this page after posting. Coming back, the page asks
-// "Did you post it?" and moves on. Instagram doesn't document that
-// address, so the phone's share menu stays as another way (and the only
-// one on Android). The merchant pastes the link into a link sticker
-// (Instagram doesn't let other apps add one).
+// GET /api/stories/:token — the posting page. "Post this one" copies the
+// item's link and opens the phone's share menu with its picture; the
+// merchant picks Instagram and pastes the link into a link sticker
+// (Instagram doesn't let other apps add one). Also saves them all.
+//
+// Instagram leaves its Reel/Post/Story/Message menu open over this page.
+// It isn't ours to close, but the phone puts it away when the page under it
+// reloads: so on the way back from Instagram the page reloads itself, marks
+// the story posted and shows the next one.
 router.get("/:token", async (req, res) => {
   try {
     const found = await load(req, res, { fresh: true });
@@ -112,14 +112,14 @@ router.get("/:token", async (req, res) => {
         const n = i + 1;
         const details = [item.size, item.price].filter(Boolean).join(" · ");
         return `
-        <li data-id="${escapeHtml(item.product_id)}" data-n="${n}" data-file="${escapeHtml(fileName(item, i))}" data-link="${escapeHtml(item.url)}" data-name="${escapeHtml(item.name)}" data-details="${escapeHtml(details)}">
+        <li data-id="${escapeHtml(item.product_id)}" data-n="${n}" data-file="${escapeHtml(fileName(item, i))}" data-link="${escapeHtml(item.url)}">
           <img src="${base}/${n}.jpg?small=1" alt="" width="84" height="149" loading="lazy" />
           <div class="info">
             <b>${escapeHtml(item.name)}</b>
             <span>${escapeHtml(details)}</span>
             <p class="done" hidden>✓ Posted <button type="button" class="undo">Undo</button></p>
             <div class="row">
-              <button type="button" class="pick" aria-label="Post ${escapeHtml(item.name)}">Post this one</button>
+              <button type="button" class="post" aria-label="Post ${escapeHtml(item.name)}">Post this one</button>
               <button type="button" class="copy" aria-label="Copy the link for ${escapeHtml(item.name)}">Copy link</button>
             </div>
           </div>
@@ -142,6 +142,7 @@ router.get("/:token", async (req, res) => {
   h1 { font-size: 22px; margin: 0 0 4px; }
   p { color: #a1a1a1; margin: 0 0 16px; }
   button, .actions a { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid #333; background: #161616; color: #fafafa; text-decoration: none; cursor: pointer; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; color: #a1a1a1; }
   button:focus-visible, a:focus-visible { outline: 2px solid #fdba74; outline-offset: 2px; }
   button:disabled { opacity: .55; cursor: default; }
   ol.steps { margin: 0 0 20px; padding: 16px 16px 16px 36px; border: 1px solid #262626; border-radius: 12px; background: #111; }
@@ -154,29 +155,13 @@ router.get("/:token", async (req, res) => {
   .info span { color: #a1a1a1; font-size: 14px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; }
   .row button { padding: 10px 14px; font-size: 14px; }
-  .main { background: #fafafa; color: #0a0a0a; border-color: #fafafa; }
-  .back { display: inline-flex; align-items: center; min-height: 44px; color: #a1a1a1; }
-  h2 { font-size: 17px; margin: 0 0 4px; }
-  .box { border: 1px solid #262626; border-radius: 16px; background: #111; padding: 16px; margin: 0 0 16px; }
-  .box p { font-size: 14px; }
-  .now { max-width: 460px; margin: 0 auto 28px; text-align: center; }
-  .now h2 { text-wrap: balance; overflow-wrap: anywhere; }
-  .now > button, .ask button { width: 100%; margin-top: 10px; min-height: 50px; }
-  .now img { display: block; width: min(58%, 210px); aspect-ratio: 9 / 16; object-fit: cover; margin: 0 auto 14px; border-radius: 12px; background: #161616; }
-  .now p { margin: 0 0 8px; }
-  .bars { display: flex; gap: 3px; margin: 12px 0 16px; }
-  .bars i { flex: 1; min-width: 1px; height: 4px; border-radius: 2px; background: #333; }
-  .bars .d { background: #fdba74; }
-  .ask { border: 1px solid #262626; border-radius: 16px; background: #0a0a0a; padding: 16px; margin-top: 12px; }
-  .is-now { outline: 2px solid #fdba74; }
-  [hidden] { display: none !important; }
+  .post { background: #fafafa; color: #0a0a0a; border-color: #fafafa; }
   .done { margin: 4px 0 0; color: #4ade80; font-weight: 600; }
   .undo { min-height: 0; padding: 8px; border: 0; background: none; color: #a1a1a1; font-weight: 400; text-decoration: underline; }
   .is-done img { opacity: .5; }
+  .is-done .post { background: #161616; color: #fafafa; border-color: #333; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  #status:empty { display: none; }
-  .now #how { margin: 14px 0 0; }
-  #status { font-size: 14px; margin-top: 10px; color: #a1a1a1; }
+  #status { min-height: 1.5em; font-size: 14px; margin: 8px 0 20px; color: #a1a1a1; }
   #toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 12px; background: #14532d; color: #fff; text-align: center; font-weight: 600; }
 </style>
 </head>
@@ -187,34 +172,17 @@ router.get("/:token", async (req, res) => {
   <p id="count">${escapeHtml(store.name)}</p>
   ${
     items.length
-      ? `<section class="box" id="save-box">
-    <h2 id="save-title">Save the pictures first</h2>
-    <p id="save-text">Instagram opens on your Photos, so save them all once.</p>
-    <div class="actions">
-      <button type="button" id="save-all">Save all to Photos</button>
-      <a href="${base}/zip">Download zip</a>
-    </div>
-    <div id="status" role="status"></div>
-  </section>
-  <section class="box now" id="now" aria-live="polite">
-    <h2 id="now-title"></h2>
-    <div class="bars" id="bars" aria-hidden="true"></div>
-    <div id="now-item">
-      <img id="now-img" alt="" />
-      <h2 id="now-name"></h2>
-      <p id="now-details"></p>
-    </div>
-    <button type="button" class="main" id="go"></button>
-    <button type="button" id="other"></button>
-    <button type="button" id="skip">Skip this one</button>
-    <div class="ask" id="ask" hidden>
-      <h2>Did you post it?</h2>
-      <button type="button" class="main" id="yes">Yes, next story</button>
-      <button type="button" id="no">Not yet</button>
-    </div>
-    <p id="how"></p>
-  </section>
-  <h2>All stories</h2>
+      ? `<ol class="steps">
+    <li>Tap <b>Post this one</b>. The item's link is copied for you.</li>
+    <li>Pick <b>Instagram</b>, then Story.</li>
+    <li>Add a <b>Link</b> sticker, paste, and post.</li>
+    <li>Tap <b>◀ Safari</b> at the top left to come back for the next one.</li>
+  </ol>
+  <div class="actions">
+    <button type="button" id="save-all">Save all to Photos</button>
+    <a href="${base}/zip">Download zip</a>
+  </div>
+  <div id="status" role="status">A backup, if posting from here doesn't work.</div>
   <ul class="list">${cards}</ul>`
       : `<p>These items have all sold out.</p>`
   }
@@ -222,90 +190,63 @@ router.get("/:token", async (req, res) => {
 <div id="toast" role="status" hidden></div>
 <script>
   const base = ${JSON.stringify(base)};
-  const $ = (id) => document.getElementById(id);
+  const status = document.getElementById("status");
   const rows = [...document.querySelectorAll(".list li")];
+  const toastEl = document.getElementById("toast");
   let toastTimer;
   const toast = (text) => {
-    $("toast").textContent = text;
-    $("toast").hidden = false;
+    toastEl.textContent = text;
+    toastEl.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => ($("toast").hidden = true), 4000);
+    toastTimer = setTimeout(() => (toastEl.hidden = true), 4000);
   };
-
-  // An iPad says it's a Mac, but has a touch screen
-  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const canShare = (() => {
-    try { return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }); }
-    catch { return false; }
-  })();
-  // How the main button posts: Instagram's story camera on an iPhone, the
-  // share menu on other phones, a download on a computer
-  const way = isApple ? "camera" : canShare && navigator.maxTouchPoints > 0 ? "share" : "download";
 
   // What's been posted, remembered on this phone. A picked batch keeps its
   // own list: the merchant may be posting an item again on purpose.
   const KEY = "syncstock-posted" + ${JSON.stringify(picked ? `-${req.params.token.slice(-12).replace(/[^\w-]/g, "")}` : "")};
   let posted = new Set();
   try { posted = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
-  const isPosted = (row) => posted.has(row.dataset.id);
-
-  // The story on screen. One posted earlier only shows when it's picked.
-  let at = Math.max(rows.findIndex((row) => !isPosted(row)), 0);
-  let asking = false;
-  let allDone = rows.length > 0 && rows.every(isPosted);
-  // Instagram can push this page out of memory: come back to the same question
-  const ASK = "syncstock-asking";
-  try {
-    const was = rows.findIndex((row) => row.dataset.id === sessionStorage.getItem(ASK));
-    if (was >= 0) { at = was; asking = true; allDone = false; }
-  } catch {}
-  const setAsking = (is) => {
-    asking = is;
-    try { is ? sessionStorage.setItem(ASK, rows[at].dataset.id) : sessionStorage.removeItem(ASK); } catch {}
-  };
-
   const show = () => {
-    if (!rows.length) return;
-    const done = rows.filter(isPosted).length;
-    rows.forEach((row, i) => {
-      const is = isPosted(row);
+    let done = 0;
+    rows.forEach((row) => {
+      const is = posted.has(row.dataset.id);
+      if (is) done++;
       row.classList.toggle("is-done", is);
-      row.classList.toggle("is-now", i === at && !allDone);
       row.querySelector(".done").hidden = !is;
-      row.querySelector(".pick").textContent = is ? "Post again" : "Post this one";
+      const post = row.querySelector(".post");
+      if (!post.disabled) post.textContent = is ? "Post again" : canShare ? "Post this one" : "Download and copy link";
     });
-    $("count").textContent = done ? done + " posted, " + (rows.length - done) + " left" : ${JSON.stringify(store.name).replace(/</g, "\\u003c")};
-    $("bars").innerHTML = rows.map((row) => '<i class="' + (isPosted(row) ? "d" : "") + '"></i>').join("");
-    $("now-item").hidden = $("how").hidden = allDone;
-    $("ask").hidden = allDone || !asking;
-    $("go").hidden = $("skip").hidden = allDone || asking;
-    $("other").hidden = allDone || asking || way !== "camera" || !canShare;
-    if (allDone) return ($("now-title").textContent = "All done");
-    const row = rows[at];
-    $("now-title").textContent = "Story " + (at + 1) + " of " + rows.length;
-    const src = base + "/" + row.dataset.n + ".jpg?small=1";
-    if ($("now-img").getAttribute("src") !== src) $("now-img").src = src;
-    $("now-name").textContent = row.dataset.name;
-    $("now-details").textContent = row.dataset.details;
-    getFile(row).catch(() => {}); // the share menu needs it in hand
+    if (done) document.getElementById("count").textContent = done + " posted, " + (rows.length - done) + " left";
+    else document.getElementById("count").textContent = ${JSON.stringify(store.name).replace(/</g, "\\u003c")};
   };
   const mark = (row, is) => {
     posted.delete(row.dataset.id);
     if (is) posted.add(row.dataset.id);
     try { localStorage.setItem(KEY, JSON.stringify([...posted].slice(-500))); } catch {}
-  };
-  // On to the next one not posted, going round to any skipped earlier
-  const next = () => {
-    setAsking(false);
-    const order = rows.map((_, k) => (at + 1 + k) % rows.length);
-    const to = order.find((k) => !isPosted(rows[k]));
-    allDone = to === undefined;
-    if (!allDone) at = to;
     show();
   };
 
-  // The full pictures are fetched ahead: the share menu only opens
-  // straight from a tap, with no wait in between
+  // The story being posted, kept through the reload on the way back
+  const SHARING = "syncstock-sharing";
+  const sharing = {
+    get: () => { try { return sessionStorage.getItem(SHARING); } catch { return null; } },
+    set: (id) => { try { id ? sessionStorage.setItem(SHARING, id) : sessionStorage.removeItem(SHARING); } catch {} },
+  };
+  // Away long enough to have posted, with the menu still open: reload
+  const AWAY_MS = 4000;
+  let leftAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") leftAt = Date.now();
+    else if (leftAt && sharing.get() && Date.now() - leftAt >= AWAY_MS) location.reload();
+  });
+
+  const canShare = (() => {
+    try { return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }); }
+    catch { return false; }
+  })();
+
+  // The full pictures are fetched as their rows come near the screen: the
+  // share menu only opens straight from a tap, with no wait in between
   const files = new Map(); // row → File, once it's here
   const getting = new Map();
   const getFile = (row) => {
@@ -317,6 +258,10 @@ router.get("/:token", async (req, res) => {
     }
     return getting.get(row);
   };
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { seen.unobserve(e.target); getFile(e.target).catch(() => {}); }
+  }), { rootMargin: "300px" });
+  rows.forEach((row) => seen.observe(row));
 
   // Resolves true when the link is on the clipboard
   const copyLink = (row) => {
@@ -324,113 +269,90 @@ router.get("/:token", async (req, res) => {
     catch { return Promise.resolve(false); }
   };
 
-  const openCamera = async () => {
-    const row = rows[at];
-    // The copy starts inside the tap, or the phone refuses it
-    const copied = await Promise.race([copyLink(row), new Promise((r) => setTimeout(() => r(false), 800))]);
-    toast(copied ? "Link copied. Paste it into a Link sticker." : "Link not copied. Use Copy link in the list below.");
-    setAsking(true);
-    show();
-    location.href = "instagram://story-camera";
-  };
-
-  const share = async () => {
-    const row = rows[at];
+  const post = async (row) => {
+    const button = row.querySelector(".post");
     const file = files.get(row);
     if (!file) {
-      toast("Getting it ready…");
-      return getFile(row).then(() => toast("Ready. Tap again."), () => toast("Couldn't get this picture. Try again."));
+      button.disabled = true;
+      button.textContent = "Getting it ready…";
+      let ok = true;
+      await getFile(row).catch(() => (ok = false));
+      button.disabled = false;
+      show();
+      return toast(ok ? "Ready. Tap again to post." : "Couldn't get this picture. Try again.");
     }
     // Both start inside the tap, or the phone refuses them
     const copying = copyLink(row);
-    const sharing = navigator.share({ files: [file] });
-    copying.then((ok) => toast(ok ? "Link copied. Paste it into a Link sticker." : "Link not copied. Use Copy link in the list below."));
+    if (!canShare) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      return toast((await copying) ? "Downloaded, and the link is copied" : "Downloaded. Use Copy link for the link.");
+    }
+    const shared = navigator.share({ files: [file] });
+    sharing.set(row.dataset.id);
+    copying.then((ok) => toast(ok ? "Link copied. Paste it into a Link sticker." : "Link not copied. Use Copy link."));
     try {
-      await sharing;
-      setAsking(true);
-      show();
+      await shared;
+      sharing.set(null);
+      mark(row, true);
     } catch (e) {
+      sharing.set(null);
       if (!e || e.name !== "AbortError") toast("Couldn't open the share menu. Try again.");
     }
   };
 
-  const download = async () => {
-    const row = rows[at];
-    const copying = copyLink(row);
-    const file = await getFile(row).catch(() => null);
-    if (!file) return toast("Couldn't get this picture. Try again.");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(file);
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast((await copying) ? "Downloaded, and the link is copied" : "Downloaded. Use Copy link in the list below.");
-    setAsking(true);
-    show();
-  };
-
-  if (rows.length) {
-    $("go").textContent = { camera: "Copy link and open Instagram", share: "Copy link and share", download: "Download and copy link" }[way];
-    $("other").textContent = "Use the share menu instead";
-    $("how").textContent = {
-      camera: "In Instagram: pick the picture, add a Link sticker, paste, and post. Then tap the small arrow at the top left to come back.",
-      share: "Pick Instagram, then Story. Add a Link sticker, paste, and post.",
-      download: "Add the picture to your Instagram story, then a Link sticker, and paste. It's easier on your phone.",
-    }[way];
-    if (way !== "camera") {
-      $("save-title").textContent = way === "share" ? "Save them all" : "Download them all";
-      $("save-text").textContent = way === "share" ? "A backup, if posting from here doesn't work." : "Every picture at once, with a list of the links.";
-      if (way === "download") $("save-all").hidden = true;
-    }
-    $("go").addEventListener("click", { camera: openCamera, share, download }[way]);
-    $("other").addEventListener("click", share);
-    $("skip").addEventListener("click", () => {
-      const left = rows.filter((row) => !isPosted(row)).length;
-      if (left <= 1) return toast("This is the last one");
-      next();
+  rows.forEach((row) => {
+    row.querySelector(".post").addEventListener("click", () => post(row));
+    row.querySelector(".undo").addEventListener("click", () => mark(row, false));
+    row.querySelector(".copy").addEventListener("click", async () => {
+      if (await copyLink(row)) toast("Link copied");
+      else window.prompt("Copy this link", row.dataset.link);
     });
-    $("yes").addEventListener("click", () => { mark(rows[at], true); next(); });
-    $("no").addEventListener("click", () => { setAsking(false); show(); });
-    rows.forEach((row, i) => {
-      row.querySelector(".pick").addEventListener("click", () => {
-        at = i;
-        allDone = false;
-        setAsking(false);
-        show();
-        $("now").scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-      row.querySelector(".undo").addEventListener("click", () => {
-        mark(row, false);
-        if (allDone) { allDone = false; at = i; }
-        show();
-      });
-      row.querySelector(".copy").addEventListener("click", async () => {
-        if (await copyLink(row)) toast("Link copied");
-        else window.prompt("Copy this link", row.dataset.link);
-      });
-    });
-    show();
-
-    const status = $("status");
-    $("save-all").addEventListener("click", async () => {
-      // The first tap may only get them ready (see getFile)
-      if (files.size < rows.length) status.textContent = "Getting " + rows.length + " stories ready…";
-      try {
-        const all = [];
-        for (let i = 0; i < rows.length; i += 4) all.push(...(await Promise.all(rows.slice(i, i + 4).map(getFile))));
-        if (navigator.canShare && navigator.canShare({ files: all })) {
-          status.textContent = "Choose \\"Save Images\\".";
-          await navigator.share({ files: all });
-        } else {
-          status.textContent = "This browser can't save them all at once, so the zip is downloading instead.";
-          location.href = base + "/zip";
-        }
-      } catch (e) {
-        if (e && e.name === "NotAllowedError") status.textContent = "Ready. Tap Save all to Photos again.";
-        else status.textContent = e && e.name === "AbortError" ? "" : "Couldn't save them all. Try Download zip.";
-      }
-    });
+  });
+  // Back from Instagram: that one's posted (Undo is right there), and the
+  // next one is on screen
+  const back = rows.findIndex((row) => row.dataset.id === sharing.get());
+  sharing.set(null);
+  if (back >= 0) {
+    mark(rows[back], true);
+    toast("Marked as posted");
+    const next = [...rows.slice(back + 1), ...rows.slice(0, back)].find((row) => !posted.has(row.dataset.id));
+    history.scrollRestoration = "manual";
+    (next || rows[back]).scrollIntoView({ block: "center" });
   }
+  show();
+  // On a computer there's no share menu to Instagram
+  const steps = document.querySelectorAll(".steps li");
+  if (steps.length && !/iPhone|iPad|Macintosh/.test(navigator.userAgent)) steps[3].textContent = "Come back here for the next one.";
+  if (!canShare && steps.length) {
+    steps[0].innerHTML = "Tap <b>Download and copy link</b>, or open this page on your phone to post straight from here.";
+    steps[1].innerHTML = "Add the picture to your <b>Instagram</b> story.";
+    steps[3].remove();
+  }
+
+  const saveAll = document.getElementById("save-all");
+  if (saveAll) saveAll.addEventListener("click", async () => {
+    // The first tap may only get them ready (see above)
+    const ready = files.size === rows.length;
+    if (!ready) status.textContent = "Getting " + rows.length + " stories ready…";
+    try {
+      const all = [];
+      for (let i = 0; i < rows.length; i += 4) all.push(...(await Promise.all(rows.slice(i, i + 4).map(getFile))));
+      if (navigator.canShare && navigator.canShare({ files: all })) {
+        await navigator.share({ files: all });
+        status.textContent = "Choose \\"Save Images\\" to put them in Photos.";
+      } else {
+        status.textContent = "This browser can't save them all at once, so the zip is downloading instead.";
+        location.href = base + "/zip";
+      }
+    } catch (e) {
+      if (e && e.name === "NotAllowedError") status.textContent = "Ready. Tap Save all to Photos again.";
+      else status.textContent = e && e.name === "AbortError" ? "" : "Couldn't save them all. Try Download zip.";
+    }
+  });
 </script>
 </body>
 </html>`);
