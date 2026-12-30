@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const sharp = require("sharp");
-const { Resvg } = require("@resvg/resvg-js");
+const { renderAsync } = require("@resvg/resvg-js");
 const { textOnColor } = require("../utils/storeSettings.js");
 const { sizeLine, priceLine, DEFAULT_STYLE, STORY_FONTS, DEFAULT_FONT } = require("../utils/storyDetails.js");
 
@@ -64,27 +64,26 @@ const photoUrl = (url) => {
   }
 };
 
-const dataUri = (buffer, mime) => `data:${mime};base64,${buffer.toString("base64")}`;
+const rawInfo = ({ width, height, channels }) => ({ width, height, channels });
 
 // The product photo, trimmed of its empty margins and fitted to the
 // photo area on white, so every shoe fills the story the same way
 const productPhoto = async (url, area = PHOTO) => {
-  const resp = await fetch(photoUrl(url));
+  const resp = await fetch(photoUrl(url), { signal: AbortSignal.timeout(20000) });
   if (!resp.ok) throw new Error(`Photo download failed (${resp.status})`);
   const original = Buffer.from(await resp.arrayBuffer());
   let image = sharp(original).flatten({ background: "#ffffff" });
   try {
-    image = sharp(await image.trim({ threshold: 12 }).toBuffer());
+    const trimmed = await image.trim({ threshold: 12 }).raw().toBuffer({ resolveWithObject: true });
+    image = sharp(trimmed.data, { raw: rawInfo(trimmed.info) });
   } catch {
     image = sharp(original).flatten({ background: "#ffffff" }); // nothing to trim
   }
   const fitted = await image
     .resize(area.width - 40, area.height - 40, { fit: "inside", withoutEnlargement: false })
-    .png()
+    .raw()
     .toBuffer({ resolveWithObject: true });
-  // Its exact size goes with it — satori stretches an image to fill its
-  // box when only max sizes are given
-  return { src: dataUri(fitted.data, "image/png"), width: fitted.info.width, height: fitted.info.height };
+  return { input: fitted.data, raw: rawInfo(fitted.info), width: fitted.info.width, height: fitted.info.height };
 };
 
 const isWhite = (hex) => /^#f[a-f0-9]f[a-f0-9]f[a-f0-9]$/i.test(hex); // near-white
@@ -99,13 +98,15 @@ const LOGO_FILES = {
 };
 const LOGO_HEIGHT = 140;
 const LOGO_MAX_WIDTH = 380;
+const LOGO_TOP = 270;
+const LOGO_RIGHT = 60;
 const logos = {};
 const syncstockLogo = async (background) => {
   const variant = textOnColor(background) === "#ffffff" ? "light" : "dark";
   if (logos[variant]) return logos[variant];
   const png = await sharp(LOGO_FILES[variant]).resize({ height: LOGO_HEIGHT }).png().toBuffer();
   const { width, height } = await sharp(png).metadata();
-  logos[variant] = { src: dataUri(png, "image/png"), width, height };
+  logos[variant] = { input: png, width, height };
   return logos[variant];
 };
 const storeLogo = async ({ key, data }) => {
@@ -118,7 +119,7 @@ const storeLogo = async ({ key, data }) => {
   }
   const png = await image.resize(LOGO_MAX_WIDTH, LOGO_HEIGHT, { fit: "inside" }).png().toBuffer();
   const { width, height } = await sharp(png).metadata();
-  logos[key] = { src: dataUri(png, "image/png"), width, height };
+  logos[key] = { input: png, width, height };
   return logos[key];
 };
 const storyLogo = (background, logo) => (logo?.data ? storeLogo(logo) : syncstockLogo(background));
@@ -188,6 +189,7 @@ const nameText = (name, style, font, fontSize) => {
 // style: { background, box, text, font, showName } — see storyStyle — plus
 // logo: { key, data } when the store has its own logo
 const renderStory = async (variants, style = DEFAULT_STYLE, layout = DEFAULT_LAYOUT, store = null) => {
+  if (style.layout === "magazine") return renderMagazine(variants, style, store);
   const first = variants[0];
   const font = fontFor(style.font);
   const area = style.showName ? layout.photoWithName : layout.photo;
@@ -205,11 +207,6 @@ const renderStory = async (variants, style = DEFAULT_STYLE, layout = DEFAULT_LAY
     [
       el(
         "div",
-        { position: "absolute", top: 270, right: 60, display: "flex" },
-        { type: "img", props: { src: mark.src, width: mark.width, height: mark.height } },
-      ),
-      el(
-        "div",
         {
           position: "absolute",
           top: area.top,
@@ -217,11 +214,9 @@ const renderStory = async (variants, style = DEFAULT_STYLE, layout = DEFAULT_LAY
           width: area.width,
           height: area.height,
           display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
           ...(card && { backgroundColor: "#ffffff", borderRadius: 36 }),
         },
-        { type: "img", props: { src: photo.src, width: photo.width, height: photo.height } },
+        [],
       ),
       el(
         "div",
@@ -251,13 +246,126 @@ const renderStory = async (variants, style = DEFAULT_STYLE, layout = DEFAULT_LAY
     ],
   );
 
+  return finish(tree, [font], [
+    photoIn(photo, area),
+    { input: mark.input, top: LOGO_TOP, left: WIDTH - LOGO_RIGHT - mark.width },
+  ]);
+};
+
+// The photo, in the middle of its area
+const photoIn = (photo, area) => ({
+  input: photo.input,
+  raw: photo.raw,
+  top: Math.round(area.top + (area.height - photo.height) / 2),
+  left: Math.round((WIDTH - photo.width) / 2),
+});
+
+// Draws the background and text, then puts the pictures on it → JPEG
+const finish = async (tree, fonts, pictures) => {
   const svg = await satori(tree, {
     width: WIDTH,
     height: HEIGHT,
-    fonts: [{ name: font.family, data: font.data, weight: font.weight, style: "normal" }],
+    fonts: fonts.map((font) => ({ name: font.family, data: font.data, weight: font.weight, style: "normal" })),
   });
-  const png = new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng();
-  return sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  // Drawn off the main thread, so other requests aren't held up. The text
+  // is already shapes by now, so the system's fonts aren't needed.
+  const drawn = await renderAsync(svg, { fitTo: { mode: "width", value: WIDTH }, font: { loadSystemFonts: false } });
+  // The photo and logo go straight onto the finished background: passing
+  // them through the text layout took most of the time
+  return sharp(drawn.pixels, { raw: { width: drawn.width, height: drawn.height, channels: 4 } })
+    .composite(pictures)
+    .removeAlpha()
+    .jpeg({ quality: 86, mozjpeg: true })
+    .toBuffer();
+};
+
+// The Magazine layout. Text shrinks until it fits, so nothing is cut off.
+const MARGIN = 60;
+const INNER = WIDTH - MARGIN * 2;
+const ACCENT = "#c8372d"; // the condition, on a white background
+const fitSize = (text, font, width, max, lines) => {
+  for (let size = max; size > 20; size -= 2) {
+    const perLine = Math.floor(width / (size * font.widthEm * 1.1));
+    let used = 1;
+    let length = 0;
+    let fits = true;
+    for (const word of text.split(" ")) {
+      if (word.length > perLine) fits = false;
+      if (length && length + 1 + word.length > perLine) {
+        used++;
+        length = word.length;
+      } else length += (length ? 1 : 0) + word.length;
+    }
+    if (fits && used <= lines) return size;
+  }
+  return 20;
+};
+// The logo stands on the top line, a little smaller than in Classic. Made
+// once per logo, like the full-size one.
+const smallLogos = new WeakMap();
+const smallLogo = async (logo) => {
+  if (!smallLogos.has(logo)) {
+    const { data, info } = await sharp(logo.input)
+      .resize({ height: 118, width: 330, fit: "inside" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    smallLogos.set(logo, { input: data, raw: rawInfo(info), width: info.width, height: info.height });
+  }
+  return smallLogos.get(logo);
+};
+const renderMagazine = async (variants, style, store) => {
+  const serif = fontFor("elegant");
+  const sans = fontFor("modern");
+  const first = variants[0];
+  const onWhite = isWhite(style.background);
+  const ink = textOnColor(style.background);
+  // On a color the photo sits on a white card, as in Classic
+  const area = { top: 436, width: onWhite ? INNER + 40 : INNER, height: 680 };
+  const [photo, fullMark] = await Promise.all([productPhoto(first.image_url, area), storyLogo(style.background, style.logo)]);
+  const mark = await smallLogo(fullMark);
+
+  const [sizes, condition] = String(sizeLine(variants) || "").split(" - ");
+  // "7 3/8" stays on one line
+  const size = sizes.replace(/(\d) (\d\/\d)/g, "$1\u00a0$2");
+  const price = priceLine(variants, store);
+  const storeName = String(store?.name || "").toUpperCase();
+  const nameWidth = INNER - mark.width - 40;
+  const text = (value, font, fontSize, style2 = {}) =>
+    el("div", { display: "flex", fontFamily: font.family, fontWeight: font.weight, fontSize, lineHeight: 1.08, color: ink, ...style2 }, value);
+  const at = (top, style2, children) => el("div", { position: "absolute", left: MARGIN, top, width: INNER, display: "flex", ...style2 }, children);
+
+  const tree = el(
+    "div",
+    { display: "flex", width: WIDTH, height: HEIGHT, backgroundColor: style.background, position: "relative" },
+    [
+      storeName &&
+        at(270, { width: nameWidth, height: 118, alignItems: "center" }, [
+          text(storeName, sans, fitSize(storeName, sans, nameWidth * 0.86, 28, 3), { letterSpacing: 4 }),
+        ]),
+      at(400, { height: 4, backgroundColor: ink }, []),
+      !onWhite && at(area.top, { height: area.height, backgroundColor: "#ffffff", borderRadius: 36 }, []),
+      at(1140, { height: 330, alignItems: "center", justifyContent: "center" }, [
+        text(first.product_name, serif, fitSize(first.product_name, serif, INNER - 10, 84, 3), {
+          justifyContent: "center",
+          textAlign: "center",
+          maxWidth: INNER,
+        }),
+      ]),
+      at(1490, { height: 3, backgroundColor: ink }, []),
+      at(1516, { justifyContent: "space-between", alignItems: "flex-start" }, [
+        el("div", { display: "flex", flexDirection: "column", width: 540 }, [
+          size && text(size, sans, fitSize(size, sans, 530, 38, 3), { marginBottom: 14 }),
+          condition && text(condition, sans, 28, { color: onWhite ? ACCENT : ink }),
+        ].filter(Boolean)),
+        price && text(price, serif, fitSize(price, serif, 400, 88, 1), { marginTop: -10 }),
+      ].filter(Boolean)),
+    ].filter(Boolean),
+  );
+  return finish(tree, [serif, sans], [
+    photoIn(photo, area),
+    { input: mark.input, raw: mark.raw, top: 388 - mark.height, left: WIDTH - MARGIN - mark.width },
+  ]);
 };
 
 module.exports = { renderStory, DEFAULT_LAYOUT };

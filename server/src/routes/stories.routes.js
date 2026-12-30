@@ -17,15 +17,37 @@ const {
 // re-made from the current catalog, so sold-out items drop off.
 router.use(publicLimiter);
 
-const load = async (req, res) => {
-  const link = verifyStoriesToken(req.params.token);
-  const store = link ? await Store.findByPk(link.store_id) : null;
-  if (!store) {
+// The page's list is kept for its pictures and zip: each picture used to
+// look the whole list up again, and a pair selling in between moved the
+// numbers. Opening the page always makes a fresh list.
+const LIST_MS = 15 * 60 * 1000;
+const LISTS_MAX = 50;
+const lists = new Map(); // token → { at, found: Promise<{ store, items } | null> }
+
+const findList = async (link) => {
+  const store = await Store.findByPk(link.store_id);
+  if (!store) return null;
+  return { store, items: await findNewArrivals(store, new Date(link.from), new Date(link.to)) };
+};
+
+const load = async (req, res, { fresh = false } = {}) => {
+  const { token } = req.params;
+  const link = verifyStoriesToken(token);
+  let kept = lists.get(token);
+  if (link && (fresh || !kept || Date.now() - kept.at > LIST_MS)) {
+    kept = { at: Date.now(), found: findList(link) };
+    lists.delete(token);
+    if (lists.size >= LISTS_MAX) lists.delete(lists.keys().next().value);
+    lists.set(token, kept);
+    // A failed lookup isn't kept
+    kept.found.catch(() => lists.get(token) === kept && lists.delete(token));
+  }
+  const found = link ? await kept.found : null;
+  if (!found) {
     res.status(404).type("text").send("This link has expired. Stories links last 7 days.");
     return null;
   }
-  const items = await findNewArrivals(store, new Date(link.from), new Date(link.to));
-  return { store, items };
+  return found;
 };
 
 // GET /api/stories/:token/zip
@@ -64,9 +86,11 @@ router.get("/:token/:n.jpg", async (req, res) => {
 // GET /api/stories/:token — the "Save all to Photos" page
 router.get("/:token", async (req, res) => {
   try {
-    const found = await load(req, res);
+    const found = await load(req, res, { fresh: true });
     if (!found) return;
     const { store, items } = found;
+    // Starts on the pictures now, so "Save all" has less to wait for
+    renderAll(store, items).catch(() => {});
     const base = `${process.env.BACKEND_URL}/api/stories/${encodeURIComponent(req.params.token)}`;
     const cards = items
       .map((item, i) => {

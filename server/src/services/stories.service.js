@@ -14,7 +14,7 @@ const { sendStoreEmail } = require("./email.service.js");
 const { enabledCategories } = require("../utils/storeSettings.js");
 const { signStoriesToken } = require("../utils/jwt.js");
 const { shopperVisible } = require("./channel.service.js");
-const { withStoryLinks, storyLinkFor } = require("./storyLink.service.js");
+const { withStoryLinks } = require("./storyLink.service.js");
 
 // New-arrival Instagram stories, emailed to stores that turned them on
 // (Store settings). Each email covers every product first seen since the
@@ -124,11 +124,30 @@ const findNewArrivals = async (store, from, to) => {
   return withStoryLinks(store, items);
 };
 
-// Rendered stories, kept for an hour — the email, the zip and the save
-// page all ask for the same images
-const CACHE_MS = 60 * 60 * 1000;
+// Rendered stories, kept for a day (about 80 KB each) — the email, the zip
+// and the save page all ask for the same images, and the email is often
+// opened hours later
+const CACHE_MS = DAY_MS;
 const CACHE_MAX = 300;
 const cache = new Map();
+const drawing = new Map(); // key → a story being made, shared by everyone asking
+
+// A few stories are made at a time, however many are asked for at once
+// (the save page asks for dozens), so the rest of the site stays quick
+const DRAW_AT_ONCE = 3;
+let drawingNow = 0;
+const waiting = [];
+const inTurn = async (work) => {
+  if (drawingNow >= DRAW_AT_ONCE) await new Promise((go) => waiting.push(go));
+  else drawingNow++;
+  try {
+    return await work();
+  } finally {
+    // The place goes straight to the next in line
+    if (waiting.length) waiting.shift()();
+    else drawingNow--;
+  }
+};
 // The store's own logo (Branding), if it has one. logo_data is left out
 // of normal store queries, so it's read here, once per logo version.
 const logoCache = new Map();
@@ -142,15 +161,23 @@ const storeLogo = async (store) => {
   return logoCache.get(key);
 };
 
-const storyImage = async (store, item) => {
-  const style = { ...storyStyle(store), logo: await storeLogo(store) };
-  const key = `${store.id}:${item.product_id}:${item.size}:${item.price}:${style.background}${style.box}${style.text}:${style.font}:${style.showName ? "name" : ""}:${style.logo?.key || "syncstock"}`;
+// layout: one to try instead of the store's own (the settings page)
+const storyImage = async (store, item, layout) => {
+  const style = { ...storyStyle(store), ...(layout && { layout }), logo: await storeLogo(store) };
+  const key = `${store.id}:${item.product_id}:${item.variants[0]?.image_url}:${item.variants[0]?.product_name}:${item.size}:${item.price}:${style.background}${style.box}${style.text}:${style.font}:${style.showName ? "name" : ""}:${style.layout}:${store.name}:${style.logo?.key || "syncstock"}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.jpg;
-  const jpg = await renderStory(item.variants, style, undefined, store);
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
-  cache.set(key, { jpg, at: Date.now() });
-  return jpg;
+  if (!drawing.has(key)) {
+    const work = inTurn(async () => {
+      const jpg = await renderStory(item.variants, style, undefined, store);
+      cache.delete(key);
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+      cache.set(key, { jpg, at: Date.now() });
+      return jpg;
+    });
+    drawing.set(key, work.finally(() => drawing.delete(key)));
+  }
+  return drawing.get(key);
 };
 
 // Renders a few at a time. A product whose photo fails is skipped (null).
@@ -371,7 +398,7 @@ const latestItem = async (store) => {
   const variants = await Inventory.findAll({
     where: { store_id: store.id, shopify_product_id: newest.shopify_product_id, available: { [Op.gt]: 0 } },
   });
-  const item = {
+  return {
     product_id: newest.shopify_product_id,
     name: newest.product_name,
     url: newest.shopify_url,
@@ -379,7 +406,6 @@ const latestItem = async (store) => {
     price: priceLine(variants, store),
     variants,
   };
-  return { ...item, url: await storyLinkFor(store, item) };
 };
 
 module.exports = {

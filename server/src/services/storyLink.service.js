@@ -41,25 +41,31 @@ const PROBE_PATHS = ["/a/s", "/a/s-1", "/a/s-2", "/a/s-3", "/a/s-4"];
 const FOUND_TTL_MS = 24 * 60 * 60 * 1000;
 const MISSING_TTL_MS = 60 * 60 * 1000;
 const pathCache = new Map(); // store id → { at, path }
-const proxyPathFor = async (store, origin) => {
+const pathChecks = new Map(); // store id → a check under way, shared by everyone waiting
+const proxyPathFor = (store, origin) => {
   const hit = pathCache.get(store.id);
   if (hit && Date.now() - hit.at < (hit.path ? FOUND_TTL_MS : MISSING_TTL_MS)) return hit.path;
-  let found = null;
-  for (const path of PROBE_PATHS) {
+  if (!pathChecks.has(store.id)) {
+    pathChecks.set(store.id, findProxyPath(store, origin).finally(() => pathChecks.delete(store.id)));
+  }
+  return pathChecks.get(store.id);
+};
+// All the likely paths are asked at once; the first in the list that
+// answers wins
+const findProxyPath = async (store, origin) => {
+  const answers = await Promise.all(PROBE_PATHS.map(async (path) => {
     try {
       const resp = await fetch(`${origin}${path}/${PROBE_CODE}`, {
         redirect: "manual",
         headers: { "User-Agent": "SyncStock proxy check (bot)" },
         signal: AbortSignal.timeout(8000),
       });
-      if (resp.status === 200 && (await resp.text()).includes(PROBE_REPLY)) {
-        found = path;
-        break;
-      }
+      return resp.status === 200 && (await resp.text()).includes(PROBE_REPLY);
     } catch {
-      // unreachable or slow: try the next
+      return false; // unreachable or slow
     }
-  }
+  }));
+  const found = PROBE_PATHS[answers.indexOf(true)] || null;
   if (!found) console.log(`Story links: no SyncStock app proxy answered on ${origin}; links stay on api.syncstock.io`);
   pathCache.set(store.id, { at: Date.now(), path: found });
   return found;
@@ -117,10 +123,32 @@ const storyLinkFor = async (store, item) => {
   return item.url;
 };
 
-// The same for a list of story items, each with its url swapped
+// The same for a list of story items, each with its url swapped. Links
+// already made are read together; only new or moved ones go one by one.
 const withStoryLinks = async (store, items) => {
+  const known = new Map();
+  let proxyPath = null;
+  if (process.env.BACKEND_URL && items.length) {
+    try {
+      const origin = onStoreDomain() ? storeOrigin(store) : null;
+      const [path, links] = await Promise.all([
+        origin ? proxyPathFor(store, origin) : null,
+        StoryLink.findAll({
+          where: { store_id: store.id, shopify_product_id: items.map((item) => String(item.product_id)) },
+        }),
+      ]);
+      proxyPath = path;
+      for (const link of links) known.set(link.shopify_product_id, link);
+    } catch (error) {
+      console.error("Story links error:", error.message);
+    }
+  }
   const out = [];
-  for (const item of items) out.push({ ...item, url: await storyLinkFor(store, item) });
+  for (const item of items) {
+    const link = known.get(String(item.product_id));
+    const url = link && link.url === item.url ? shortUrl(store, link.code, proxyPath) : await storyLinkFor(store, item);
+    out.push({ ...item, url });
+  }
   return out;
 };
 

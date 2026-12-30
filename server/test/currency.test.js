@@ -50,8 +50,9 @@ test("every shopper email", async () => {
     await email.sendPriceDropEmail({ store, account, inventory: item });
     await email.sendDigestEmail({ store, account, membershipId: "7", alerts: [{ ...item, alert_id: "1" }], sizes: [item] });
     await email.sendReminderEmail({ store, account, membershipId: "7", emailId: "8", missed: [item], picks: [item] });
+    for (const kind of ["cart", "interest"]) await email.sendFollowupEmail({ store, account, membershipId: "7", emailId: "8", kind, items: [item], picks: [item] });
     await sell.offerSent(store, account, { items: [{ ...item, condition: "new", offer_price: "100000", offer_skipped: false }], payout_method: "cash" });
-    assert.equal(sent.length, 5);
+    assert.equal(sent.length, 7);
     for (const mail of sent) {
       const all = `${mail.subject} ${mail.html} ${mail.text || ""}`;
       assert.ok(all.includes(right.replace(/^\$100000\.00$/, mail.subject.includes("offer") ? "$100,000" : right)), `${mail.subject}: ${right}`);

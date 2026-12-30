@@ -36,7 +36,7 @@ const unsubscribePage = async (req, res) => {
   const store = done?.store;
   const what =
     done?.list === "reminders"
-      ? ["weekly reminders", "Your alerts still work as before.", "Turn reminders back on in your profile"]
+      ? ["reminder emails", "Your alerts still work as before.", "Turn reminders back on in your profile"]
       : ["alert emails", "In-app alerts are unchanged.", "Turn email back on in your profile"];
   const body = store
     ? `<h1>You're unsubscribed</h1>

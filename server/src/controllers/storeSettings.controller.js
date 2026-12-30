@@ -1,4 +1,4 @@
-const { Store } = require("../models/index.js");
+const { SavedCart, Store } = require("../models/index.js");
 const {
   SELECTABLE_CATEGORIES,
   COMING_SOON_CATEGORIES,
@@ -9,7 +9,7 @@ const {
 } = require("../utils/storeSettings.js");
 const { themeLinks, checkThemeSetup } = require("../services/themeSetup.service.js");
 const { canSendReminders } = require("../services/reminderEmail.service.js");
-const { STORY_FONTS } = require("../utils/storyDetails.js");
+const { STORY_FONTS, STORY_LAYOUTS } = require("../utils/storyDetails.js");
 const channel = require("../services/channel.service.js");
 const autoPublish = require("../services/autoPublish.service.js");
 const { syncCatalog } = require("../services/catalogSync.service.js");
@@ -65,6 +65,7 @@ const settingsFor = (store) => ({
   weekly_report: store.weekly_report,
   // The weekly reminder to shoppers; not on the Free plan
   reminder_emails: store.reminder_emails,
+  followup_emails: !!store.followup_since,
   reminders_available: canSendReminders(store),
   search_indexing: store.search_indexing,
   // The shopper site's Coming soon page (sales-channel stores)
@@ -80,6 +81,8 @@ const settingsFor = (store) => ({
   story_text_color: store.story_text_color,
   story_font: store.story_font,
   story_show_name: store.story_show_name,
+  story_layout: store.story_layout,
+  story_layouts: Object.entries(STORY_LAYOUTS).map(([key, l]) => ({ key, label: l.label })),
   story_fonts: Object.entries(STORY_FONTS).map(([key, f]) => ({
     key,
     label: f.label,
@@ -101,10 +104,11 @@ const getSettings = (req, res) =>
 
 // PUT /api/store/settings (store admin)
 // { enabled_categories?, other_category_name? (text, "" = "Other"),
-//   weekly_report?, reminder_emails?, search_indexing?,
+//   weekly_report?, reminder_emails?, followup_emails?, search_indexing?,
 //   instagram_stories?, story_frequency? ("daily" | "batch"),
 //   story_background?, story_box_color?, story_text_color? (hex),
-//   story_font? (a STORY_FONTS key), story_show_name? }
+//   story_font? (a STORY_FONTS key), story_show_name?,
+//   story_layout? (a STORY_LAYOUTS key) }
 const updateSettings = async (req, res) => {
   try {
     const { enabled_categories, weekly_report, instagram_stories, story_frequency } = req.body;
@@ -139,6 +143,14 @@ const updateSettings = async (req, res) => {
       }
       changes.reminder_emails = !!req.body.reminder_emails;
     }
+    // Cart and interest emails: from now on, never about anything earlier
+    if (req.body.followup_emails !== undefined) {
+      if (req.body.followup_emails && !canSendReminders(req.store)) {
+        return res.status(400).json({ success: false, message: "Cart and interest emails come with a paid plan" });
+      }
+      changes.followup_since = req.body.followup_emails ? req.store.followup_since || new Date() : null;
+      if (!req.body.followup_emails) await SavedCart.destroy({ where: { store_id: req.store.id } });
+    }
 
     // Shopper site in Google and other search engines
     if (req.body.search_indexing !== undefined) changes.search_indexing = !!req.body.search_indexing;
@@ -164,6 +176,13 @@ const updateSettings = async (req, res) => {
     }
 
     if (req.body.story_show_name !== undefined) changes.story_show_name = !!req.body.story_show_name;
+
+    if (req.body.story_layout !== undefined) {
+      if (!Object.hasOwn(STORY_LAYOUTS, req.body.story_layout)) {
+        return res.status(400).json({ success: false, message: "Pick a layout from the list" });
+      }
+      changes.story_layout = req.body.story_layout;
+    }
 
     if (req.body.story_font !== undefined) {
       if (!STORY_FONTS[req.body.story_font]) {
@@ -316,12 +335,14 @@ const serveLogo = async (req, res) => {
 };
 
 // GET /api/store/stories/preview (store admin) — the newest in-stock
-// product as an Instagram story, for the settings page
+// product as an Instagram story, for the settings page. ?layout= shows
+// it in a layout the store hasn't picked
 const previewStory = async (req, res) => {
   try {
     const item = await latestItem(req.store);
     if (!item) return res.status(404).json({ success: false, message: "No in-stock products with photos yet" });
-    const jpg = await storyImage(req.store, item);
+    const layout = Object.hasOwn(STORY_LAYOUTS, req.query.layout) ? req.query.layout : undefined;
+    const jpg = await storyImage(req.store, item, layout);
     res.set("Content-Type", "image/jpeg");
     res.set("Cache-Control", "private, no-store");
     return res.send(jpg);

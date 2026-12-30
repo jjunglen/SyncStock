@@ -37,6 +37,11 @@ const STORAGE = [
     duration: "Until you clear it",
   },
   {
+    name: "syncstock_cart, syncstock_cart_saved",
+    purpose: "What's in your cart at each store, and whether we have the latest copy.",
+    duration: "Until you empty it",
+  },
+  {
     name: "syncstock_look_place, syncstock_card_layout",
     purpose: "Brings you back to where you left off: the size you picked, your recent searches, and how lists look.",
     duration: "Until you clear it",
@@ -109,7 +114,9 @@ export default function Cookies() {
       <h2>Browser storage</h2>
       <p>
         We also save a few settings in your browser's local and session
-        storage. They stay on your device and aren't sent to our servers.
+        storage. They stay on your device and aren't sent to our servers,
+        except your cart: if you're signed in and the store sends reminder
+        emails, we keep a copy so we can remind you about it.
       </p>
       <div data-scroll-fade className="overflow-x-auto">
       <table>

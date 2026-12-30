@@ -32,6 +32,8 @@ const WaitingArrival = require("./WaitingArrival.js");
 const TextSend = require("./TextSend.js");
 const WaitingText = require("./WaitingText.js");
 const ReminderEmail = require("./ReminderEmail.js");
+const SavedCart = require("./SavedCart.js");
+const FollowupEmail = require("./FollowupEmail.js");
 
 Store.hasMany(User, { foreignKey: "store_id", onDelete: "CASCADE" });
 Store.hasMany(Inventory, { foreignKey: "store_id", onDelete: "CASCADE" });
@@ -132,6 +134,10 @@ Store.hasMany(WaitingText, { foreignKey: "store_id", onDelete: "CASCADE" });
 User.hasMany(WaitingText, { foreignKey: "user_id", onDelete: "CASCADE" });
 Store.hasMany(ReminderEmail, { foreignKey: "store_id", onDelete: "CASCADE" });
 Account.hasMany(ReminderEmail, { foreignKey: "account_id", onDelete: "CASCADE" });
+User.hasOne(SavedCart, { foreignKey: "user_id", onDelete: "CASCADE" });
+Store.hasMany(SavedCart, { foreignKey: "store_id", onDelete: "CASCADE" });
+Store.hasMany(FollowupEmail, { foreignKey: "store_id", onDelete: "CASCADE" });
+Account.hasMany(FollowupEmail, { foreignKey: "account_id", onDelete: "CASCADE" });
 
 module.exports = {
   sequelize,
@@ -147,6 +153,8 @@ module.exports = {
   TextSend,
   WaitingText,
   ReminderEmail,
+  SavedCart,
+  FollowupEmail,
   Store,
   Account,
   User,

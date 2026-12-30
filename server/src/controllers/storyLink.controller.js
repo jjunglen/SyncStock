@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const { AlertClick, Inventory, Store, StoryLink, User } = require("../models/index.js");
 const { isBot } = require("../utils/visitor.js");
 const { isTeam } = require("../utils/team.js");
@@ -48,6 +49,58 @@ const logVisit = (req, code, outcome) => {
   console.log(`Story link /s/${code}: ${outcome}${purpose ? ` [purpose: ${purpose}]` : ""} — UA: ${ua}`);
 };
 
+// Links just looked up, kept for a minute: a posted story gets many taps
+// on the same link
+const LINK_MS = 60 * 1000;
+const LINKS_MAX = 500;
+const links = new Map(); // code → { at, link, active }
+const findLink = async (code) => {
+  const hit = links.get(code);
+  if (hit && Date.now() - hit.at < LINK_MS) return hit;
+  const link = await StoryLink.findOne({ where: { code } });
+  if (!link) return null;
+  const store = await Store.findByPk(link.store_id, { attributes: ["id", "status"] });
+  const found = { at: Date.now(), link, active: store?.status === "active" };
+  links.delete(code);
+  if (links.size >= LINKS_MAX) links.delete(links.keys().next().value);
+  links.set(code, found);
+  return found;
+};
+
+// Saves the tap, after the shopper has already been sent on
+const countTap = async (req, code, link, clickId) => {
+  try {
+    const [item, membership] = await Promise.all([
+      // One size of the product stands for it: its SKU lets a purchase of
+      // any size count, and its id ties the click to the product
+      Inventory.findOne({
+        where: { store_id: link.store_id, shopify_product_id: link.shopify_product_id },
+        order: [["available", "DESC"], ["created_at", "ASC"]],
+        attributes: ["id", "sku", "product_name", "available"],
+      }),
+      req.account
+        ? User.findOne({ where: { account_id: req.account.id, store_id: link.store_id }, attributes: ["id"] })
+        : null,
+    ]);
+    await AlertClick.create({
+      id: clickId,
+      store_id: link.store_id,
+      user_id: membership?.id || null,
+      alert_id: null,
+      inventory_id: item?.id || null,
+      shopify_variant_id: null,
+      channel: "story",
+      product_name: item?.product_name || link.product_name,
+      sku: item?.sku || null,
+      size: null,
+      clicked_at: new Date(),
+    });
+    logVisit(req, code, `counted (click ${clickId})`);
+  } catch (error) {
+    console.error(`Story link /s/${code} wasn't counted:`, error.message);
+  }
+};
+
 const openStoryLink = async (req, res) => {
   const code = String(req.params.code || "").slice(0, 20);
   // SyncStock checking which path a store's app proxy is on
@@ -57,14 +110,14 @@ const openStoryLink = async (req, res) => {
     return res.status(200).type("text/plain").send(PROBE_REPLY);
   }
   try {
-    const link = CODE_RE.test(code) ? await StoryLink.findOne({ where: { code } }) : null;
-    if (!link) {
+    const found = CODE_RE.test(code) ? await findLink(code) : null;
+    if (!found) {
       logVisit(req, code, "unknown code, not counted");
       return sendOn(req, res, process.env.FRONTEND_URL || "/");
     }
 
-    const store = await Store.findByPk(link.store_id, { attributes: ["id", "status"] });
-    if (!store || store.status !== "active") {
+    const { link, active } = found;
+    if (!active) {
       logVisit(req, code, "store offline, not counted");
       return sendOn(req, res, link.url);
     }
@@ -77,40 +130,15 @@ const openStoryLink = async (req, res) => {
       return sendOn(req, res, link.url);
     }
 
-    // One size of the product stands for it: its SKU lets a purchase of
-    // any size count, and its id ties the click to the product
-    const item = await Inventory.findOne({
-      where: { store_id: link.store_id, shopify_product_id: link.shopify_product_id },
-      order: [["available", "DESC"], ["created_at", "ASC"]],
-      attributes: ["id", "sku", "product_name", "available"],
-    });
-
-    let userId = null;
-    if (req.account) {
-      const membership = await User.findOne({ where: { account_id: req.account.id, store_id: link.store_id }, attributes: ["id"] });
-      userId = membership?.id || null;
-    }
-
-    const click = await AlertClick.create({
-      store_id: link.store_id,
-      user_id: userId,
-      alert_id: null,
-      inventory_id: item?.id || null,
-      shopify_variant_id: null,
-      channel: "story",
-      product_name: item?.product_name || link.product_name,
-      sku: item?.sku || null,
-      size: null,
-      clicked_at: new Date(),
-    });
-
-    logVisit(req, code, `counted (click ${click.id})`);
+    // The shopper goes on right away; the tap is saved behind them
+    const clickId = crypto.randomUUID();
+    countTap(req, code, link, clickId);
     return sendOn(
       req,
       res,
       withParams(
         link.url,
-        `syncstock_click=${click.id}&utm_source=syncstock&utm_medium=instagram&utm_campaign=story&utm_content=${click.id}`,
+        `syncstock_click=${clickId}&utm_source=syncstock&utm_medium=instagram&utm_campaign=story&utm_content=${clickId}`,
       ),
     );
   } catch (error) {

@@ -227,6 +227,12 @@ if (process.env.NODE_ENV === "production" || process.env.RUN_DIGEST === "true") 
     },
     { timezone: "America/Chicago" },
   );
+  // Every 15 minutes: "still in your cart" and "still interested?" emails,
+  // for stores that turned them on (followup.service.js)
+  cron.schedule("*/15 * * * *", () => {
+    const { sendFollowups } = require("./src/services/followup.service.js");
+    sendFollowups().catch((err) => console.error("Cart and interest email error:", err.message));
+  });
   // New-arrival Instagram stories (stories.service.js): 9am Central for
   // every store that turned them on, and every 5 minutes for stores that
   // want them 15 minutes after each batch of new items
@@ -282,6 +288,8 @@ app.use("/api/push", pushRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/webhooks/shopify", webhookRoutes);
 app.use("/api/redirect", redirectRoutes);
+// A signed-in shopper's saved cart (cart.controller.js)
+app.use("/api/cart", require("./src/routes/cart.routes.js"));
 // Instagram story links: api.syncstock.io/s/<code>, short for Instagram's
 // link sticker (storyLink.controller.js)
 app.get(

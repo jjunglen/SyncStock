@@ -912,6 +912,9 @@ const getStore = async (req, res) => {
       other_category_name: otherCategoryName(req.store),
       // The store sends the weekly reminder: shoppers get a switch for it
       reminder_emails: !!req.store.reminder_emails && canSendReminders(req.store),
+      // It emails about carts and things they came back to: the site keeps
+      // a signed-in shopper's cart (cart.controller.js)
+      followup_emails: !!req.store.followup_since && canSendReminders(req.store),
       // Whether shoppers can add a phone for text alerts right now
       sms_available: smsAvailable(req.store),
       // "Sell your items" (beta) — the navbar button and the payout choices

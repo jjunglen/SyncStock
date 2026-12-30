@@ -4,6 +4,7 @@ import { LuBanknote, LuBell, LuCheck, LuChevronDown, LuChevronRight, LuCircleHel
 import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { removeFromCart, useCart } from "../lib/cart.js";
+import { reminderNote } from "../lib/savedCart.js";
 import { SIZES_BY_CATEGORY } from "../lib/categories.js";
 import { EMPTY_CARD_PREFS, cardPrefsLabel, cardPrefsOf, cardPrefsSummary, savedCardPrefs } from "../lib/alertOptions.js";
 import { getSubdomain } from "../lib/getSubdomain.js";
@@ -432,7 +433,7 @@ export function NotifySheet({ onClose }) {
       {store?.sms_available
         ? <button type="button" className="k-set" onClick={() => go("/store/profile?all=1")}><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">{profile.phone_verified ? (profile.notify_sms ? profile.phone_number : "Off") : "Add your number"}</span></span><LuChevronRight aria-hidden="true" /></button>
         : <div className="k-set"><span className="k-grow"><b>Text messages</b><br /><span className="k-mute">Coming soon</span></span></div>}
-      {store?.reminder_emails && profile.notify_email && set("Weekly reminder", "One email a week at most: things you missed that are still in stock, and new ones you might like", "notify_reminders")}
+      {reminderNote(store) && profile.notify_email && set("Reminder emails", reminderNote(store), "notify_reminders")}
     </Sheet>
   );
 }

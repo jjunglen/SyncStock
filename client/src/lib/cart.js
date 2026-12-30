@@ -68,6 +68,11 @@ export const removeFromCart = (ids) => {
 
 export const clearCart = () => write([]);
 
+// The cart kept for them (lib/savedCart.js), opened on another device
+export const fillCart = (items) => {
+  if (!snapshot.length) write(items.slice(0, MAX_CART_ITEMS).map(toCartItem));
+};
+
 // Checking out needs an account. Signed-out shoppers sign up first; the
 // cart stays in this browser through sign-up, and they come back to
 // ?cart=checkout, which goes straight on to the store's own checkout

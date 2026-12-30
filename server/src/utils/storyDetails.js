@@ -75,9 +75,17 @@ const STORY_FONTS = {
 };
 const DEFAULT_FONT = "strong";
 
+// How a story is arranged (Store settings).
+//   classic  — the look above, with the store's font and label boxes
+//   magazine — the store's name and logo over a line, the shoe, its name
+//   centered, then size, condition and price under a second line. It has
+//   its own fonts and always shows the name; only the background changes.
+const STORY_LAYOUTS = { classic: { label: "Classic" }, magazine: { label: "Magazine" } };
+const DEFAULT_STORY_LAYOUT = "classic";
+
 // The store's story look (Store settings), with the classic one — white
 // background, black boxes, white text, Strong, no item name — as the default
-const DEFAULT_STYLE = { background: "#ffffff", box: "#0b0b0b", text: "#ffffff", font: DEFAULT_FONT, showName: false };
+const DEFAULT_STYLE = { background: "#ffffff", box: "#0b0b0b", text: "#ffffff", font: DEFAULT_FONT, showName: false, layout: DEFAULT_STORY_LAYOUT };
 const HEX = /^#[0-9a-f]{6}$/i;
 const storyStyle = (store) => ({
   background: HEX.test(store?.story_background) ? store.story_background : DEFAULT_STYLE.background,
@@ -85,6 +93,7 @@ const storyStyle = (store) => ({
   text: HEX.test(store?.story_text_color) ? store.story_text_color : DEFAULT_STYLE.text,
   font: STORY_FONTS[store?.story_font] ? store.story_font : DEFAULT_FONT,
   showName: !!store?.story_show_name,
+  layout: STORY_LAYOUTS[store?.story_layout] ? store.story_layout : DEFAULT_STORY_LAYOUT,
 });
 
-module.exports = { shortSize, sizeLine, priceLine, storyStyle, DEFAULT_STYLE, STORY_FONTS, DEFAULT_FONT };
+module.exports = { shortSize, sizeLine, priceLine, storyStyle, DEFAULT_STYLE, STORY_FONTS, DEFAULT_FONT, STORY_LAYOUTS };

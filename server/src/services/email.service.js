@@ -344,7 +344,7 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
       `See what's in stock: ${ctaHref}`,
       "",
       note,
-      `Unsubscribe from weekly reminders: ${unsubscribeHref}`,
+      `Unsubscribe from reminders: ${unsubscribeHref}`,
       ...(businessLine() ? ["", businessLine()] : []),
     ].join("\n"),
     headers: {
@@ -353,6 +353,69 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
     },
   });
   if (error) throw new Error(error.message || "Reminder email failed");
+};
+
+// "Still in your cart" and "still interested?" (followup.service.js).
+// Throws on failure.
+const FOLLOWUP = {
+  cart: {
+    subject: (items) => digestSubject("Still in your cart", items),
+    heading: "Still in your cart.",
+    say: (store, items) => `${items.length === 1 ? "the item you left in your cart is" : `the ${items.length} items you left in your cart are`} still in stock at ${store.name}. We can't hold ${items.length === 1 ? "it" : "them"}, so ${items.length === 1 ? "it" : "they"} could still sell.`,
+    cta: "Back to your cart",
+  },
+  interest: {
+    subject: (items) => `Still interested? ${items[0].product_name}`,
+    heading: "Still interested?",
+    say: (store, items) => `the ${items[0].product_name} you looked at is still in stock at ${store.name}.`,
+    cta: "Take another look",
+  },
+};
+const sendFollowupEmail = async ({ store, account, membershipId, emailId, kind, items: found, picks: more = [] }) => {
+  if (!resend) throw new Error("Resend not configured");
+  const signed = signedLinker(store, account.id, emailId);
+  const buy = buyLinker(store, account.id, emailId);
+  const linked = (i) => ({ ...i, shopify_url: signed(i.shopify_url), buy_url: buy(i) });
+  const items = found.map(linked);
+  const picks = more.map(linked);
+  const words = FOLLOWUP[kind];
+  const brand = brandFor(store);
+  const say = words.say(store, items);
+  const ctaHref = kind === "cart" ? signed(`${storeBaseUrl(store)}/store/dashboard?cart=open`) : items[0].shopify_url;
+  const unsubscribeHref = unsubscribeUrl(membershipId, "reminders");
+  const note = `You're getting this because ${kind === "cart" ? "you left something in your cart" : "you looked at this"} while signed in at ${store.name}. One like it a week at most. Unsubscribing stops reminders and keeps your alerts on.`;
+  const cta = `<div style="margin-top: 24px;">${button(ctaHref, words.cta, brand)}</div>`;
+  const { error } = await resend.emails.send({
+    from: `${store.name} <${store.notification_from_email || process.env.RESEND_FROM_EMAIL}>`,
+    to: account.email,
+    subject: words.subject(items),
+    html: renderEmail({
+      preheader: say.charAt(0).toUpperCase() + say.slice(1),
+      heading: words.heading,
+      intro: `${greeting(account)}, ${escapeHtml(say)}`,
+      bodyHtml: rowsFor(store, items) + cta + (picks.length ? `<div style="height: 8px;"></div>${sectionTitle("More in your size")}${rowsFor(store, picks)}` : ""),
+      footer: escapeHtml(note),
+      unsubscribeHref,
+      logoUrl: brand.logoUrl,
+    }),
+    text: [
+      `Hi${account.full_name ? ` ${account.full_name}` : ""}, ${say}`,
+      "",
+      ...items.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  Buy now: ${i.buy_url}\n  ${i.shopify_url}`),
+      "",
+      `${words.cta}: ${ctaHref}`,
+      "",
+      ...(picks.length ? ["MORE IN YOUR SIZE", ...picks.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  ${i.shopify_url}`), ""] : []),
+      note,
+      `Unsubscribe from reminders: ${unsubscribeHref}`,
+      ...(businessLine() ? ["", businessLine()] : []),
+    ].join("\n"),
+    headers: {
+      "List-Unsubscribe": `<${unsubscribeHref}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  });
+  if (error) throw new Error(error.message || "Cart or interest email failed");
 };
 
 const sendPasswordResetEmail = async ({
@@ -528,5 +591,6 @@ module.exports = {
   sendDigestEmail,
   sendDropReminderEmail,
   sendReminderEmail,
+  sendFollowupEmail,
   sendPasswordResetEmail,
 };

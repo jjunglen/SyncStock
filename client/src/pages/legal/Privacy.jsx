@@ -63,10 +63,17 @@ export default function Privacy() {
           When you open an item from an alert: the item, size, and time.
         </li>
         <li>
-          Which products you open on a store's page, kept for 7 days, so
-          the store can see which items shoppers look at most, and other
-          shoppers can see how many people viewed an item this week. Only
-          counts are shown — never who viewed an item.
+          Which products you open on a store's page, kept for up to 90 days,
+          so we and the store can see which items shoppers look at most, and
+          other shoppers can see how many people viewed an item this week.
+          Only counts are shown — never who viewed an item. If you're signed
+          in and the store sends reminder emails, we also use it to email you
+          about an item you came back to.
+        </li>
+        <li>
+          What's in your cart, if you're signed in and the store sends
+          reminder emails. We keep it until you empty the cart or check out,
+          or for 30 days.
         </li>
         <li>
           What you search for, and which days you visit a store's site, kept
@@ -124,10 +131,11 @@ export default function Privacy() {
           tracking, and to send the alerts you've turned on.
         </li>
         <li>
-          To email you a reminder, once a week at most, if a store you follow
-          sends them: things we told you about that are still in stock, and
-          new items like the ones you track or have bought there. Turn it off
-          in your alert settings or from any reminder.
+          To email you reminders, if a store you follow sends them. One a week
+          at most about things we told you about that are still in stock, and
+          new items like the ones you track or have bought there. And one a
+          week at most about something you left in your cart or came back to.
+          Turn them off in your alert settings or from any reminder.
         </li>
         <li>
           To show merchants how their alerts perform, including which alerts

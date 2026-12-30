@@ -123,10 +123,11 @@ function Details({ item: product, over, onClose, fromAlert, alertId }) {
   }, [product, over, storeName]);
 
   useEffect(() => {
-    if (!COUNTING) return;
-    countProductClick(product.shopify_product_id, over ? "popup" : "page");
-    if (signedIn) api.post(`/inventory/${product.id}/view`).then((res) => setViewers(res.data.data.viewers || 0)).catch(() => {});
-  }, [product.id, product.shopify_product_id, over, signedIn]);
+    if (COUNTING) countProductClick(product.shopify_product_id, over ? "popup" : "page");
+  }, [product.shopify_product_id, over]);
+  useEffect(() => {
+    if (COUNTING && signedIn) api.post(`/inventory/${product.id}/view`).then((res) => setViewers(res.data.data.viewers || 0)).catch(() => {});
+  }, [product.id, signedIn]);
 
   const openSize = (id) => {
     const next = byId.get(id);

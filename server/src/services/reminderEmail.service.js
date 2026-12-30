@@ -175,4 +175,4 @@ const sendReminders = async ({ now = Date.now(), pauseMs = 600 } = {}) => {
   return sent;
 };
 
-module.exports = { sendReminders, remindersFor, canSendReminders };
+module.exports = { sendReminders, remindersFor, canSendReminders, likeness, onePerProduct, productKey };

@@ -2,6 +2,7 @@ const {
   AlertClick,
   Inventory,
   NotificationLog,
+  SavedCart,
   Store,
   User,
 } = require("../models/index.js");
@@ -167,6 +168,10 @@ const createCartCheckout = async (req, res) => {
       where: { account_id: req.account.id, store_id: store.id },
     });
     const buyNow = req.body.buy_now === true && ordered.length === 1;
+    // It's in Shopify's cart now: nothing left here to remind them about
+    if (membership && !buyNow) {
+      await SavedCart.destroy({ where: { user_id: membership.id } }).catch((err) => console.error("Saved cart cleanup error:", err.message));
+    }
     const alertId = buyNow && UUID_RE.test(String(req.body.alert_id || "")) ? req.body.alert_id : null;
     const clicks = await AlertClick.bulkCreate(
       ordered.map((item) => ({

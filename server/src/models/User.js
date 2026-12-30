@@ -45,8 +45,9 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
-    // The weekly reminder (services/reminderEmail.service.js), for stores
-    // that send it. Its own switch: turning it off keeps their alerts.
+    // The weekly reminder (services/reminderEmail.service.js) and the cart
+    // and interest emails (services/followup.service.js), for stores that
+    // send them. Its own switch: turning it off keeps their alerts.
     notify_reminders: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

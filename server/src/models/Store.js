@@ -287,6 +287,10 @@ const Store = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    // "Still in your cart" and "still interested?" emails to shoppers
+    // (services/followup.service.js): when the merchant turned them on, or
+    // null for off. Nothing from before then is used.
+    followup_since: { type: DataTypes.DATE, allowNull: true },
     // "Sell your items" (beta): shoppers send pairs for the store to buy
     // (sell.controller.js). Off until the merchant turns it on.
     sell_enabled: {
@@ -355,6 +359,12 @@ const Store = sequelize.define(
       type: DataTypes.STRING(20),
       allowNull: false,
       defaultValue: "strong",
+    },
+    // How stories are arranged, a key of STORY_LAYOUTS (utils/storyDetails.js)
+    story_layout: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: "classic",
     },
     // Show the item's name above the size and price
     story_show_name: {

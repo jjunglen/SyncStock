@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LuSettings, LuEye, LuPalette, LuMail, LuUpload, LuHandCoins, LuCircleCheck, LuLayoutTemplate, LuExternalLink, LuInstagram, LuQrCode, LuPrinter, LuSearch, LuClock, LuFlame } from "react-icons/lu";
+import { LuSettings, LuEye, LuPalette, LuMail, LuUpload, LuHandCoins, LuCircleCheck, LuLayoutTemplate, LuExternalLink, LuInstagram, LuQrCode, LuPrinter, LuSearch, LuClock, LuFlame, LuShoppingBag } from "react-icons/lu";
 import { Link } from "react-router-dom";
 import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -57,27 +57,26 @@ export default function StoreSettings() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const fileInput = useRef(null);
-  // Instagram stories: a preview made from the newest in-stock product
-  const [storyPreview, setStoryPreview] = useState(null);
+  // Instagram stories: the newest in-stock product in each layout
+  // (layout key → picture)
+  const [storyPreviews, setStoryPreviews] = useState({});
   const [storyNote, setStoryNote] = useState("");
   // Story colors being edited (saved with "Save story colors")
   const [storyColors, setStoryColors] = useState(null);
 
   // Re-made after the colors are saved, so it always shows the real look
-  const loadStoryPreview = () =>
-    api
-      .get("/store/stories/preview", { responseType: "blob" })
-      .then((res) =>
-        setStoryPreview((old) => {
-          if (old) URL.revokeObjectURL(old);
-          return URL.createObjectURL(res.data);
-        }),
-      )
-      .catch(() => {});
-
-  useEffect(() => {
-    loadStoryPreview();
-  }, []);
+  const loadStoryPreviews = (layouts = settings?.story_layouts) =>
+    (layouts || []).forEach(({ key }) =>
+      api
+        .get("/store/stories/preview", { params: { layout: key }, responseType: "blob" })
+        .then((res) =>
+          setStoryPreviews((old) => {
+            if (old[key]) URL.revokeObjectURL(old[key]);
+            return { ...old, [key]: URL.createObjectURL(res.data) };
+          }),
+        )
+        .catch(() => {}),
+    );
 
   // The story fonts, so each option in the Font picker shows itself
   useEffect(() => {
@@ -92,7 +91,7 @@ export default function StoreSettings() {
 
   const saveStoryFont = async (font) => {
     await run("story-font", () => api.put("/store/settings", { story_font: font }), "Font saved");
-    loadStoryPreview();
+    loadStoryPreviews();
   };
 
   const saveStoryColors = async () => {
@@ -106,7 +105,7 @@ export default function StoreSettings() {
         }),
       "Story colors saved",
     );
-    loadStoryPreview();
+    loadStoryPreviews();
   };
 
   const sendTestStories = async () => {
@@ -127,6 +126,7 @@ export default function StoreSettings() {
       .then(([settingsRes, storeRes]) => {
         const data = settingsRes.data.data;
         setSettings(data);
+        loadStoryPreviews(data.story_layouts);
         setStoryColors({
           background: data.story_background,
           box: data.story_box_color,
@@ -136,7 +136,10 @@ export default function StoreSettings() {
       })
       .catch(() => setError("Failed to load store settings"))
       .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
+
+  const magazine = settings?.story_layout === "magazine";
 
   const flashSaved = (what) => {
     setSaved(what);
@@ -480,6 +483,31 @@ export default function StoreSettings() {
             </Section>
 
             <Section
+              icon={LuShoppingBag}
+              title="Cart and interest emails"
+              description="Signed-in shoppers get an email when something sits in their cart for 3 hours, or the day after they come back to the same item. Only while it's in stock, and one a week at most. They can turn it off without losing their alerts."
+            >
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm">
+                  Send them to my shoppers
+                  {settings.reminders_available === false && (
+                    <span className="block text-xs text-text-muted">
+                      Comes with a paid plan. <Link to="/account" className="underline hover:text-text">See plans</Link>
+                    </span>
+                  )}
+                </span>
+                <Switch
+                  label="Cart and interest emails"
+                  checked={!!settings.followup_emails && settings.reminders_available !== false}
+                  disabled={busy === "followups" || settings.reminders_available === false}
+                  onChange={(value) =>
+                    run("followups", () => api.put("/store/settings", { followup_emails: value }), value ? "Cart and interest emails on" : "Cart and interest emails off")
+                  }
+                />
+              </div>
+            </Section>
+
+            <Section
               icon={LuInstagram}
               title="Instagram stories"
               description="When new items are added to Shopify, get an email with a ready-to-post Instagram story for each one (1080×1920), zipped, with each item's link for the link sticker."
@@ -523,6 +551,41 @@ export default function StoreSettings() {
                 })}
               </div>
 
+              {settings.story_layouts && (
+                <>
+                  <p className="text-xs text-text-muted mt-5 mb-2">Layout, shown with your newest item</p>
+                  <div className="grid grid-cols-2 gap-3 max-w-sm" role="radiogroup" aria-label="Story layout">
+                    {settings.story_layouts.map((layout) => {
+                      const selected = settings.story_layout === layout.key;
+                      return (
+                        <button
+                          key={layout.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={busy === "story-layout"}
+                          onClick={() =>
+                            !selected &&
+                            run("story-layout", () => api.put("/store/settings", { story_layout: layout.key }), `${layout.label} layout saved`)
+                          }
+                          className={`rounded-lg border p-2 text-left transition-colors ${selected ? "border-text bg-text/5" : "border-border hover:border-text/20"}`}
+                        >
+                          <span className="block aspect-[9/16] overflow-hidden rounded-md border border-border bg-surface">
+                            {storyPreviews[layout.key] && (
+                              <img src={storyPreviews[layout.key]} alt="" className="h-full w-full object-cover" />
+                            )}
+                          </span>
+                          <span className="mt-2 flex items-center justify-between gap-2 px-1 text-sm font-medium">
+                            {layout.label}
+                            {selected && <span className="text-xs font-normal text-text-muted">In use</span>}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
               {storyColors && (
                 <>
                   <p className="text-xs text-text-muted mt-5 mb-2">Colors</p>
@@ -553,7 +616,7 @@ export default function StoreSettings() {
                       { key: "background", label: "Background" },
                       { key: "box", label: "Label boxes" },
                       { key: "text", label: "Label text" },
-                    ].map(({ key, label }) => (
+                    ].filter(({ key }) => key === "background" || !magazine).map(({ key, label }) => (
                       <label key={key} className="flex items-center gap-2 text-sm">
                         <input
                           type="color"
@@ -584,7 +647,8 @@ export default function StoreSettings() {
                 </>
               )}
 
-              <div className="mt-5 flex items-center justify-between gap-4">
+              {/* Magazine always shows the name, in its own fonts */}
+              {!magazine && <div className="mt-5 flex items-center justify-between gap-4">
                 <span className="text-sm">
                   Show item name
                   <span className="block text-xs text-text-muted">Above the size and price</span>
@@ -599,12 +663,12 @@ export default function StoreSettings() {
                       () => api.put("/store/settings", { story_show_name: value }),
                       value ? "Item name on" : "Item name off",
                     );
-                    loadStoryPreview();
+                    loadStoryPreviews();
                   }}
                 />
-              </div>
+              </div>}
 
-              {settings.story_fonts && (
+              {!magazine && settings.story_fonts && (
                 <>
                   <p className="text-xs text-text-muted mt-5 mb-2">Font</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Story font">
@@ -638,22 +702,13 @@ export default function StoreSettings() {
                 </>
               )}
 
-              <div className="mt-5 flex flex-col sm:flex-row gap-4 sm:items-end">
-                {storyPreview && (
-                  <img
-                    src={storyPreview}
-                    alt="Example Instagram story made from your newest product"
-                    className="w-32 aspect-[9/16] rounded-lg border border-border object-cover"
-                  />
-                )}
-                <div className="flex flex-col gap-2 items-start">
-                  <Button variant="secondary" size="sm" disabled={busy === "stories-test"} onClick={sendTestStories}>
-                    {busy === "stories-test" ? "Sending..." : "Send me a test email"}
-                  </Button>
-                  <p className="text-xs text-text-muted">
-                    {storyNote || "Uses the last 24 hours of new arrivals (up to 10)."}
-                  </p>
-                </div>
+              <div className="mt-5 flex flex-col gap-2 items-start">
+                <Button variant="secondary" size="sm" disabled={busy === "stories-test"} onClick={sendTestStories}>
+                  {busy === "stories-test" ? "Sending..." : "Send me a test email"}
+                </Button>
+                <p className="text-xs text-text-muted">
+                  {storyNote || "Uses the last 24 hours of new arrivals (up to 10)."}
+                </p>
               </div>
             </Section>
 

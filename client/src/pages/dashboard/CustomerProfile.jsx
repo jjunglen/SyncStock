@@ -1,3 +1,4 @@
+import { reminderNote } from "../../lib/savedCart.js";
 import { useState, useEffect } from "react";
 import { LuUser, LuCircleCheck, LuPhone, LuBadgeCheck } from "react-icons/lu";
 import DashboardNavbar from "../../components/layout/DashboardNavbar.jsx";
@@ -251,12 +252,12 @@ export default function CustomerProfile() {
               description="Get an alert when any new pair is listed in your saved sizes, even shoes you aren't tracking"
             />
             {notifySizeAlerts && <SizeAlertPicks picks={sizePicks} onChange={setSizePicks} sizes={sizes} />}
-            {store?.reminder_emails && notifyEmail && (
+            {reminderNote(store) && notifyEmail && (
               <Toggle
                 checked={notifyReminders}
                 onChange={setNotifyReminders}
-                label="Weekly reminder"
-                description="One email a week at most: things you missed that are still in stock, and new ones you might like"
+                label="Reminder emails"
+                description={reminderNote(store)}
               />
             )}
             {phoneVerified && store?.sms_available && (

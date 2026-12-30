@@ -14,10 +14,18 @@ const sequelize = new Sequelize(process.env.DATABASE_URL, {
     // to Supabase
     keepAlive: true,
   },
-  // Connections idle a while are closed before the network drops them,
-  // and a query that hits a dropped connection is retried on a fresh
-  // one instead of failing (which used to look like "logged out")
-  pool: { max: 10, min: 0, idle: 10000, acquire: 30000, evict: 10000 },
+  // Opening a connection takes up to a second or more, so the live server
+  // always keeps two open (a shopper after a quiet spell used to wait for
+  // a new one). Extra ones close when idle. Elsewhere none are kept, so
+  // scripts can finish. A query that hits a dropped connection is retried
+  // on a fresh one instead of failing (which used to look like "logged out")
+  pool: {
+    max: 10,
+    min: process.env.NODE_ENV === "production" ? 2 : 0,
+    idle: 10000,
+    acquire: 30000,
+    evict: 10000,
+  },
   retry: {
     max: 3,
     match: [
@@ -30,6 +38,12 @@ const sequelize = new Sequelize(process.env.DATABASE_URL, {
     ],
   },
   logging: false,
+});
+
+// Checks quiet connections every 10 seconds, so the network doesn't drop
+// them and a dead one is noticed (the system's default is 2 hours)
+sequelize.addHook("afterConnect", (connection) => {
+  connection?.connection?.stream?.setKeepAlive?.(true, 10000);
 });
 
 // connection testing

@@ -22,6 +22,7 @@ fake("../src/models/index.js", {
   Account: { findByPk: async (id) => PEOPLE[id] || null },
   Inventory: { findOne: async () => ITEM, findByPk: async () => ITEM, findAll: async () => [ITEM] },
   NotificationLog: { update: async () => {} },
+  SavedCart: { destroy: async () => {} },
   Store: { findByPk: async () => STORE },
   User: { findOne: async () => ({ id: "u" }) },
 });

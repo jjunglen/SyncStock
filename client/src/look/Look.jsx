@@ -4,12 +4,13 @@ import { LuArrowUp, LuBanknote, LuBell, LuChevronDown, LuHouse, LuLayoutGrid, Lu
 import "@fontsource-variable/archivo/wdth.css";
 import ProtectedRoute from "../components/ProtectedRoute.jsx";
 import { useCart } from "../lib/cart.js";
+import { openSavedCart, useSavedCart } from "../lib/savedCart.js";
 import { useStoreInfo } from "../lib/storeInfo.js";
 import { native } from "../lib/native.js";
 import { useTheme } from "../lib/theme.js";
 import { isMerchantSession, useSignedIn } from "../lib/useSignedIn.js";
 import { ALERTS, HOME, screenFor, shoePath } from "./address.js";
-import { checkOut, loadStock, readPlace, savePlace, setTapped, usePlace, useShopper, useStock } from "./data.js";
+import { checkOut, COUNTING, loadStock, readPlace, savePlace, setTapped, usePlace, useShopper, useStock } from "./data.js";
 import { RemoveSheet, Sheet, ShareSheet } from "./parts.jsx";
 import { isWearStore } from "./engine.js";
 import { LookContext } from "./shared.js";
@@ -66,6 +67,7 @@ export default function Look() {
   const store = useStoreInfo();
   const { theme, toggleTheme } = useTheme();
   const cart = useCart();
+  useSavedCart(COUNTING && !!signedIn && !!store?.followup_emails, cart);
   const [kind, setKind] = usePlace("kind", "shoe");
   const [dial, setDials] = usePlace("dial", {});
   const [women, setWomen] = usePlace("women", false);
@@ -220,6 +222,7 @@ export default function Look() {
     } else if (link.cart) {
       navigate(HOME, { replace: true });
       if (link.cart === "checkout" && cart.length) checkOut(cart, true, navigate).then((note) => note && setSheet({ type: "menu" }));
+      else if (link.cart === "open" && !cart.length) openSavedCart().then(() => setSheet({ type: "menu" }));
       else queueMicrotask(() => setSheet({ type: "menu" }));
     }
   }, [oldKey, ready, location, navigate, stock.byId, cart]);
