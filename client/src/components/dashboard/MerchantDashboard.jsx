@@ -28,6 +28,7 @@ import PlanUsageCard from "./PlanUsageCard.jsx";
 import WelcomeSupportCard from "./WelcomeSupportCard.jsx";
 import StoryStatsCard from "./StoryStatsCard.jsx";
 import MerchantOverview from "./MerchantOverview.jsx";
+import CustomersCard from "./CustomersCard.jsx";
 import api from "../../lib/api.js";
 import { purchaseBadges, BADGE_CLASSES, netAmount, isRefunded } from "../../lib/purchaseLabels.js";
 import { sign } from "../../lib/currency.js";
@@ -74,7 +75,9 @@ export default function MerchantDashboard() {
         <WelcomeSupportCard />
         <ThemeSetupBanner />
         <PlanUsageCard />
-        <MerchantOverview />
+        <MerchantOverview>
+          <CustomersCard />
+        </MerchantOverview>
         <div className="mt-4">
           <StoryStatsCard stories={stories} />
         </div>

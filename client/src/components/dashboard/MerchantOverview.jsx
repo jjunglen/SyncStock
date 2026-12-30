@@ -358,7 +358,8 @@ function Num({ v, accent = false }) {
   );
 }
 
-export default function MerchantOverview({ sample }) {
+// children: shown under the chart, beside the activity (the Customers card)
+export default function MerchantOverview({ sample, children }) {
   const [range, setRange] = useState(30);
   const [metricId, setMetricId] = useState("views");
   const [compare, setCompare] = useState(true);
@@ -450,22 +451,25 @@ export default function MerchantOverview({ sample }) {
       </div>
 
       <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Panel>
-          <div className="flex flex-wrap items-start gap-3">
-            <div className="mr-auto min-w-0">
-              <h2 className="text-sm font-semibold">{metric.label} over time</h2>
-              <p className="mt-0.5 text-xs text-text-muted">
-                {range > 30 ? "3-day steps" : "Daily"}
-                {compare ? " · dashed: the previous period" : ""}
-              </p>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel className={children ? "" : "flex-1"}>
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="mr-auto min-w-0">
+                <h2 className="text-sm font-semibold">{metric.label} over time</h2>
+                <p className="mt-0.5 text-xs text-text-muted">
+                  {range > 30 ? "3-day steps" : "Daily"}
+                  {compare ? " · dashed: the previous period" : ""}
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-text-muted">
+                <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="accent-[var(--color-live)]" />
+                Previous period
+              </label>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-text-muted">
-              <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="accent-[var(--color-live)]" />
-              Previous period
-            </label>
-          </div>
-          {days.length ? <Chart days={days} range={range} metric={metric} compare={compare} /> : <div className="h-[230px]" />}
-        </Panel>
+            {days.length ? <Chart days={days} range={range} metric={metric} compare={compare} /> : <div className="h-[230px]" />}
+          </Panel>
+          {children}
+        </div>
         <RecentActivity activity={data?.activity} />
       </div>
 

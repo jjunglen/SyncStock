@@ -72,7 +72,7 @@ const activity = () => {
   ];
 };
 const NAMES = ["Alex Sample", "Jordan Example", "Casey Demo", "Riley Sample", "Morgan Example", "Taylor Demo", "Jamie Sample", "Quinn Example"];
-const people = () => (shop.month ? NAMES.map((full_name, i) => ({ id: `c${i}`, full_name, email: `${full_name.toLowerCase().replace(" ", ".")}@example.com` })) : []);
+const people = () => (shop.month ? NAMES.map((full_name, i) => ({ id: `c${i}`, full_name, email: `${full_name.toLowerCase().replace(" ", ".")}@example.com`, joined_at: when(60 + i * 5000), signup_source: ["shopify_floating", null, "instore"][i % 3] })) : []);
 const purchases = () => {
   if (!shop.month) return ok([], { months: [], meta: { page: 1, totalPages: 1, total: 0 } });
   const rows = [4, 9, 1, 12, 7].map((n, i) => {
@@ -159,6 +159,10 @@ export const answer = (method, full, body) => {
     case "GET /analytics/stories": return ok({ stories_on: false, clicks: 0 });
     case "GET /analytics/sourcing-demand": return ok(shop.month ? [...sample.popular, ...sample.out].slice(0, 9).map((p, i) => ({ product_key: p.name, product_name: p.name, size: ["10M", "9.5M", "11M", "10.5M", "8.5M"][i % 5], demand_count: 11 - i, currently_in_stock: false })) : []);
     case "GET /analytics/purchases": return purchases();
+    case "GET /analytics/customer-count": {
+      const rows = people(), lately = (days) => rows.filter((c) => Date.now() - new Date(c.joined_at) < days * 86400000).length;
+      return ok({ count: rows.length, last_7_days: lately(7), last_30_days: lately(30), latest: rows.slice(0, 5) });
+    }
     case "GET /store/customers": {
       const find = (q.get("q") || "").toLowerCase();
       const rows = people().filter((c) => `${c.full_name} ${c.email}`.toLowerCase().includes(find));

@@ -121,20 +121,44 @@ const getFunnel = async (req, res) => {
   }
 };
 
+// GET /api/analytics/customer-count — the dashboard's Customers card: how
+// many have joined (the store's own admins aren't customers), how many in
+// the last 7 and 30 days, where from, and the latest few
+const DAY_MS = 24 * 60 * 60 * 1000;
 const getCustomerCount = async (req, res) => {
   try {
-    const [count, fromWebsite, inStore] = await Promise.all([
-      User.count({ where: { store_id: req.store.id } }),
-      User.count({ where: { store_id: req.store.id, signup_source: WEBSITE_SOURCES } }),
-      User.count({ where: { store_id: req.store.id, signup_source: IN_STORE_SOURCE } }),
+    const customers = { store_id: req.store.id, role: "user" };
+    const since = (days) => ({ [Op.gte]: new Date(Date.now() - days * DAY_MS) });
+    const [count, week, month, fromWebsite, inStore, latest] = await Promise.all([
+      User.count({ where: customers }),
+      User.count({ where: { ...customers, created_at: since(7) } }),
+      User.count({ where: { ...customers, created_at: since(30) } }),
+      User.count({ where: { ...customers, signup_source: WEBSITE_SOURCES } }),
+      User.count({ where: { ...customers, signup_source: IN_STORE_SOURCE } }),
+      User.findAll({
+        where: customers,
+        attributes: ["id", "signup_source", "created_at"],
+        include: [{ model: Account, attributes: ["full_name", "email"], required: true }],
+        order: [["created_at", "DESC"]],
+        limit: 5,
+      }),
     ]);
     return res.status(200).json({
       success: true,
       data: {
         count,
+        last_7_days: week,
+        last_30_days: month,
         from_website: fromWebsite,
         website_clicks: req.store.widget_clicks || 0,
         in_store: inStore,
+        latest: latest.map((c) => ({
+          id: c.id,
+          full_name: c.Account.full_name,
+          email: c.Account.email,
+          signup_source: c.signup_source,
+          joined_at: c.created_at,
+        })),
       },
     });
   } catch (error) {

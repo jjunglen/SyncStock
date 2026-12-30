@@ -1098,8 +1098,14 @@ const getCustomers = async (req, res) => {
         }
       : undefined;
 
+    // ?days=7|30: only who joined that recently
+    const days = [7, 30].includes(Number(req.query.days)) ? Number(req.query.days) : null;
     const { count, rows } = await User.findAndCountAll({
-      where: { store_id: req.store.id, role: "user" },
+      where: {
+        store_id: req.store.id,
+        role: "user",
+        ...(days && { created_at: { [Op.gte]: new Date(Date.now() - days * 24 * 60 * 60 * 1000) } }),
+      },
       include: [{ model: Account, where: accountWhere, required: true }],
       order: [["created_at", "DESC"]],
       limit,
@@ -1113,6 +1119,7 @@ const getCustomers = async (req, res) => {
       notify_email: membership.notify_email,
       notify_inapp: membership.notify_inapp,
       joined_at: membership.created_at,
+      signup_source: membership.signup_source,
     }));
 
     return res
