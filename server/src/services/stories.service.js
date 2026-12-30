@@ -5,6 +5,7 @@ const { storyStyle, sizeLine, priceLine } = require("../utils/storyDetails.js");
 // The image and zip packages load on first use, not at server start — if
 // one ever failed to install, only stories would break
 const renderStory = (...args) => require("./storyImage.service.js").renderStory(...args);
+const storyThumb = (...args) => require("./storyImage.service.js").storyThumb(...args);
 const zipArchive = async (options) => {
   const { ZipArchive } = await import("archiver");
   return new ZipArchive(options);
@@ -254,10 +255,10 @@ const emailBody = (items, images, pageUrl, zipUrl) => {
     })
     .join("");
   return `
-    <p style="margin: 0 0 20px;">${button(pageUrl, "Save all to Photos")}</p>
+    <p style="margin: 0 0 20px;">${button(pageUrl, "Post my stories")}</p>
     ${zipUrl ? `<p class="ss-muted" style="margin: 0 0 20px; font-size: 13px; color: #a1a1a1;">Too many to attach today — <a href="${escapeHtml(zipUrl)}" style="color: #378ADD;">download the zip</a>.</p>` : ""}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 20px;">${rows}</table>
-    <p class="ss-muted" style="margin: 0; font-size: 13px; color: #a1a1a1;">To post one: add the image to your Instagram story, tap the sticker icon, choose Link, and paste that item's link.</p>`;
+    <p class="ss-muted" style="margin: 0; font-size: 13px; color: #a1a1a1;">Tap Post my stories on your phone: each item opens in Instagram with its link copied, ready to paste into a link sticker. You can save them all to Photos there too.</p>`;
 };
 
 // Emails one store's new arrivals from (from, to] to `recipients`
@@ -296,7 +297,7 @@ const sendStoriesEmail = async (store, { from, to, recipients, items: given, lim
       }),
       text: [
         `${count} new arrival ${plural} for Instagram from ${store.name}.`,
-        `Save them all to your phone: ${pageUrl}`,
+        `Post them from your phone, or save them all: ${pageUrl}`,
         zipUrl ? `Download the zip: ${zipUrl}` : "They're in the attached zip.",
         "",
         ...items.flatMap((item, i) =>
@@ -412,6 +413,7 @@ module.exports = {
   findNewArrivals,
   renderAll,
   storyImage,
+  storyThumb,
   buildZip,
   fileName,
   sendStoriesEmail,

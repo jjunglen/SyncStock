@@ -22,7 +22,7 @@ let drawn = [];
 const layouts = [];
 let mostAtOnce = 0;
 let atOnce = 0;
-const STORE = { id: "s", status: "active", currency: "USD" };
+const STORE = { id: "s", name: "Sam's </script> Shop", status: "active", currency: "USD" };
 const LINKS = [
   { code: "abc234", store_id: "s", shopify_product_id: "1", url: "https://shop.example/1" },
   { code: "abc235", store_id: "off", shopify_product_id: "1", url: "https://shop.example/off" },
@@ -53,6 +53,7 @@ fake("../src/services/channel.service.js", { shopperVisible: () => ({}) });
 fake("../src/services/email.service.js", { sendStoreEmail: async () => {} });
 fake("../src/utils/jwt.js", { signStoriesToken: () => "t", verifyStoriesToken: (t) => (t === "bad" ? null : { store_id: "s", from: 0, to: 1 }) });
 fake("../src/services/storyImage.service.js", {
+  storyThumb: async (jpg) => Buffer.from(`small ${jpg}`),
   renderStory: async (variants, style) => {
     layouts.push(style.layout);
     atOnce++;
@@ -117,12 +118,16 @@ test("the save page looks its list up once, and draws each picture once, 3 at a 
   try {
     const page = await (await at("tok")).text();
     assert.match(page, /12 new arrival stories/);
-    assert.match(page, /https:\/\/api\.example\/s\/abc234/);
+    assert.match(page, /data-link="https:\/\/api\.example\/s\/abc234"/);
+    assert.equal(page.match(/class="post"/g).length, 12);
+    // The page's own script is valid
+    new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
     assert.equal(made.length, 11); // the ones without a link got one
     // One sells after the page opened: the pictures keep their numbers
     inStock = PRODUCTS.slice(1);
     const pics = await Promise.all(PRODUCTS.map(async (_, i) => (await at(`tok/${i + 1}.jpg`)).text()));
     assert.deepEqual(pics, PRODUCTS.map((p) => p.product_name));
+    assert.equal(await (await at("tok/2.jpg?small=1")).text(), "small Shoe 2");
     const zip = await at("tok/zip");
     assert.equal(zip.status, 200);
     assert.ok((await zip.arrayBuffer()).byteLength > 500);

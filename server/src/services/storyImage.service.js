@@ -370,4 +370,8 @@ const renderMagazine = async (variants, style, store) => {
   ]);
 };
 
-module.exports = { renderStory, DEFAULT_LAYOUT };
+// A small copy for the posting page's list: full-size pictures by the
+// dozen use up an iPhone's memory
+const storyThumb = (jpg) => sharp(jpg).resize({ width: 300 }).jpeg({ quality: 80 }).toBuffer();
+
+module.exports = { renderStory, storyThumb, DEFAULT_LAYOUT };
