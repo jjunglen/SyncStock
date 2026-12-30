@@ -91,18 +91,13 @@ const sendPriceDropEmail = async ({ store, account, inventory }) => {
   });
 };
 
-// Two kinds of match, each with its own wording and tag:
-//   alerts — items the shopper set an alert for (has an alert_id)
-//   sizes  — anything new in their saved sizes, from the size-alerts
-//            toggle (no alert behind it)
-// A shopper gets ONE email per batch. With only one kind it uses that
-// kind's template; with both, one email with a section for each.
 // Two kinds of match, each with its own wording:
 //   alerts — items the shopper set an alert for (has an alert_id)
 //   sizes  — anything new in their saved sizes, from the size-alerts
 //            toggle (no alert behind it)
 // A shopper gets ONE email per batch. With only one kind it uses that
-// kind's wording; with both, one email with a section for each.
+// kind's wording; with both, one email in two sections: their alerts at
+// the top, a line, then the other new releases.
 //
 // Written to read as a personal notification, not a sale flyer, so Gmail
 // is less likely to file it under Promotions: a subject about THEIR
@@ -118,7 +113,8 @@ const DIGEST_KINDS = {
     footer: (store) => `You set alerts at ${store}.`,
   },
   sizes: {
-    section: "New in your size",
+    section: "Other new releases",
+    sectionNote: "New in your size",
     subjectLead: "In your size now",
     heading: "New in your size.",
     intro: (n) =>
@@ -149,12 +145,20 @@ const rowsFor = (store, items) =>
 const sectionTitle = (text) =>
   `<p class="ss-muted" style="margin: 24px 0 4px; font-size: 12px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: #a1a1a1;">${escapeHtml(text)}</p>`;
 
+// A section of an alert email that has both kinds. Every one after the
+// first starts with a line across, so their alerts stand apart.
+const digestSection = ({ section, sectionNote }, isFirst) =>
+  `<div class="ss-rule" style="${isFirst ? "margin: 0 0 4px;" : "margin: 32px 0 4px; padding-top: 24px; border-top: 3px solid #3f3f46;"}">` +
+  `<h2 class="ss-text" style="margin: 0; font-size: 19px; line-height: 1.3; color: #fafafa;">${escapeHtml(section)}</h2>` +
+  (sectionNote ? `<p class="ss-muted" style="margin: 2px 0 0; font-size: 13px; color: #a1a1a1;">${escapeHtml(sectionNote)}</p>` : "") +
+  `</div>`;
+
 const plainText = ({ store, greetingText, intro, parts, both, ctaHref, footer, unsubscribeHref }) =>
   [
     `${greetingText}, ${intro}`,
     "",
-    ...parts.flatMap(([kind, items]) => [
-      ...(both ? [DIGEST_KINDS[kind].section.toUpperCase()] : []),
+    ...parts.flatMap(([kind, items], i) => [
+      ...(both ? [...(i ? ["--------", ""] : []), DIGEST_KINDS[kind].section.toUpperCase()] : []),
       ...items.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  ${i.buy_url ? `Buy now: ${i.buy_url}\n  ` : ""}${i.shopify_url}`),
       "",
     ]),
@@ -208,7 +212,7 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
   const single = allItems.length === 1 && allItems[0].buy_url ? allItems[0] : null;
   const ctaHref = allItems.length === 1 ? allItems[0].shopify_url : signed(`${storeBaseUrl(store)}/store/dashboard`);
   const rowsHtml = parts
-    .map(([kind, items]) => `${both ? sectionTitle(DIGEST_KINDS[kind].section) : ""}${rowsFor(store, single ? items.map((i) => ({ ...i, buy_url: null })) : items)}`)
+    .map(([kind, items], i) => `${both ? digestSection(DIGEST_KINDS[kind], i === 0) : ""}${rowsFor(store, single ? items.map((i) => ({ ...i, buy_url: null })) : items)}`)
     .join("");
   const bodyHtml = single
     ? rowsHtml +
