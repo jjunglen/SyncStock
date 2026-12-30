@@ -126,6 +126,12 @@ router.get("/app-icon/:id/:size.png", storeAppIcon);
 // New-arrival Instagram stories (stories.service.js)
 router.get("/stories/preview", ...admin, previewStory);
 router.post("/stories/test", ...admin, sendTestStories);
+// The merchant's Stories page: pick items, make a batch
+const storyBatch = require("../controllers/storyBatch.controller.js");
+router.get("/stories/inventory", ...admin, storyBatch.getInventory);
+router.get("/stories/arrivals", ...admin, storyBatch.getArrivals);
+router.get("/stories/picture/:productId", ...admin, storyBatch.getPicture);
+router.post("/stories/batch", ...admin, storyBatch.makeBatch);
 
 router.get("/customers", authenticateAccount, resolveStoreFromAdminMembership, getCustomers);
 router.delete("/customers/:id", authenticateAccount, resolveStoreFromAdminMembership, removeCustomer);

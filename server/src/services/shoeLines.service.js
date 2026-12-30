@@ -185,4 +185,4 @@ const storeLines = async (storeId) => {
   return data;
 };
 
-module.exports = { storeLines };
+module.exports = { storeLines, linesOf };

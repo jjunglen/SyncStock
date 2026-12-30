@@ -28,6 +28,7 @@ const EmailVerification = lazy(() => import("./pages/EmailVerification.jsx"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 const MerchantDashboard = lazy(() => import("./components/dashboard/MerchantDashboard.jsx"));
 const SourcingPage = lazy(() => import("./components/dashboard/SourcingPage.jsx"));
+const StoriesPage = lazy(() => import("./pages/dashboard/StoriesPage.jsx"));
 const PurchasesPage = lazy(() => import("./pages/dashboard/PurchasesPage.jsx"));
 const AccountSettings = lazy(() => import("./pages/dashboard/AccountSettings.jsx"));
 const CustomersPage = lazy(() => import("./pages/dashboard/CustomersPage.jsx"));
@@ -219,6 +220,7 @@ function App() {
       <Route path="/dashboard" element={<ProtectedRoute requireMerchant><MerchantDashboard /></ProtectedRoute>} />
       <Route path="/sourcing" element={<ProtectedRoute requireMerchant><SourcingPage /></ProtectedRoute>} />
       <Route path="/purchases" element={<ProtectedRoute requireMerchant><PurchasesPage /></ProtectedRoute>} />
+      <Route path="/stories" element={<ProtectedRoute requireMerchant><StoriesPage /></ProtectedRoute>} />
       <Route path="/account" element={<ProtectedRoute requireMerchant><AccountSettings /></ProtectedRoute>} />
       <Route path="/customers" element={<ProtectedRoute requireMerchant><CustomersPage /></ProtectedRoute>} />
       <Route path="/help" element={<ProtectedRoute requireMerchant><HelpPage /></ProtectedRoute>} />

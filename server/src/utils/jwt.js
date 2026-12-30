@@ -139,8 +139,66 @@ const signStoriesToken = (storeId, from, to) =>
     { expiresIn: "7d" },
   );
 
+// The same page for a batch picked on the Stories page. The products are
+// in the link itself, so there's nothing to store. 100 of them in a normal
+// token made a code too fine to scan, so this one is packed small, in
+// capitals and digits only (QR codes hold those in half the space):
+//   id size (1 byte), store id (16), expiry in seconds (4), the product
+//   ids, then a signature (16) made with a key used for nothing else
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const toBase32 = (bytes) => {
+  let bits = 0, held = 0, out = "";
+  for (const byte of bytes) {
+    held = (held << 8) | byte;
+    bits += 8;
+    while (bits >= 5) out += BASE32[(held >> (bits -= 5)) & 31];
+    held &= (1 << bits) - 1;
+  }
+  return bits ? out + BASE32[(held << (5 - bits)) & 31] : out;
+};
+const fromBase32 = (text) => {
+  let bits = 0, held = 0;
+  const out = [];
+  for (const char of text) {
+    held = (held << 5) | BASE32.indexOf(char);
+    bits += 5;
+    if (bits >= 8) out.push((held >> (bits -= 8)) & 255);
+    held &= (1 << bits) - 1;
+  }
+  return Buffer.from(out);
+};
+const HEAD = 21;
+const MAC = 16;
+const batchMac = (body) =>
+  crypto.createHmac("sha256", `stories-batch:${process.env.JWT_SECRET}`).update(body).digest().subarray(0, MAC);
+
+const signBatchToken = (storeId, productIds) => {
+  const ids = productIds.map((id) => BigInt(id).toString(16));
+  const size = Math.ceil(Math.max(...ids.map((id) => id.length)) / 2);
+  const expires = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+  const body = Buffer.from(
+    [size.toString(16).padStart(2, "0"), storeId.replace(/-/g, ""), expires.toString(16).padStart(8, "0"), ...ids.map((id) => id.padStart(size * 2, "0"))].join(""),
+    "hex",
+  );
+  return toBase32(Buffer.concat([body, batchMac(body)]));
+};
+const readBatchToken = (token) => {
+  const bytes = fromBase32(token);
+  if (bytes.length < HEAD + MAC) return null;
+  const body = bytes.subarray(0, -MAC);
+  if (!crypto.timingSafeEqual(batchMac(body), bytes.subarray(-MAC))) return null;
+  if (body.readUInt32BE(17) * 1000 < Date.now()) return null;
+  const size = body[0];
+  const product_ids = [];
+  for (let i = HEAD; i < body.length; i += size) product_ids.push(BigInt(`0x${body.toString("hex", i, i + size)}`).toString());
+  const store = body.toString("hex", 1, 17);
+  return { store_id: store.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-"), product_ids };
+};
+
+// product_ids is only there for a picked batch
 const verifyStoriesToken = (token) => {
   try {
+    if (/^[A-Z2-7]+$/.test(token)) return readBatchToken(token);
     const decoded = jwt.verify(String(token || ""), process.env.JWT_SECRET);
     return decoded.purpose === "stories" ? decoded : null;
   } catch {
@@ -153,6 +211,7 @@ module.exports = {
   verifyGoogleSetupToken,
   SESSION_DAYS,
   signStoriesToken,
+  signBatchToken,
   verifyStoriesToken,
   signAppHandoffToken,
   verifyAppHandoffToken,

@@ -16,9 +16,10 @@ const { enabledCategories } = require("../utils/storeSettings.js");
 const { signStoriesToken } = require("../utils/jwt.js");
 const { shopperVisible } = require("./channel.service.js");
 const { withStoryLinks } = require("./storyLink.service.js");
+const { prepare, filterRows } = require("./storyFilters.js");
 
 // New-arrival Instagram stories, emailed to stores that turned them on
-// (Store settings). Each email covers every product first seen since the
+// (Stories page, Settings). Each email covers every product first seen since the
 // last one: a zip of 1080×1920 story images, a numbered list of each
 // item's page (for Instagram's link sticker), and a link to a page that
 // saves them all to a phone's Photos.
@@ -78,18 +79,40 @@ const lastArrivalAt = async (store, from) => {
 
 // The new arrivals that are still worth posting: in stock, with a photo,
 // in a category the store shows. [{ product_id, name, url, size, price, variants }]
-const findNewArrivals = async (store, from, to) => {
+// links: false leaves out the short story links, to only look (no links
+// are made for items that may never be posted)
+const findNewArrivals = async (store, from, to, { links = true } = {}) => {
   const ids = await newProductIds(store, from, to);
+  // Resale stores often list identical units as separate products (four
+  // packs of the same socks, each with its own page) — one story each
+  // would be four identical images, so the first one stands for them all
+  const seen = new Set();
+  const items = (await itemsFor(store, ids)).filter((item) => {
+    const key = `${item.name.toLowerCase()}|${item.size}|${item.price}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // Each item's link is its short story link (api.syncstock.io/s/…), which
+  // counts taps and credits purchases (storyLink.service.js)
+  return links ? withStoryLinks(store, items) : items;
+};
+
+// Sizes a story can show: in stock, with a photo, in a category the store shows
+const postable = (store) => ({
+  store_id: store.id,
+  ...shopperVisible(store), // sales-channel stores: published to SyncStock only
+  available: { [Op.gt]: 0 },
+  image_url: { [Op.ne]: null },
+  category: { [Op.in]: enabledCategories(store) },
+});
+
+// Story items for these products, in the order given; ones that can't be
+// posted are left out
+const itemsFor = async (store, ids) => {
   if (ids.length === 0) return [];
   const variants = await Inventory.findAll({
-    where: {
-      store_id: store.id,
-      shopify_product_id: { [Op.in]: ids },
-      ...shopperVisible(store), // sales-channel stores: published to SyncStock only
-      available: { [Op.gt]: 0 },
-      image_url: { [Op.ne]: null },
-      category: { [Op.in]: enabledCategories(store) },
-    },
+    where: { ...postable(store), shopify_product_id: { [Op.in]: ids } },
     order: [["created_at", "ASC"]],
   });
   const byProduct = new Map();
@@ -97,11 +120,7 @@ const findNewArrivals = async (store, from, to) => {
     if (!byProduct.has(v.shopify_product_id)) byProduct.set(v.shopify_product_id, []);
     byProduct.get(v.shopify_product_id).push(v);
   }
-  // Resale stores often list identical units as separate products (four
-  // packs of the same socks, each with its own page) — one story each
-  // would be four identical images, so the first one stands for them all
-  const seen = new Set();
-  const items = ids
+  return ids
     .filter((id) => byProduct.has(id))
     .map((id) => {
       const list = byProduct.get(id);
@@ -113,17 +132,51 @@ const findNewArrivals = async (store, from, to) => {
         price: priceLine(list, store),
         variants: list,
       };
-    })
-    .filter((item) => {
-      const key = `${item.name.toLowerCase()}|${item.size}|${item.price}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
     });
-  // Each item's link is its short story link (api.syncstock.io/s/…), which
-  // counts taps and credits purchases (storyLink.service.js)
-  return withStoryLinks(store, items);
 };
+
+// A batch the merchant picked on the Stories page, in the order picked
+const BATCH_MAX = 100; // about what Instagram takes in a day
+const findBatch = async (store, ids) => withStoryLinks(store, await itemsFor(store, ids));
+
+// The Stories page's inventory list, a page at a time (filters:
+// services/storyFilters.js). The store's rows are kept for a minute, so
+// each filter tap answers right away; the items shown are always read
+// fresh, so one that sold in that minute is left out.
+const PAGE = 30;
+const ROWS_MS = 60 * 1000;
+const rowsCache = new Map(); // store id → { at, rows: Promise }
+const inventoryRows = (store) => {
+  const hit = rowsCache.get(store.id);
+  if (hit && Date.now() - hit.at < ROWS_MS) return hit.rows;
+  for (const [id, kept] of rowsCache) if (Date.now() - kept.at >= ROWS_MS) rowsCache.delete(id);
+  const rows = Inventory.findAll({
+    where: postable(store),
+    attributes: ["shopify_product_id", "product_name", "sku", "category", "condition", "brand", "size", "price", "created_at"],
+    raw: true,
+  }).then(prepare);
+  rowsCache.set(store.id, { at: Date.now(), rows });
+  // A failed read isn't kept
+  rows.catch(() => rowsCache.delete(store.id));
+  return rows;
+};
+const searchInventory = async (store, { page = 1, ...filters } = {}) => {
+  const { products, options } = filterRows(await inventoryRows(store), filters);
+  const shown = products.slice((page - 1) * PAGE, page * PAGE);
+  const since = new Map(shown.map((p) => [p.id, new Date(p.since)]));
+  const items = await itemsFor(store, shown.map((p) => p.id));
+  return {
+    total: products.length,
+    page,
+    more: page * PAGE < products.length,
+    options,
+    items: items.map((item) => ({ ...forPicking(item), since: since.get(item.product_id) })),
+  };
+};
+// What the Stories page shows of an item
+const forPicking = ({ product_id, name, size, price, variants }) => ({
+  product_id, name, size, price, image_url: variants[0].image_url,
+});
 
 // Rendered stories, kept for a day (about 80 KB each) — the email, the zip
 // and the save page all ask for the same images, and the email is often
@@ -292,8 +345,8 @@ const sendStoriesEmail = async (store, { from, to, recipients, items: given, lim
         bodyHtml: emailBody(items, images, pageUrl, zipUrl),
         footer:
           store.story_frequency === "batch"
-            ? "Sent 15 minutes after a batch of new arrivals. Change this in Store settings."
-            : "Sent each morning there are new arrivals. Change this in Store settings.",
+            ? "Sent 15 minutes after a batch of new arrivals. Change this on the Stories page."
+            : "Sent each morning there are new arrivals. Change this on the Stories page.",
       }),
       text: [
         `${count} new arrival ${plural} for Instagram from ${store.name}.`,
@@ -306,7 +359,7 @@ const sendStoriesEmail = async (store, { from, to, recipients, items: given, lim
             : [],
         ),
         "",
-        "Turn this email off in Store settings.",
+        "Turn this email off on the Stories page.",
       ].join("\n"),
       attachments: attach ? [{ filename: zipName, content: zip }] : undefined,
     });
@@ -410,6 +463,12 @@ const latestItem = async (store) => {
 };
 
 module.exports = {
+  BATCH_MAX,
+  findBatch,
+  itemsFor,
+  searchInventory,
+  forPicking,
+  storiesPageUrl,
   findNewArrivals,
   renderAll,
   storyImage,

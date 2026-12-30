@@ -18,6 +18,7 @@ import {
   LuHandCoins,
   LuMenu,
   LuLifeBuoy,
+  LuInstagram,
 } from "react-icons/lu";
 import SyncStockMark from "../ui/SyncStockMark.jsx";
 import BetaBadge from "../ui/BetaBadge.jsx";
@@ -45,6 +46,8 @@ const NAV_ITEMS = [
     icon: LuShoppingBag,
     to: "/purchases",
   },
+  // Instagram stories: pick items, new arrivals, and how they look
+  { key: "stories", label: "Stories", icon: LuInstagram, to: "/stories" },
   {
     key: "storefront",
     label: "View storefront",
@@ -344,8 +347,9 @@ export default function MerchantSidebar({ preview = null }) {
         </div>
       </div>
 
-      {/* 6px between rows, so one row's highlight never touches the next */}
-      <div className="space-y-1.5">
+      {/* 6px between rows, so one row's highlight never touches the next.
+          On a short screen the rows scroll instead of going under "Hide". */}
+      <div className={`space-y-1.5 ${preview ? "" : "max-h-[calc(100vh-10.5rem)] overflow-y-auto [scrollbar-width:thin]"}`}>
         {NAV_ITEMS.filter((item) => !item.flagshipOnly || store?.plan === "internal").map((item) => (
           <NavOption
             key={item.key}
@@ -370,7 +374,7 @@ export default function MerchantSidebar({ preview = null }) {
       {/* Help card above "Hide" — only when there's room under the menu
           (tall enough screens), and not on the Help page itself */}
       {open && !preview && location.pathname !== "/help" && (
-        <div className="absolute inset-x-2 bottom-[4.5rem] hidden [@media(min-height:880px)]:block">
+        <div className="absolute inset-x-2 bottom-[4.5rem] hidden [@media(min-height:945px)]:block">
           <HelpCard />
         </div>
       )}
