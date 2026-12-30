@@ -280,6 +280,8 @@ const finish = async (tree, fonts, pictures) => {
 };
 
 // The Magazine layout. Text shrinks until it fits, so nothing is cut off.
+// Everything ends by about 1440, leaving a clear strip down to 1670 (where
+// Instagram's own buttons start) for the link sticker.
 const MARGIN = 60;
 const INNER = WIDTH - MARGIN * 2;
 const ACCENT = "#c8372d"; // the condition, on a white background
@@ -321,7 +323,7 @@ const renderMagazine = async (variants, style, store) => {
   const onWhite = isWhite(style.background);
   const ink = textOnColor(style.background);
   // On a color the photo sits on a white card, as in Classic
-  const area = { top: 436, width: onWhite ? INNER + 40 : INNER, height: 680 };
+  const area = { top: 436, width: onWhite ? INNER + 40 : INNER, height: 560 };
   const [photo, fullMark] = await Promise.all([productPhoto(first.image_url, area), storyLogo(style.background, style.logo)]);
   const mark = await smallLogo(fullMark);
 
@@ -345,15 +347,15 @@ const renderMagazine = async (variants, style, store) => {
         ]),
       at(400, { height: 4, backgroundColor: ink }, []),
       !onWhite && at(area.top, { height: area.height, backgroundColor: "#ffffff", borderRadius: 36 }, []),
-      at(1140, { height: 330, alignItems: "center", justifyContent: "center" }, [
-        text(first.product_name, serif, fitSize(first.product_name, serif, INNER - 10, 84, 3), {
+      at(1004, { height: 240, alignItems: "center", justifyContent: "center" }, [
+        text(first.product_name, serif, fitSize(first.product_name, serif, INNER - 10, 72, 3), {
           justifyContent: "center",
           textAlign: "center",
           maxWidth: INNER,
         }),
       ]),
-      at(1490, { height: 3, backgroundColor: ink }, []),
-      at(1516, { justifyContent: "space-between", alignItems: "flex-start" }, [
+      at(1256, { height: 3, backgroundColor: ink }, []),
+      at(1280, { justifyContent: "space-between", alignItems: "flex-start" }, [
         el("div", { display: "flex", flexDirection: "column", width: 540 }, [
           size && text(size, sans, fitSize(size, sans, 530, 38, 3), { marginBottom: 14 }),
           condition && text(condition, sans, 28, { color: onWhite ? ACCENT : ink }),
