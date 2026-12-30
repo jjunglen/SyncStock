@@ -1,6 +1,7 @@
 const { sequelize } = require("../config/database.js");
 const { Inventory } = require("../models/index.js");
 const { visitorFor, isBot } = require("../utils/visitor.js");
+const { isTeam } = require("../utils/team.js");
 
 // Counts shoppers opening a product (its page, the pop-out, or a Coming
 // soon item's details) for the platform admin's "Most clicked". One row
@@ -16,7 +17,7 @@ const recordProductClick = async (req, res) => {
   try {
     const productId = String(req.body?.product_id || "");
     const source = SOURCES.includes(req.body?.source) ? req.body.source : null;
-    if (!req.store?.id || !source || !/^\d{1,20}$/.test(productId) || isBot(req)) return;
+    if (!req.store?.id || !source || !/^\d{1,20}$/.test(productId) || isBot(req) || isTeam(req.account)) return;
     const owned = await Inventory.findOne({
       where: { store_id: req.store.id, shopify_product_id: productId },
       attributes: ["id"],

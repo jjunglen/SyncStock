@@ -1,4 +1,5 @@
 const { shopperVisible } = require("../services/channel.service.js");
+const { isTeam } = require("../utils/team.js");
 const { Op, fn, col, literal } = require("sequelize");
 const { Inventory, ProductView, ProductDrop, sequelize } = require("../models/index.js");
 const { getPagination, buildMeta, DEFAULT_LIMIT } = require("../utils/pagination.js");
@@ -140,7 +141,8 @@ const recordProductView = async (req, res) => {
     if (!item) {
       return res.status(404).json({ success: false, message: "Inventory item not found" });
     }
-    await ProductView.upsert(
+    // SyncStock's own accounts see the count without adding to it
+    if (!isTeam(req.account)) await ProductView.upsert(
       {
         store_id: req.store.id,
         shopify_product_id: item.shopify_product_id,

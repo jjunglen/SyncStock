@@ -8,6 +8,7 @@ const {
 const { verifyEmailLoginToken } = require("../utils/jwt.js");
 const { countEmailClick } = require("../utils/emailClicks.js");
 const { isBot } = require("../utils/visitor.js");
+const { isTeam, isTeamId } = require("../utils/team.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
 const { CLICK_ATTRIBUTE, UUID_RE } = require("../services/attribution.service.js");
 const { salesCreditParam } = require("../services/channel.service.js");
@@ -81,6 +82,11 @@ const trackRedirect = async (req, res) => {
       return res.redirect(`${store.storefront_url}/cart/${item.shopify_variant_id}:1?storefront=true`);
     }
 
+    // SyncStock's own accounts: the same cart, with no click counted
+    if (isTeam(req.account) || (await isTeamId(fromEmail?.id))) {
+      return res.redirect(`${store.storefront_url}/cart/${item.shopify_variant_id}:1?storefront=true`);
+    }
+
     const click = await AlertClick.create({
       store_id: store.id,
       user_id: membership?.id || null,
@@ -149,11 +155,17 @@ const createCartCheckout = async (req, res) => {
       return res.status(200).json({ success: true, data: { url: null, unavailable } });
     }
 
+    // Keep the shopper's cart order
+    const ordered = ids.map((id) => items.find((item) => item.id === id));
+    const lines = ordered.map((item) => `${item.shopify_variant_id}:1`).join(",");
+    // SyncStock's own accounts: the same cart, with no clicks counted
+    if (isTeam(req.account)) {
+      return res.status(200).json({ success: true, data: { url: `${store.storefront_url}/cart/${lines}?storefront=true`, unavailable: [] } });
+    }
+
     const membership = await User.findOne({
       where: { account_id: req.account.id, store_id: store.id },
     });
-    // Keep the shopper's cart order
-    const ordered = ids.map((id) => items.find((item) => item.id === id));
     const buyNow = req.body.buy_now === true && ordered.length === 1;
     const alertId = buyNow && UUID_RE.test(String(req.body.alert_id || "")) ? req.body.alert_id : null;
     const clicks = await AlertClick.bulkCreate(
@@ -171,7 +183,6 @@ const createCartCheckout = async (req, res) => {
       })),
     );
 
-    const lines = ordered.map((item) => `${item.shopify_variant_id}:1`).join(",");
     const tags = clicks
       .map((click, i) => `attributes[${CLICK_ATTRIBUTE}${i === 0 ? "" : `_${i + 1}`}]=${click.id}`)
       .join("&");

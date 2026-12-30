@@ -1,5 +1,6 @@
 const { AlertClick, Inventory, Store, StoryLink, User } = require("../models/index.js");
 const { isBot } = require("../utils/visitor.js");
+const { isTeam } = require("../utils/team.js");
 const { PROBE_CODE, PROBE_REPLY } = require("../services/storyLink.service.js");
 
 // GET /s/:code — a tap on an Instagram story's link
@@ -69,6 +70,10 @@ const openStoryLink = async (req, res) => {
     }
     if (isBot(req)) {
       logVisit(req, code, "bot/preview, not counted");
+      return sendOn(req, res, link.url);
+    }
+    if (isTeam(req.account)) {
+      logVisit(req, code, "SyncStock's own account, not counted");
       return sendOn(req, res, link.url);
     }
 

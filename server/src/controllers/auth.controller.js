@@ -11,6 +11,7 @@ const crypto = require("crypto");
 const { signupSource } = require("../utils/signupSource.js");
 const { isValidPassword } = require("../utils/validate.js");
 const { isPlatformAdmin } = require("../middleware/platformAdmin.middleware.js");
+const { isTeamId } = require("../utils/team.js");
 const {
     sendPasswordResetEmail,
     sendVerificationEmail,
@@ -256,7 +257,7 @@ const recordEmailItemClick = async (store, link, path) => {
   if (!itemId || !ITEM_ID_RE.test(itemId)) return;
   const alertId = ITEM_ID_RE.test(params.get("alert") || "") ? params.get("alert") : null;
   const item = await Inventory.findOne({ where: { id: itemId, store_id: store.id } });
-  if (!item) return;
+  if (!item || (await isTeamId(link.id))) return;
   const membership = await User.findOne({ where: { account_id: link.id, store_id: store.id }, attributes: ["id"] });
   await AlertClick.create({
     store_id: store.id,
