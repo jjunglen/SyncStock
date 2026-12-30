@@ -113,12 +113,14 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
           </span>
         ))}
       </div>
-      {large && n > 1 && (
+      {/* On a card they come with the mouse, and go round: a click where a
+          missing arrow was would open the pair */}
+      {(large || touched) && n > 1 && (
         <>
-          <button type="button" className="k-arr k-prev" data-tap="left" aria-label="Previous photo" disabled={at === 0} onClick={() => go(at - 1)}>
+          <button type="button" className="k-arr k-prev" data-tap="left" aria-label="Previous photo" disabled={large && at === 0} onClick={() => go((at - 1 + n) % n)}>
             <LuChevronLeft />
           </button>
-          <button type="button" className="k-arr k-next" data-tap="right" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}>
+          <button type="button" className="k-arr k-next" data-tap="right" aria-label="Next photo" disabled={large && at === n - 1} onClick={() => go((at + 1) % n)}>
             <LuChevronRight />
           </button>
         </>

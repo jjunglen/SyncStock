@@ -180,6 +180,9 @@ k-dot { position: absolute; display: block; border-radius: 50%; background: var(
 .k-next { right: 2px; } .k-next svg { transform: translateX(1px); }
 .k-arr:disabled { visibility: hidden; }
 @media (hover: none) { .k-arr { display: none; } }
+/* On a card, only while the mouse is on its photo */
+.k-gal:not(.k-large) .k-arr { opacity: 0; transition: opacity .15s; }
+.k-gal:not(.k-large):hover .k-arr, .k-gal:not(.k-large) .k-arr:focus-visible { opacity: 1; }
 
 /* ---- Cards. A column with the price and buttons pushed to the bottom, so
    every card in a row lines up whatever its name runs to */
