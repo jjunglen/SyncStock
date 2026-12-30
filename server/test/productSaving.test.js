@@ -3,6 +3,7 @@
 // all pretend: nothing here touches a real store.
 const test = require("node:test");
 const assert = require("node:assert");
+const { Op } = require("sequelize");
 
 const fake = (path, exports) => {
   const file = require.resolve(path);
@@ -12,11 +13,12 @@ let before = [];
 let saved = [];
 let alerted = [];
 let shopifyDown = false;
+let soldOut = [];
 const Inventory = {
   findAll: async () => before,
   findOne: async ({ where }) => saved.find((r) => r.shopify_variant_id === where.shopify_variant_id),
   count: async () => 1,
-  update: async () => [0],
+  update: async (values, { where }) => { soldOut.push({ values, where }); return [0]; },
   bulkCreate: async (rows) => saved.push(...rows),
   upsert: async (row) => saved.push(row),
 };
@@ -52,7 +54,7 @@ const update = (over = {}) => ({
   id: 1, title: "Zed 9", handle: "zed-9", vendor: "Zed", body_html: "Can be used in any room", published_at: "2026-01-01", options: [{ name: "Title", position: 1 }],
   images: [{ src: "https://cdn.shopify.com/a.jpg" }], variants: [{ id: 11, title: "Default Title", option1: "Default Title", price: "20", inventory_quantity: 3 }], ...over,
 });
-const reset = () => { before = []; saved = []; alerted = []; shopifyDown = false; };
+const reset = () => { before = []; saved = []; alerted = []; shopifyDown = false; soldOut = []; };
 
 test("the sync saves sold-out products too, with their aisle and no false condition", async () => {
   reset();
@@ -95,4 +97,37 @@ test("a brand new product is filed and alerts", async () => {
   await webhook(handleProductCreate, update({ title: "Rustic Coffee Mug", category: { full_name: "Home & Garden > Kitchen & Dining > Tableware" } }));
   assert.equal(saved[0].attributes.group, "Kitchen");
   assert.equal(alerted.length, 1);
+});
+
+test("a size deleted from a listing is sold out, and only on that listing", async () => {
+  reset();
+  await webhook(handleProductUpdate, update({ updated_at: "2026-12-29T22:19:33Z" }));
+  assert.equal(soldOut.length, 1);
+  const [{ values, where }] = soldOut;
+  assert.equal(values.available, 0);
+  assert.equal(where.store_id, "s");
+  assert.equal(where.shopify_product_id, "1");
+  assert.deepEqual(where.shopify_variant_id[Op.notIn], ["11"]);
+  // A size saved after this update was made is left alone
+  assert.equal(where.last_synced_at[Op.lt].toISOString(), "2026-12-29T22:19:33.000Z");
+});
+
+test("a listing with more sizes than Shopify sends keeps the ones not sent", async () => {
+  const many = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, title: "Default Title", option1: "Default Title", price: "20", inventory_quantity: 1 }));
+  const at = { updated_at: "2026-12-29T22:19:33Z", variants: many };
+  reset();
+  await webhook(handleProductUpdate, update(at));
+  assert.equal(soldOut.length, 0);
+  reset();
+  const gids = [...many, { id: 101 }].map((v) => ({ admin_graphql_api_id: `gid://shopify/ProductVariant/${v.id}` }));
+  await webhook(handleProductUpdate, update({ ...at, variant_gids: gids }));
+  assert.equal(soldOut[0].where.shopify_variant_id[Op.notIn].length, 101);
+  assert.ok(soldOut[0].where.shopify_variant_id[Op.notIn].includes("101"));
+});
+
+test("an update with no sizes or no time sells nothing out", async () => {
+  reset();
+  await webhook(handleProductUpdate, update({ variants: [], updated_at: "2026-12-29T22:19:33Z" }));
+  await webhook(handleProductUpdate, update());
+  assert.equal(soldOut.length, 0);
 });

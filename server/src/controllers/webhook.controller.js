@@ -1,3 +1,4 @@
+const { Op } = require("sequelize");
 const { Inventory } = require("../models/index.js");
 const { readVariant } = require("../utils/variantDetails.js");
 const { categorizeProduct, normalizeSize } = require("../utils/categorize.js");
@@ -47,6 +48,34 @@ const saveVariants = async (rows) => {
       updateOnDuplicate: Object.keys(group[0]).filter((key) => key !== "store_id" && key !== "shopify_variant_id"),
     });
   }
+};
+
+// Sizes deleted from a product aren't in its update at all, so nothing
+// above touches them: Copyt deletes a pair's size when it sells or moves
+// to another listing, and it stayed "in stock" here until the nightly
+// sync. Any saved size the update no longer lists is sold out.
+const sellOutMissing = async (store, data) => {
+  // Shopify sends at most 100 variants; variant_gids lists them all
+  const listed = data.variant_gids?.length
+    ? data.variant_gids.map((v) => String(v.admin_graphql_api_id).split("/").pop())
+    : (data.variants || []).length < 100
+      ? (data.variants || []).map((v) => String(v.id))
+      : [];
+  const changedAt = new Date(data.updated_at);
+  if (!listed.length || Number.isNaN(changedAt.getTime())) return;
+  await Inventory.update(
+    { available: 0, last_synced_at: new Date() },
+    {
+      where: {
+        store_id: store.id,
+        shopify_product_id: String(data.id),
+        shopify_variant_id: { [Op.notIn]: listed },
+        available: { [Op.gt]: 0 },
+        // An older update arriving late can't sell out a size added since
+        last_synced_at: { [Op.lt]: changedAt },
+      },
+    },
+  );
 };
 
 const handleProductCreate = async (req, res) => {
@@ -264,6 +293,7 @@ const processProductUpdate = async (store, payload, { listed = false } = {}) => 
       });
     }
     await saveVariants(rows);
+    await sellOutMissing(store, data);
 
     if (!isPublished || !hasImage || outcome === "unpublished") {
       console.log(
