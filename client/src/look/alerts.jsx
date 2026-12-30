@@ -8,11 +8,11 @@ import { getPushSubscriptionStatus, subscribeToPush } from "../lib/push.js";
 import { showToast } from "../lib/toast.js";
 import { NO_FILTERS, alertsPath, listPath } from "./address.js";
 import { useReleases } from "./data.js";
-import { matchWanted, useAlertSave, useAlertSet, useNotHere, wordsOf } from "./alerts.js";
+import { matchWanted, useAlertSave, useAlertSet, useLookup, useNotHere, withFound, wordsOf } from "./alerts.js";
 import { hasWords } from "./engine.js";
 import { mensOf, sizeLabel } from "./items.js";
 import { Num } from "./Num.jsx";
-import { MensWomens, Sheet, Switch } from "./parts.jsx";
+import { MensWomens, Sheet, Switch, YourSize } from "./parts.jsx";
 import { money, useLook } from "./shared.js";
 import { Upcoming } from "./upcoming.jsx";
 import { Elsewhere, Photo, Rail, WantedCards, WantedGrid } from "./wanted.jsx";
@@ -100,13 +100,17 @@ function Find({ q, popularOnly }) {
   const [more, setMore] = useState({ q: "", n: 0 });
   // Searching: a few of the store's own, so the other shoes sit close by
   const n = more.q === q && more.n ? more.n : q ? FEW : FIRST;
-  const match = useMemo(() => matchWanted(list || [], q), [list, q]);
+  const found = useLookup(q);
+  // As the server understood it ("jordn 4 brd" → "jordan 4 bred")
+  const said = found?.text || q;
+  const match = useMemo(() => (q ? withFound(matchWanted(list || [], said), found) : list || []), [list, q, said, found]);
   const inStock = useMemo(() => {
-    const words = wordsOf(q);
+    const words = q ? wordsOf(said) : [];
     return words.length ? items.filter((i) => hasWords(i.text, words)).length : 0;
-  }, [items, q]);
+  }, [items, q, said]);
+  const looking = q.length > 1 && !found;
   const names = useMemo(() => match.map((x) => x.name.toLowerCase()), [match]);
-  const nothing = q ? `We don't have "${q}" yet. Set an alert and we'll tell you if it lands.` : wear ? "Search for any shoe above and we'll tell you when it lands." : "Nothing is sold out right now. Search for something and we'll tell you when it lands.";
+  const nothing = q ? `We don't have "${said}" yet. Set an alert and we'll tell you if it lands.` : wear ? "Search for any shoe above and we'll tell you when it lands." : "Nothing is sold out right now. Search for something and we'll tell you when it lands.";
   // Searching: every match in one grid. Otherwise what's popular to swipe,
   // then what's sold out.
   const popular = q ? [] : match.filter((x) => x.of === "popular");
@@ -126,12 +130,13 @@ function Find({ q, popularOnly }) {
   }
   return (
     <>
+      {found?.changed && <p className="k-mute k-inset k-showing" role="status">Showing results for <b>{said}</b></p>}
       {inStock > 0 && (
-        <button type="button" className="k-instock" onClick={() => go(listPath(NO_FILTERS, q))}>
-          <LuCheck aria-hidden="true" /><span className="k-grow"><Num n={inStock} /> in stock now for "{q}"</span><LuChevronRight aria-hidden="true" />
+        <button type="button" className="k-instock" onClick={() => go(listPath(NO_FILTERS, said))}>
+          <LuCheck aria-hidden="true" /><span className="k-grow"><Num n={inStock} /> in stock now for "{said}"</span><LuChevronRight aria-hidden="true" />
         </button>
       )}
-      {!list && <div className="k-grid k-ghosts" role="status" aria-label="Loading">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
+      {(!list || (looking && !match.length)) && <div className="k-grid k-ghosts" role="status" aria-label="Loading">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
       {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail" total={popular.length} onAll={popular.length > FIRST ? seeAll : null}>
           <WantedCards items={popular.slice(0, FIRST)} plain />
           {popular.length > FIRST && <button type="button" className="k-seeall" onClick={seeAll}><span>See all {popular.length}</span><span className="k-ring"><LuChevronRight aria-hidden="true" /></span></button>}
@@ -139,12 +144,13 @@ function Find({ q, popularOnly }) {
       {grid.length > 0 && (
         <section aria-label={q ? "Matches" : "Sold out"}>
           {!q && <h2 className="k-month">Sold out</h2>}
+          {q && found?.close && <h2 className="k-month">Close to what you typed</h2>}
           <WantedGrid items={grid.slice(0, n)} plain={!q} />
           {grid.length > n && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setMore({ q, n: n + 24 })}>Show more</button></div>}
         </section>
       )}
-      {list && !match.length && <div className="k-empty"><p>{nothing}</p></div>}
-      {q.length > 1 && <Elsewhere words={q} skip={names} />}
+      {list && !looking && !match.length && <div className="k-empty"><p>{nothing}</p></div>}
+      {q.length > 1 && !looking && <Elsewhere words={said} skip={names} everyone={found?.everyone} />}
     </>
   );
 }
@@ -352,13 +358,13 @@ export function NotYourSize({ item, onOpen }) {
   }, [items, name, item.cond]);
   const on = new Set((alerts || []).filter((a) => a.active && a.product_name?.toLowerCase() === name).map((a) => a.size));
   const [open, setOpen] = useState(() => window.innerWidth >= 700);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (!chart.length || !item.size) return null;
   const free = (z) => z !== item.size && !here.has(z) && !on.has(z);
-  // Starts on theirs, when it's one they can get an alert for
-  const sizes = (picked || mySizes.filter((z) => chart.includes(z))).filter(free);
+  // Nothing picked to start with: their own sizes are only marked
+  const sizes = picked.filter(free);
   const what = sizes.length === 1 ? `size ${sizeLabel(sizes[0], women && mensOf(sizes[0]) !== null)}` : `${sizes.length} sizes`;
   const save = async () => {
     if (!signedIn) {
@@ -392,7 +398,7 @@ export function NotYourSize({ item, onOpen }) {
           if (z === item.size) return <button key={z} type="button" disabled>{label}<small>This one</small></button>;
           if (here.has(z)) return <button key={z} type="button" className="k-here" aria-label={`Size ${label}, in stock`} onClick={() => onOpen(here.get(z))}>{label}<small>In stock</small></button>;
           if (on.has(z)) return <button key={z} type="button" disabled aria-label={`Size ${label}, alert on`}>{label}<small>Alert on</small></button>;
-          return <button key={z} type="button" aria-pressed={sizes.includes(z)} onClick={() => { setError(""); setPicked(sizes.includes(z) ? sizes.filter((x) => x !== z) : [...sizes, z]); }}>{label}</button>;
+          return <button key={z} type="button" aria-pressed={sizes.includes(z)} onClick={() => { setError(""); setPicked(sizes.includes(z) ? sizes.filter((x) => x !== z) : [...sizes, z]); }}>{mySizes.includes(z) && <YourSize />}{label}</button>;
         })}
       </div>
       {error && <p className="k-oops" role="alert">{error}</p>}

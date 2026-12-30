@@ -198,4 +198,4 @@ const wantedFor = async (store) => {
   return building;
 };
 
-module.exports = { wantedFor, bestSellers, soldOut, urlKeyOf };
+module.exports = { wantedFor, bestSellers, soldOut, urlKeyOf, loads };

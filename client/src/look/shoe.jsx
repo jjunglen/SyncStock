@@ -16,7 +16,7 @@ import { useAlertSet, useOptions } from "./alerts.js";
 import { NotYourSize } from "./alerts.jsx";
 import { isAisle, mensOf, sizeLabel } from "./items.js";
 import { openSheets, useLeave } from "./leave.js";
-import { Choice, Gallery, MensWomens, Sheet, Swap } from "./parts.jsx";
+import { Choice, Gallery, MensWomens, Sheet, Swap, YourSize } from "./parts.jsx";
 import CardPrefsPicker from "../components/dashboard/CardPrefsPicker.jsx";
 import { EMPTY_CARD_PREFS, isSealedOnly, savedCardPrefs } from "../lib/alertOptions.js";
 import { buyNow, condOf, dealWords, money, useLook } from "./shared.js";
@@ -223,7 +223,7 @@ export function AlertSheet({ target, preset = {}, onClose }) {
   const [sizes, setSizes] = useState(() => {
     const said = preset.size == null ? [] : chart.filter((z) => (typeof preset.size === "number" ? mensOf(z) === preset.size : z === preset.size));
     if (!charted) return chart.length === 1 ? chart : [];
-    return said.length ? said : mySizes.filter((z) => chart.includes(z));
+    return said; // only what they asked for: their own sizes are marked, not picked
   });
   const [max, setMax] = useState(preset.hi ?? "");
   const [cond, setCond] = useState(preset.cond || "either");
@@ -257,7 +257,7 @@ export function AlertSheet({ target, preset = {}, onClose }) {
         <>
           <h3>{charted ? "Sizes" : chart.length > 1 ? "Options" : "Option"}</h3>
           {target.category === "sneakers" && <MensWomens />}
-          <div className={`k-sizes ${charted ? "" : "k-sizes-words"}`}>{chart.map((z) => <button key={z} type="button" aria-pressed={sizes.includes(z)} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => setSizes((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))}>{sizeLabel(z, women)}</button>)}</div>
+          <div className={`k-sizes ${charted ? "" : "k-sizes-words"}`}>{chart.map((z) => <button key={z} type="button" aria-pressed={sizes.includes(z)} onClick={() => setSizes((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))}>{mySizes.includes(z) && <YourSize />}{sizeLabel(z, women)}</button>)}</div>
         </>
       )}
       {isCard && <div className="k-inset k-tw"><CardPrefsPicker value={prefs} onChange={setPrefs} kinds={target.card_kinds} /></div>}

@@ -44,6 +44,33 @@ export const matchWanted = (list, q) => {
   return words.length ? list.filter((x) => hasWords(x.text, words)) : list;
 };
 
+// The server's look through everything the store has had, typos and all:
+// { q, text (the search as understood), changed, close, items, everyone }.
+// null until it answers for this search; if it can't, the search as typed.
+export function useLookup(q) {
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    if (q.length < 2) return undefined;
+    const stop = new AbortController();
+    const t = setTimeout(() => {
+      api
+        .get("/inventory/look", { params: { q }, signal: stop.signal })
+        .then((res) => setFound({ q, ...res.data.data }))
+        .catch(() => !stop.signal.aborted && setFound({ q, text: q, changed: false, close: false, items: [] }));
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      stop.abort();
+    };
+  }, [q]);
+  return found?.q === q ? found : null;
+}
+// What's already on the page, then what the server found
+export const withFound = (match, found) => {
+  const have = new Set(match.map((x) => x.name.toLowerCase()));
+  return [...match, ...(found?.items || []).filter((x) => !have.has(x.name.toLowerCase()))];
+};
+
 export function useAlertSave() {
   const { alerts, setAlerts } = useLook();
   const put = (list) => {

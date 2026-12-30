@@ -13,6 +13,10 @@ import { productPath } from "../lib/productPath.js";
 import { fitShoe } from "./shoeFit.js";
 import { buyNow, condOf, dealWords, money, showPhoto, useLook } from "./shared.js";
 
+// In a size button, over a size they saved: only words, never an outline or
+// fill, so the only button that looks picked is one they tapped
+export const YourSize = () => <small className="k-yours">Your size</small>;
+
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // ---- A listing's photos: swipe (or drag with a mouse). A card carries only

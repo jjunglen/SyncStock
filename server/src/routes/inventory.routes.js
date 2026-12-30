@@ -41,6 +41,13 @@ router.get(
   resolveStoreFromSubdomain, attachCategoryFold,
   require("../controllers/catalog.controller.js").getWanted,
 );
+// "Search any shoe" on Alerts: everything the store has had, typos and all
+router.get(
+  "/look",
+  suggestLimiter,
+  resolveStoreFromSubdomain, attachCategoryFold,
+  require("../controllers/catalog.controller.js").lookForShoe,
+);
 // Release dates ahead, from StockX
 router.get(
   "/releases",

@@ -83,4 +83,7 @@ const fetchStockXSearch = async (query, pageSize, only) => {
   return withStockxImages(only ? products.filter(only) : products);
 };
 
-module.exports = { searchStockX, getAccessToken, STOCKX_BASE_URL };
+// Whether visitors who aren't signed in may search StockX too
+const publicStockxSearch = () => process.env.STOCKX_PUBLIC_SEARCH === "on";
+
+module.exports = { publicStockxSearch, searchStockX, getAccessToken, STOCKX_BASE_URL };

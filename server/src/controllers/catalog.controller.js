@@ -137,4 +137,18 @@ const getReleases = async (req, res) => {
   }
 };
 
-module.exports = { getCatalog, getWanted, getReleases };
+// GET /api/inventory/look?q=jordn+4+travis — anything the store has ever
+// had, however it's typed (Alerts → "Search any shoe"). text is the search
+// as understood, which the page then searches StockX with.
+const lookForShoe = async (req, res) => {
+  try {
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
+    const data = q.length > 1 ? await require("../services/shoeFinder.service.js").lookFor(req.store, q) : { text: q, changed: false, close: false, items: [] };
+    return res.status(200).json({ success: true, data: { ...data, everyone: require("../services/stockx.service.js").publicStockxSearch() } });
+  } catch (error) {
+    console.error("Shoe search error:", error.message);
+    return res.status(500).json({ success: false, message: "Search failed" });
+  }
+};
+
+module.exports = { getCatalog, getWanted, getReleases, lookForShoe };

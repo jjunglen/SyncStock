@@ -4,13 +4,13 @@ import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { CARD_KINDS, POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickPicks, readSearch } from "./engine.js";
 import { AlertsHead } from "./account.jsx";
-import { matchWanted, useNotHere } from "./alerts.js";
+import { matchWanted, useLookup, useNotHere, withFound } from "./alerts.js";
 import { Elsewhere, WantedGrid } from "./wanted.jsx";
 import { NO_FILTERS, alertsPath, listPath, readFilters } from "./address.js";
 import { COUNTING, readPlace, savePlace } from "./data.js";
 import { cardSize, isAisle, kindName, kindsOf, sizeLabel, sizeOrder } from "./items.js";
 import { Num } from "./Num.jsx";
-import { Cards, Choice, Empty, MensWomens, NameLink, Sheet, Switch } from "./parts.jsx";
+import { Cards, Choice, Empty, MensWomens, NameLink, Sheet, Switch, YourSize } from "./parts.jsx";
 import { condOf, money, showPhoto, useLook } from "./shared.js";
 import { price as inCurrency, sign, steps } from "../lib/currency.js";
 
@@ -333,7 +333,7 @@ export function EverySizeSheet({ title, stops, value, onClose }) {
     <Sheet title={title} note="Tap one to see what's new in it" onClose={onClose}>
       {kind === "shoe" && <MensWomens />}
       <div className="k-sizes k-sizes-big">
-        {stops.map(([z, label]) => <button key={z} type="button" aria-pressed={z === value} className={mySizes.includes(z) ? "k-you" : ""} onClick={() => pick(z)}>{z === "all" || z === "mine" ? label : sizeLabel(z, women)}</button>)}
+        {stops.map(([z, label]) => <button key={z} type="button" aria-pressed={z === value} onClick={() => pick(z)}>{mySizes.includes(z) && <YourSize />}{z === "all" || z === "mine" ? label : sizeLabel(z, women)}</button>)}
       </div>
     </Sheet>
   );
@@ -788,7 +788,9 @@ function SearchIdle({ onPick }) {
 // items first, then any other shoe. Each one tap from an alert.
 function NotHereYet({ ask }) {
   const list = useNotHere();
-  const match = useMemo(() => matchWanted(list || [], ask.words), [list, ask.words]);
+  const words = ask.words.join(" ");
+  const found = useLookup(words);
+  const match = useMemo(() => withFound(matchWanted(list || [], ask.words), found), [list, ask.words, found]);
   const names = useMemo(() => match.map((x) => x.name.toLowerCase()), [match]);
   return (
     <>
@@ -798,7 +800,7 @@ function NotHereYet({ ask }) {
           <WantedGrid items={match.slice(0, 8)} />
         </section>
       )}
-      <Elsewhere words={ask.words.join(" ")} ask={ask} skip={names} />
+      <Elsewhere words={found?.text || words} ask={ask} skip={names} everyone={found?.everyone} />
     </>
   );
 }
@@ -854,8 +856,8 @@ function FilterBody({ f, setF, F }) {
             <div className="k-sizes">
               <button type="button" aria-pressed={!on.length} onClick={() => setF({ ...f, sizes: f.sizes.filter((z) => !on.includes(z)) })}>All</button>
               {g.sizes.map((s) => (
-                <button key={s.size} type="button" aria-pressed={f.sizes.includes(s.size)} className={mySizes.includes(s.size) ? "k-you" : ""} aria-label={`Size ${sizeLabel(s.size, women)}, ${s.n} in stock${mySizes.includes(s.size) ? ", your size" : ""}`} onClick={() => setF({ ...f, sizes: flip(f.sizes, s.size) })}>
-                  {sizeLabel(s.size, women)}<sup><Num n={s.n} /></sup>
+                <button key={s.size} type="button" aria-pressed={f.sizes.includes(s.size)} aria-label={`Size ${sizeLabel(s.size, women)}, ${s.n} in stock${mySizes.includes(s.size) ? ", your size" : ""}`} onClick={() => setF({ ...f, sizes: flip(f.sizes, s.size) })}>
+                  {mySizes.includes(s.size) && <YourSize />}{sizeLabel(s.size, women)}<sup><Num n={s.n} /></sup>
                 </button>
               ))}
             </div>

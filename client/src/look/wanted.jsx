@@ -88,11 +88,12 @@ export const WantedGrid = (props) => <div className="k-grid"><WantedCards {...pr
 // Shoes the store doesn't list, from StockX, on the same cards as the
 // store's own: a few first, the rest on "Show more"
 const FEW = 6;
-export function Elsewhere({ words, ask = {}, skip }) {
+// everyone: visitors who aren't signed in may search StockX too
+export function Elsewhere({ words, ask = {}, skip, everyone }) {
   const { items, signedIn, wear, shoes } = useLook();
   const on = useWatched();
   const [found, setFound] = useState({ words: "", list: [], all: false });
-  const looks = signedIn && wear && words.length > 2;
+  const looks = (signedIn || everyone) && wear && words.length > 2;
   useEffect(() => {
     if (!looks) return undefined;
     const stop = new AbortController();
@@ -101,7 +102,7 @@ export function Elsewhere({ words, ask = {}, skip }) {
         .get(`/stockx/search?q=${encodeURIComponent(words)}`, { signal: stop.signal })
         .then((res) => setFound({ words, list: res.data.data || [], all: false }))
         .catch(() => !stop.signal.aborted && setFound({ words, list: [], all: false }));
-    }, 700);
+    }, 450);
     return () => {
       clearTimeout(t);
       stop.abort();
@@ -124,6 +125,7 @@ export function Elsewhere({ words, ask = {}, skip }) {
       {busy && <div className="k-grid k-ghosts" role="status" aria-label="Searching">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
       {shown.length > 0 && <div className="k-grid">{shown.map((x) => <WantedCard key={x.target.stockx_product_id || x.name} item={x} on={on.has(x.name.toLowerCase())} preset={preset} />)}</div>}
       {list.length > shown.length && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setFound({ ...found, all: true })}>Show more</button></div>}
+      {shoes && !signedIn && !everyone && <p className="k-mute k-inset"><Link className="k-link" to={`/store/login?redirect=${encodeURIComponent(alertsPath("find", words))}`}>Log in</Link> to search every shoe, not just ones we've carried.</p>}
       <Link className={busy || list.length ? "k-quiet" : "k-go"} to={searchAlertPath(words, category, signedIn)}>Alert me for "{words}"</Link>
     </section>
   );
