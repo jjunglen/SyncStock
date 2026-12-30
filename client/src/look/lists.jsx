@@ -787,10 +787,11 @@ function SearchIdle({ onPick }) {
 // What they can't buy today: the store's own best sellers and sold-out
 // items first, then any other shoe. Each one tap from an alert.
 function NotHereYet({ ask }) {
+  const { items } = useLook();
   const list = useNotHere();
   const words = ask.words.join(" ");
   const found = useLookup(words);
-  const match = useMemo(() => withFound(matchWanted(list || [], ask.words), found), [list, ask.words, found]);
+  const match = useMemo(() => withFound(matchWanted(list || [], ask.words), found, items), [list, ask.words, found, items]);
   const names = useMemo(() => match.map((x) => x.name.toLowerCase()), [match]);
   return (
     <>

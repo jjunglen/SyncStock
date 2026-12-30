@@ -8,7 +8,7 @@ import { getPushSubscriptionStatus, subscribeToPush } from "../lib/push.js";
 import { showToast } from "../lib/toast.js";
 import { NO_FILTERS, alertsPath, listPath } from "./address.js";
 import { useReleases } from "./data.js";
-import { matchWanted, useAlertSave, useAlertSet, useLookup, useNotHere, withFound, wordsOf } from "./alerts.js";
+import { inStockCards, matchWanted, useAlertSave, useAlertSet, useLookup, useNotHere, withFound, wordsOf } from "./alerts.js";
 import { hasWords } from "./engine.js";
 import { mensOf, sizeLabel } from "./items.js";
 import { Num } from "./Num.jsx";
@@ -103,7 +103,14 @@ function Find({ q, popularOnly }) {
   const found = useLookup(q);
   // As the server understood it ("jordn 4 brd" → "jordan 4 bred")
   const said = found?.text || q;
-  const match = useMemo(() => (q ? withFound(matchWanted(list || [], said), found) : list || []), [list, q, said, found]);
+  // In stock in one size is still worth an alert in another. Asked for by
+  // name (a few shoes): first. A broad search ("jordan"): after the rest.
+  const match = useMemo(() => {
+    if (!q) return list || [];
+    const here = inStockCards(items, said);
+    const rest = withFound(matchWanted(list || [], said), found, items);
+    return here.length < 4 ? [...here, ...rest] : [...rest, ...here];
+  }, [list, items, q, said, found]);
   const inStock = useMemo(() => {
     const words = q ? wordsOf(said) : [];
     return words.length ? items.filter((i) => hasWords(i.text, words)).length : 0;
@@ -149,7 +156,7 @@ function Find({ q, popularOnly }) {
           {grid.length > n && <div className="k-ends"><button type="button" className="k-go k-line1" onClick={() => setMore({ q, n: n + 24 })}>Show more</button></div>}
         </section>
       )}
-      {list && !looking && !match.length && <div className="k-empty"><p>{nothing}</p></div>}
+      {list && !looking && !match.length && !inStock && <div className="k-empty"><p>{nothing}</p></div>}
       {q.length > 1 && !looking && <Elsewhere words={said} skip={names} everyone={found?.everyone} />}
     </>
   );

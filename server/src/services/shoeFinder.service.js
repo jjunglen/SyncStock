@@ -8,8 +8,9 @@ const { CATALOG } = require("../utils/shoeLines.js");
 const { makeIndex, findShoes } = require("../utils/shoeFinder.js");
 
 // Alerts → "Search any shoe", over everything the store has ever listed or
-// sold (its uploaded sales), not just the Popular and Sold out rows. What's
-// in stock is left out: the page already points to that.
+// sold (its uploaded sales), not just the Popular and Sold out rows. Shoes
+// in stock are in it too: this list can be an hour old, so the page, which
+// knows what's here right now, sorts those out.
 //
 // The names are read once an hour per store, and only for stores someone
 // is searching.
@@ -23,7 +24,7 @@ const build = async (store) => {
   const [rows, sales] = await Promise.all([
     Inventory.findAll({
       where: { store_id: store.id, ...shopperVisible(store), category: categoryWhere(store) },
-      attributes: ["shopify_product_id", "product_name", "brand", "category", "size", "sku", "available", "image_url", "price", "condition"],
+      attributes: ["shopify_product_id", "product_name", "brand", "category", "size", "sku", "image_url", "price", "condition"],
       order: [["created_at", "DESC"]],
       raw: true,
     }),
@@ -36,7 +37,7 @@ const build = async (store) => {
     if (!e) {
       by.set(key, {
         product_id: r.shopify_product_id, name: r.product_name, brand: r.brand || "", category: shownCategory(store, r.category), sku: r.sku || "",
-        image: r.image_url, price: Math.round(Number(r.price) || 0), sizes: new Set([r.size].filter(Boolean)), of: "out", sold: 0, live: Number(r.available) > 0,
+        image: r.image_url, price: Math.round(Number(r.price) || 0), sizes: new Set([r.size].filter(Boolean)), of: "out", sold: 0,
         ...(r.category === "trading_cards" && { card_kinds: new Set([r.condition].filter(Boolean)) }),
       });
       continue;
@@ -45,14 +46,13 @@ const build = async (store) => {
     if (r.condition) e.card_kinds?.add(r.condition);
     e.image = e.image || r.image_url;
     e.sku = e.sku || r.sku || "";
-    e.live = e.live || Number(r.available) > 0;
   }
   const shoes = !rows.length || rows.some((r) => r.category === "sneakers");
   for (const s of sales) {
     const key = nameKey(s.name);
     if (!key) continue;
     if (by.has(key)) by.get(key).sold++;
-    else if (shoes && s.style_code) by.set(key, { product_id: null, name: s.name, brand: "", category: "sneakers", sku: s.style_code, image: null, price: 0, sizes: new Set(), sold: 1, live: false, sale: true });
+    else if (shoes && s.style_code) by.set(key, { product_id: null, name: s.name, brand: "", category: "sneakers", sku: s.style_code, image: null, price: 0, sizes: new Set(), sold: 1, sale: true });
   }
   // The well-known lines are in it too, so a typo is fixed ("yezy") at a
   // store that has never had one
@@ -98,7 +98,7 @@ const lookFor = async (store, q) => {
   const { items, ...how } = findShoes(await indexFor(store), q, 60);
   // Uploaded sales have clothing in them too, with nothing saying which:
   // only names from a known shoe line are offered as shoes
-  const shown = items.filter((i) => !i.line && !i.live && (!i.sale || linesOf(i.name).size)).slice(0, SHOWN);
+  const shown = items.filter((i) => !i.line && (!i.sale || linesOf(i.name).size)).slice(0, SHOWN);
   // They all match: ones with a photo first
   const ready = (await withPhotos(shown)).sort((a, b) => !!b.image - !!a.image);
   return {

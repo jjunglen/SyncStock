@@ -65,10 +65,28 @@ export function useLookup(q) {
   }, [q]);
   return found?.q === q ? found : null;
 }
-// What's already on the page, then what the server found
-export const withFound = (match, found) => {
-  const have = new Set(match.map((x) => x.name.toLowerCase()));
+// What's already on the page, then what the server found, less what's in
+// stock right now
+export const withFound = (match, found, items) => {
+  const have = new Set([...items, ...match].map((x) => x.name.toLowerCase()));
   return [...match, ...(found?.items || []).filter((x) => !have.has(x.name.toLowerCase()))];
+};
+
+// Shoes in stock that fit the search, one per name with the sizes that are
+// here: someone in another size wants an alert for those too
+export const inStockCards = (items, q) => {
+  const words = wordsOf(q);
+  const by = new Map();
+  if (words.length) {
+    for (const i of items) {
+      if (!hasWords(i.text, words)) continue;
+      const key = i.name.toLowerCase();
+      const card = by.get(key) || { of: "in", id: i.id, name: i.name, sku: i.sku, image: i.photos[0] || null, category: i.category, here: [] };
+      if (i.size && !card.here.includes(i.size)) card.here.push(i.size);
+      by.set(key, card);
+    }
+  }
+  return [...by.values()];
 };
 
 export function useAlertSave() {

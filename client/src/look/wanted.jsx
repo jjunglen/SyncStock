@@ -7,6 +7,7 @@ import { searchAlertPath } from "../lib/searchAlert.js";
 import { categoryFromStockx } from "../lib/stockxCategory.js";
 import { alertsPath } from "./address.js";
 import { useAsk, useWatched } from "./alerts.js";
+import { sizeLabel } from "./items.js";
 import { showPhoto, useLook } from "./shared.js";
 
 // The pieces the alert screens are built from: photos, rows to swipe, and
@@ -63,17 +64,20 @@ export function Rail({ title, kind = "", total, onAll, children }) {
 // Something the store doesn't have right now: its photo, and one button
 const TAG = { popular: "Popular here", out: "Sold out" };
 export function WantedCard({ item, on, preset, plain }) {
-  const { go } = useLook();
+  const { go, openShoe, byId, women } = useLook();
   const ask = useAsk();
+  // In stock: its photo and name open it, the button is for another size
+  const here = item.of === "in" ? byId.get(item.id) : null;
   const act = () => (on ? go(alertsPath("watch")) : ask(item.target || targetOf(item), preset));
   const kind = item.category === "sneakers" ? "" : ["clothing", "trading_cards"].includes(item.category) ? "k-whole" : "k-whole k-fill";
   return (
     <article className="k-card k-want">
-      <div className="k-tile" onClick={act}>
+      <div className="k-tile" onClick={here ? () => openShoe(here) : act}>
+        {here && <div className="k-tag"><span>{item.here.length === 1 ? `Size ${sizeLabel(item.here[0], women)} in stock` : item.here.length ? `${item.here.length} sizes in stock` : "In stock"}</span></div>}
         {TAG[item.of] && !plain && <div className="k-tag"><span>{TAG[item.of]}</span></div>}
         <TilePhoto src={item.image} kind={kind}><div className="k-day"><LuBell aria-hidden="true" /></div></TilePhoto>
       </div>
-      <button type="button" className="k-name" onClick={act}>{item.name}</button>
+      <button type="button" className="k-name" onClick={here ? () => openShoe(here) : act}>{item.name}</button>
       <div className="k-foot"><AlertButton on={on} name={item.name} act={act} /></div>
     </article>
   );
