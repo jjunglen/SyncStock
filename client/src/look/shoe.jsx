@@ -91,7 +91,7 @@ function ShoeOver({ children, onClose, name }) {
 }
 
 function Details({ item: product, over, onClose, fromAlert, alertId }) {
-  const { storeName, women, alerts, signedIn, openSheet, byId, go } = useLook();
+  const { storeName, women, alerts, signedIn, openSheet, byId, go, profile, saveProfile } = useLook();
   // In several options: the one picked is what gets bought. It starts on
   // the one the link was for, else the cheapest.
   const options = useOptions(product);
@@ -198,7 +198,7 @@ function Details({ item: product, over, onClose, fromAlert, alertId }) {
           </div>}
           <div className="k-extras">
             <NotYourSize item={product} onOpen={openSize} />
-            {signedIn && <LinePickButton item={product} />}
+            {signedIn && <LinePickButton item={product} shared={{ profile, saveProfile }} />}
           </div>
         </div>
       </div>

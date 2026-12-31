@@ -8,31 +8,38 @@ import api from "../../lib/api.js";
 // arrivals in my size with this line picked (added to their other picks),
 // with Undo. Hidden when they already get every new pair in their sizes,
 // since a pick would only narrow that.
-export default function LinePickButton({ item }) {
+// shared: { profile, saveProfile } where the page already keeps the
+// shopper's settings, so its Notifications switches change with this one.
+export default function LinePickButton({ item, shared }) {
   const sneaker = item.category === "sneakers";
   const [info, setInfo] = useState(null); // { line, covered, everything }
-  const [profile, setProfile] = useState(null);
+  const [ownProfile, setOwnProfile] = useState(null);
+  const profile = shared ? shared.profile : ownProfile;
   const [before, setBefore] = useState(null); // settings to go back to (Undo)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Asked again when the shared settings change, so this follows a switch
+  // turned off in Notifications too
+  const sharedProfile = shared?.profile;
+  const isShared = !!shared;
   useEffect(() => {
-    if (!sneaker) return undefined;
+    if (!sneaker || (isShared && !sharedProfile)) return undefined;
     let active = true;
     Promise.all([
       api.get(`/users/size-picks/line?product=${encodeURIComponent(item.product_name || "")}`),
-      api.get("/users/profile"),
+      isShared ? null : api.get("/users/profile"),
     ])
       .then(([line, me]) => {
         if (!active) return;
         setInfo(line.data.data);
-        setProfile(me.data.data);
+        if (me) setOwnProfile(me.data.data);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [sneaker, item.product_name]);
+  }, [sneaker, item.product_name, isShared, sharedProfile]);
 
   if (!info?.line || !profile) return null;
   if (info.everything && !before) return null;
@@ -42,8 +49,13 @@ export default function LinePickButton({ item }) {
     setBusy(true);
     setError("");
     try {
-      const res = await api.put("/users/profile", settings);
-      setProfile((p) => ({ ...p, ...res.data.data }));
+      if (shared) {
+        // It says so itself when it couldn't save
+        if (!(await shared.saveProfile(settings))) return;
+      } else {
+        const res = await api.put("/users/profile", settings);
+        setOwnProfile((p) => ({ ...p, ...res.data.data }));
+      }
       setInfo((i) => ({ ...i, covered, everything: false }));
       setBefore(undo);
     } catch (err) {
