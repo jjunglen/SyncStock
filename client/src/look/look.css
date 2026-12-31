@@ -377,11 +377,15 @@ k-dot { position: absolute; display: block; border-radius: 50%; background: var(
 .k-models b { font-weight: 600; line-height: 1.2; }
 .k-models [aria-pressed="true"] .k-tile { box-shadow: inset 0 0 0 3px #101113, 0 0 0 1px var(--k-line); }
 .k-models [aria-pressed="true"] b { font-weight: 800; }
-.k-bar { position: sticky; top: var(--k-top); z-index: 9; background: var(--k-bg); display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 18px; }
+.k-bar { position: sticky; top: calc(var(--k-top) + var(--k-under, 0px)); z-index: 9; background: var(--k-bg); display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 18px; }
 .k-picks { gap: 8px; padding-bottom: 12px; padding-top: 2px; }
 .k-aside { display: none; }
 .k-find { display: flex; align-items: center; gap: 10px; margin: 14px 18px 6px; height: 54px; padding: 0 16px; border-radius: 18px; background: var(--k-tile); }
-.k-findin { margin: 10px 18px 12px; }
+/* On a list and in Search it stays at the top while they scroll; what else
+   sticks (the count, the filters) sits right under it */
+.k-findbar { position: sticky; top: var(--k-top); z-index: 10; margin: 4px 0; padding: 8px 18px; background: var(--k-bg); }
+.k-findbar .k-find { margin: 0; }
+.k-findbar ~ * { --k-under: 70px; }
 .k-find:focus-within { box-shadow: 0 0 0 3px var(--k-focus); }
 .k-find svg { width: 21px; height: 21px; }
 .k-find input { flex: 1; min-width: 0; height: 100%; font: inherit; font-size: 16px; background: none; border: 0; outline: 0; color: inherit; }
@@ -614,7 +618,7 @@ k-dot { position: absolute; display: block; border-radius: 50%; background: var(
   .k-title:first-child, .k-listhead { padding-top: 28px; }
   .k-bubs .k-bub-menu { display: none; }
   .k-find { max-width: 640px; margin-top: 26px; }
-  .k-findin { margin-top: 16px; }
+  .k-findbar { margin-top: 10px; }
   .k-deals { border-radius: 26px; margin-inline: 18px; margin-top: 26px; }
   /* Every size in one row, each one click away */
   .k-dial-head { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 14px 18px 8px; }
@@ -641,7 +645,7 @@ k-dot { position: absolute; display: block; border-radius: 50%; background: var(
   .k-all p { font-size: 16px; }
   .k-split { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 14px; align-items: start; }
   :is(.k-kinds, .k-models) + .k-split { margin-top: 24px; }
-  .k-aside { display: block; position: sticky; top: var(--k-top); max-height: calc(100vh - var(--k-top)); overflow-y: auto; scrollbar-width: thin; padding: 6px 0 30px; border-right: 1px solid var(--k-line); }
+  .k-aside { display: block; position: sticky; top: calc(var(--k-top) + var(--k-under, 0px)); max-height: calc(100vh - var(--k-top) - var(--k-under, 0px)); overflow-y: auto; scrollbar-width: thin; padding: 6px 0 30px; border-right: 1px solid var(--k-line); }
   .k-aside-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 0; min-height: 46px; }
   .k-aside-head h2 { font-size: 18px; }
   .k-aside .k-sizes { grid-template-columns: repeat(3, 1fr); }

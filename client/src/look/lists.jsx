@@ -676,10 +676,12 @@ export function List({ view }) {
         <button type="button" className="k-back" data-tap="left" aria-label="Back to Shop" onClick={() => go("/browse")}><LuChevronLeft /></button>
         <h1>{title}</h1>
       </div>
-      <form className="k-find k-findin" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>
-        <LuSearch aria-hidden="true" />
-        <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${where}`} aria-label={`Search ${where}`} autoComplete="off" autoCorrect="off" enterKeyHint="search" />
-      </form>
+      <div className="k-findbar">
+        <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>
+          <LuSearch aria-hidden="true" />
+          <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${where}`} aria-label={`Search ${where}`} autoComplete="off" autoCorrect="off" enterKeyHint="search" />
+        </form>
+      </div>
       {!f.brand && !f.hot && kindsOf(items).length > 1 && (
         <KindPick items={items} kinds={[["", "All"], ...kindsOf(items)]} value={f.kind || ""} onChange={(kind) => setF({ ...NO_FILTERS, kind: kind || null, sort: f.sort })} />
       )}
@@ -732,10 +734,12 @@ export function Search({ view }) {
   return (
     <>
       <h1 className="sr-only">Search {storeName}</h1>
-      <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>
-        <LuSearch aria-hidden="true" />
-        <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={wear ? "Try jordan 4 size 10" : "Search the store"} aria-label={wear ? "Search shoes and clothing" : "Search the store"} autoComplete="off" autoCorrect="off" enterKeyHint="search" autoFocus={!asked} />
-      </form>
+      <div className="k-findbar">
+        <form className="k-find" role="search" onSubmit={(e) => { e.preventDefault(); remember(q); box.current.blur(); }}>
+          <LuSearch aria-hidden="true" />
+          <input ref={box} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={wear ? "Try jordan 4 size 10" : "Search the store"} aria-label={wear ? "Search shoes and clothing" : "Search the store"} autoComplete="off" autoCorrect="off" enterKeyHint="search" autoFocus={!asked} />
+        </form>
+      </div>
       {!ask ? (
         <SearchIdle onPick={(x) => { setText(x); remember(x); go(listPath(NO_FILTERS, x), { replace: true, list: true }); }} />
       ) : (

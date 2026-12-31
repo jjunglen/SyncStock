@@ -136,7 +136,8 @@ export default function Look() {
       // A filter changed while scrolled down: start at the list's first row
       const bar = document.querySelector(".k-split");
       const top = bar ? bar.getBoundingClientRect().top : 1;
-      if (shown.same && top < 0) window.scrollTo(0, window.scrollY + top - 80);
+      const search = document.querySelector(".k-findbar")?.offsetHeight || 0; // stays on screen over it
+      if (shown.same && top < 0) window.scrollTo(0, window.scrollY + top - 80 - search);
       return;
     }
     const first = placed.current === "";
