@@ -9,6 +9,7 @@ const {
 const { attributeOrder, refreshOrderRefunds } = require("../services/attribution.service.js");
 const { isChannelStore, sendProductFeedback } = require("../services/channel.service.js");
 const autoPublish = require("../services/autoPublish.service.js");
+const { keepPhoto } = require("../services/catalogPhotos.service.js");
 
 // What "published" means for a store:
 //   the Lab (custom app): live on its Online Store (Shopify's published_at)
@@ -110,6 +111,7 @@ const handleProductCreate = async (req, res) => {
       );
       return;
     }
+    keepPhoto(store, data.id);
 
     const notifiedUsers = new Set();
 
@@ -254,6 +256,7 @@ const processProductUpdate = async (store, payload, { listed = false } = {}) => 
       );
       return;
     }
+    keepPhoto(store, data.id);
 
     const notifiedUsers = new Set();
 

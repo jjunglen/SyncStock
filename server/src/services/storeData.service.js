@@ -16,6 +16,7 @@ const {
   SellRequest,
 } = require("../models/index.js");
 
+const { removeStorePhotos } = require("./catalogPhotos.service.js");
 const { revokeAppleLogin } = require("./appleLogin.service.js");
 
 // Deleting and exporting a store's data — used by Shopify's required
@@ -102,6 +103,7 @@ const deleteWholeAccount = async (account) => {
 
 // shop/redact — everything for the store, including the store row
 const deleteStoreData = async (store) => {
+  await removeStorePhotos(store).catch((err) => console.error("Catalog photo delete:", err.message));
   await sequelize.transaction(async (transaction) => {
     const where = { store_id: store.id };
     const memberships = await User.findAll({ where, transaction });

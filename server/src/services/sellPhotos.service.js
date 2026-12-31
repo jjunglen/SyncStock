@@ -76,4 +76,4 @@ const remove = async (paths) => {
   }
 };
 
-module.exports = { isConfigured, photoType, upload, download, remove, MAX_PHOTO_BYTES };
+module.exports = { headers, base, isConfigured, photoType, upload, download, remove, MAX_PHOTO_BYTES };

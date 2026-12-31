@@ -74,3 +74,30 @@ test("odd input", () => {
   for (const q of ["", " ", "???", "size 10", "the", ".", "constructor", "4", "'".repeat(90), undefined]) assert.ok(Array.isArray(findShoes(index, q).items), String(q));
   assert.deepEqual(queryWords("Womens Nike Shoes"), ["nike"]);
 });
+
+test("\"air max 95\" is a shoe, not a price, and a number finds its versions", () => {
+  const more = makeIndex([
+    { name: "Nike Air Max 95 Neon" }, { name: "Nike Air Max 1 Patta" }, { name: "Nike Air Zoom Tempo" }, { name: "New Balance 990", line: true },
+    { name: "New Balance 990v4 Navy" }, { name: "New Balance 2002R Sea Salt" }, { name: "New Balance 2002", line: true }, { name: "Salomon XT-6 Koi" }, { name: "Timberland 6 Inch Boot" },
+  ]);
+  const all = (q) => findShoes(more, q).items.map((i) => i.name);
+  assert.deepEqual(all("air max 95"), ["Nike Air Max 95 Neon"]);
+  assert.deepEqual(all("airmax 95 max 200"), ["Nike Air Max 95 Neon"]);
+  assert.ok(all("new balence 990").includes("New Balance 990v4 Navy"));
+  assert.ok(all("nb 2002").includes("New Balance 2002R Sea Salt"));
+  assert.ok(findShoes(more, "nb 200").close);
+  assert.deepEqual(all("xt6"), ["Salomon XT-6 Koi"]);
+  assert.deepEqual(all("timbs"), ["Timberland 6 Inch Boot"]);
+});
+
+test("uploaded sales: every real shoe can be searched, clothing and notes can't", () => {
+  const { soldShoe } = require("../src/utils/soldShoe.js");
+  const sold = (name, style_code, size) => ({ name, style_code, size });
+  assert.ok(soldShoe(sold("Jordan 4 Retro Bred (2019)", "308497-060", ""), true));
+  assert.ok(soldShoe(sold("NikeCraft Mars Yard Shoe 3.0 Tom Sachs Space Camp", "HQ1234-100", "9"), false));
+  assert.ok(soldShoe(sold("Jordan 1 Low SE Craft Inside Out Tech Grey", null, "10M/11.5W"), true));
+  assert.ok(!soldShoe(sold("Fire Red 4", null, "9"), false));
+  assert.ok(!soldShoe(sold("Laboratory Spin Logo Socks White", "LAB-SOCK-1", "10"), false));
+  assert.ok(!soldShoe(sold("Chrome Hearts Miami Art Basel Tee", "CH123456", "L"), false));
+  assert.ok(!soldShoe(sold("Boston Red Sox World Series Hat Blue", null, "7"), false));
+});

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { bestSellers, soldOut, urlKeyOf } = require("../src/services/wanted.service.js");
+const { bestHere, bestSellers, soldOut, urlKeyOf } = require("../src/services/wanted.service.js");
 
 const sale = (name, style_code) => ({ name, style_code });
 const row = (product_name, sku, available, size = "10M/11.5W") => ({ product_name, sku, available, size });
@@ -28,4 +28,10 @@ test("sold out: only when no listing with that name is in stock", () => {
 
 test("a name as StockX writes it in an address", () => {
   assert.strictEqual(urlKeyOf("Jordan 4 Retro Flight Club (Women's) & Co."), "jordan-4-retro-flight-club-womens-and-co");
+});
+
+test("best sellers in stock: with a photo, most sold first, one per name", () => {
+  const sales = [...Array(3).fill(sale("A", "AA1111-111")), ...Array(5).fill(sale("B", "BB2222-222")), ...Array(9).fill(sale("C", "CC3333-333")), sale("D", "DD4444-444")];
+  const pic = (name, sku, available, image_url = "x") => ({ ...row(name, sku, available), image_url });
+  assert.deepStrictEqual(bestHere(sales, [pic("A", "AA1111 111", 1), pic("B", "BB2222-222", 1), pic("B", "BB2222-222", 2), pic("C", "CC3333-333", 1, null), pic("C", "CC3333-333", 0), pic("D", "DD4444-444", 1)]), ["B", "A"]);
 });

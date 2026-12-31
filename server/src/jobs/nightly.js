@@ -4,6 +4,7 @@ const { Store, ProductView, SearchLog, SiteVisit } = require("../models/index.js
 const { syncAllCatalogs } = require("../services/catalogSync.service.js");
 const { registerShopifyWebhooks } = require("../services/shopifyWebhooks.service.js");
 const { reconcileRecentOrders } = require("../services/attribution.service.js");
+const { keepStorePhotos } = require("../services/catalogPhotos.service.js");
 const { checkThemeSetup } = require("../services/themeSetup.service.js");
 const { removePastDrops } = require("../controllers/comingSoon.controller.js");
 
@@ -33,6 +34,16 @@ const checkStore = async (store) => {
   }
 };
 
+// Shoes in stock whose photo isn't saved yet (catalogPhotos.service.js)
+const keepPhotos = async (store) => {
+  try {
+    const { saved, failed } = await keepStorePhotos(store);
+    if (saved || failed) console.log(`Catalog photos ${store.subdomain}: ${saved} saved, ${failed} failed`);
+  } catch (err) {
+    console.error(`Catalog photos failed for ${store.subdomain}:`, err.message);
+  }
+};
+
 // Reloads each live store's Shopify catalog, as a safety net for product
 // webhooks Shopify failed to deliver
 const checkStores = async () => {
@@ -40,6 +51,7 @@ const checkStores = async () => {
     const stores = await Store.findAll({ where: { status: "active", uninstalled_at: null } });
     await syncAllCatalogs(stores);
     for (const store of stores) await checkStore(store);
+    for (const store of stores) await keepPhotos(store);
   } catch (err) {
     console.error("Nightly catalog sync error:", err.message);
   }

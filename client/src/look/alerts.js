@@ -25,6 +25,16 @@ export function useNotHere() {
     );
   }, [wanted, items, status]);
 }
+// In the app, the list's best sellers that are in stock (`here`, names)
+export function usePopularHere() {
+  const wanted = useWanted();
+  const { items } = useLook();
+  return useMemo(() => {
+    if (!wanted?.here?.length) return [];
+    const order = new Map(wanted.here.map((name, i) => [name.toLowerCase(), i]));
+    return cardsOf(items.filter((i) => order.has(i.name.toLowerCase()))).sort((a, b) => order.get(a.name.toLowerCase()) - order.get(b.name.toLowerCase()));
+  }, [wanted, items]);
+}
 // Signed out, an alert starts with an account, then lands back on it
 export const useAsk = () => {
   const { signedIn, openSheet, go } = useLook();
@@ -65,6 +75,9 @@ export function useLookup(q) {
   }, [q]);
   return found?.q === q ? found : null;
 }
+// In the app, which has fewer photos (no StockX), the shoes that have one
+// come first. Otherwise in the order they were.
+export const photosFirst = (list) => (inApp() ? [...list].sort((a, b) => !!b.image - !!a.image) : list);
 // What's already on the page, then what the server found, less what's in
 // stock right now
 export const withFound = (match, found, items) => {
@@ -76,18 +89,18 @@ export const withFound = (match, found, items) => {
 // here: someone in another size wants an alert for those too
 export const inStockCards = (items, q) => {
   const words = wordsOf(q);
+  return words.length ? cardsOf(items.filter((i) => hasWords(i.text, words))) : [];
+};
+function cardsOf(items) {
   const by = new Map();
-  if (words.length) {
-    for (const i of items) {
-      if (!hasWords(i.text, words)) continue;
-      const key = i.name.toLowerCase();
-      const card = by.get(key) || { of: "in", id: i.id, name: i.name, sku: i.sku, image: i.photos[0] || null, category: i.category, here: [] };
-      if (i.size && !card.here.includes(i.size)) card.here.push(i.size);
-      by.set(key, card);
-    }
+  for (const i of items) {
+    const key = i.name.toLowerCase();
+    const card = by.get(key) || { of: "in", id: i.id, name: i.name, sku: i.sku, image: i.photos[0] || null, category: i.category, here: [] };
+    if (i.size && !card.here.includes(i.size)) card.here.push(i.size);
+    by.set(key, card);
   }
   return [...by.values()];
-};
+}
 
 export function useAlertSave() {
   const { alerts, setAlerts } = useLook();

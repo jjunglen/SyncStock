@@ -3,6 +3,7 @@ const router = express.Router();
 const rateLimit = require("express-rate-limit");
 const { authenticateAccount } = require("../middleware/auth.middleware.js");
 const { attachStoreIfPresent } = require("../middleware/tenant.middleware.js");
+const { noStockx } = require("../middleware/inApp.middleware.js");
 const { publicStockxSearch } = require("../services/stockx.service.js");
 const {
   searchCatalog,
@@ -24,7 +25,8 @@ const searchLimiter = rateLimit({
 // The store (from the site the shopper is on) lets its own photos fill in
 // where StockX has none
 // Signed-in shoppers only, unless STOCKX_PUBLIC_SEARCH=on
-const whoMaySearch = (req, res, next) => (publicStockxSearch() ? next() : authenticateAccount(req, res, next));
+// (the iPhone app gets our own shoes here, not StockX's)
+const whoMaySearch = (req, res, next) => (noStockx(req) || publicStockxSearch() ? next() : authenticateAccount(req, res, next));
 router.get("/search", whoMaySearch, searchLimiter, attachStoreIfPresent, searchCatalog);
 
 // Getting a new StockX refresh token (visit /api/stockx/auth, sign in to

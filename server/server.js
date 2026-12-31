@@ -112,6 +112,9 @@ app.use((req, res, next) => {
 // those were refused with a 413 before the signature check (Home Neat Home)
 app.use("/api/webhooks", express.raw({ type: "application/json", limit: "10mb" }));
 
+// The iPhone app gets no StockX (middleware/inApp.middleware.js)
+app.use("/api", require("./src/middleware/inApp.middleware.js").appWithoutStockx);
+
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", googleAuthRoutes);
 app.use("/api/store", storeRoutes);

@@ -3,6 +3,7 @@ const { Inventory, SaleHistory, StockxImageCache } = require("../models/index.js
 const { shopperVisible } = require("./channel.service.js");
 const { categoryWhere, shownCategory } = require("./categoryFold.service.js");
 const { titleKey } = require("../utils/skuMatch.js");
+const { photoFinder, isCatalogPhoto } = require("./catalogPhotos.service.js");
 
 // What a store doesn't have right now and shoppers can get an alert for
 // (Alerts → Find a pair, and the bottom of Search):
@@ -11,8 +12,8 @@ const { titleKey } = require("../utils/skuMatch.js");
 //   out      sold out, newest first
 // Only products with a photo that loads. Shopify removes a product's photos
 // when the store deletes it, as happens to each pair that sells at the
-// Laboratory, so every photo is checked; a photo kept from StockX stands in
-// where there is one. STOCKX_STAND_INS=off leaves those out.
+// Laboratory, so every photo is checked. Our own copy stands in
+// (catalogPhotos.service.js), else a photo kept from StockX. STOCKX_STAND_INS=off leaves those out.
 //
 // Built at most once an hour per store, in the background after the first.
 const TTL_MS = 60 * 60 * 1000;
@@ -33,6 +34,7 @@ const checked = new Map();
 const MAX_CHECKED = 20000;
 const loads = async (url) => {
   if (!url) return false;
+  if (isCatalogPhoto(url)) return true; // our own copy
   if (checked.has(url)) return checked.get(url);
   let ok;
   try {
@@ -55,7 +57,7 @@ const withPhotos = async (items, standIn) => {
     const some = await Promise.all(
       items.slice(i, i + AT_ONCE).map(async (item) => {
         if (await loads(item.image)) return item;
-        const other = standIn(item.name);
+        const other = standIn(item);
         return (await loads(other)) ? { ...item, image: other } : null;
       }),
     );
@@ -105,6 +107,23 @@ const bestSellers = (sales, rows, { minSales = MIN_SALES } = {}) => {
     });
 };
 
+// Its best sellers that are in stock with a photo, by name, most sold first.
+// The app shows these where the website has StockX's photos of pairs that
+// are gone; someone in another size wants an alert for them too.
+const bestHere = (sales, rows, { minSales = MIN_SALES } = {}) => {
+  const n = new Map();
+  for (const s of sales) {
+    const code = codeOf(s.style_code);
+    if (code.length >= 5) n.set(code, (n.get(code) || 0) + 1);
+  }
+  const names = new Map();
+  for (const r of rows) {
+    const sold = n.get(codeOf(r.sku)) || 0;
+    if (sold >= minSales && Number(r.available) > 0 && r.image_url) names.set(r.product_name, Math.max(sold, names.get(r.product_name) || 0));
+  }
+  return [...names].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, MAX_EACH);
+};
+
 // Listed rows → sold-out products, one per name, with their sizes
 const soldOut = (rows) => {
   const by = new Map();
@@ -118,7 +137,7 @@ const soldOut = (rows) => {
   return [...by.values()].filter((p) => !p.live).map((p) => p.rows);
 };
 
-const build = async (store) => {
+const build = async (store, { noStockx = false } = {}) => {
   const rows = await Inventory.findAll({
     where: { store_id: store.id, ...shopperVisible(store), category: categoryWhere(store) },
     attributes: ["shopify_product_id", "product_name", "brand", "category", "size", "sku", "available", "image_url", "price", "condition", "created_at"],
@@ -127,13 +146,14 @@ const build = async (store) => {
   });
 
   const stand = new Map();
-  if (process.env.STOCKX_STAND_INS !== "off" && rows.some((r) => r.category === "sneakers")) {
+  if (!noStockx && process.env.STOCKX_STAND_INS !== "off" && rows.some((r) => r.category === "sneakers")) {
     const saved = await StockxImageCache.findAll({ where: { image_url: { [Op.ne]: null } }, attributes: ["url_key", "image_url"], raw: true });
     for (const s of saved) stand.set(s.url_key, s.image_url);
   }
-  const standIn = (name) => {
-    const key = urlKeyOf(name);
-    return stand.get(key) || stand.get(`air-${key}`) || stand.get(key.replace(/^air-/, "")) || null;
+  const ours = await photoFinder();
+  const standIn = (item) => {
+    const key = urlKeyOf(item.name);
+    return ours(item) || stand.get(key) || stand.get(`air-${key}`) || stand.get(key.replace(/^air-/, "")) || null;
   };
 
   const shape = (list) => {
@@ -155,6 +175,7 @@ const build = async (store) => {
   // ---- Best sellers it has none of
   const last = await SaleHistory.max("sold_on", { where: { store_id: store.id } });
   let popular = [];
+  let here = null;
   if (last) {
     const since = new Date(new Date(last).getTime() - SALES_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const sales = await SaleHistory.findAll({
@@ -164,33 +185,35 @@ const build = async (store) => {
     });
     const best = bestSellers(sales, rows).map((g) => (g.row ? { ...shape([g.row]), sizes: [] } : { product_id: null, name: g.name, brand: "", category: "sneakers", sku: g.code, image: null, price: 0, sizes: [] }));
     popular = await withPhotos(best, standIn);
+    if (noStockx) here = bestHere(sales, rows);
   }
 
   const taken = new Set(popular.map((p) => nameKey(p.name)));
   const gone = soldOut(rows).map(shape).filter((p) => !taken.has(nameKey(p.name)));
   const out = await withPhotos(gone, standIn);
-  return { popular, out };
+  return { popular, out, ...(here && { here }) };
 };
 
-const cache = new Map(); // store id → { at, data, building }
-const wantedFor = async (store) => {
-  const hit = cache.get(store.id);
+const cache = new Map(); // store id (+ " app") → { at, data, building }
+const wantedFor = async (store, options = {}) => {
+  const id = options.noStockx ? `${store.id} app` : store.id;
+  const hit = cache.get(id);
   if (hit?.data && Date.now() - hit.at < TTL_MS) return hit.data;
   if (!hit?.building) {
-    const building = build(store).then(
+    const building = build(store, options).then(
       (data) => {
-        cache.set(store.id, { at: Date.now(), data });
+        cache.set(id, { at: Date.now(), data });
         return data;
       },
       (error) => {
-        cache.set(store.id, { ...hit, building: null });
+        cache.set(id, { ...hit, building: null });
         throw error;
       },
     );
-    cache.set(store.id, { ...hit, building });
+    cache.set(id, { ...hit, building });
   }
   // An older list now beats a wait for the new one
-  const { data, building } = cache.get(store.id);
+  const { data, building } = cache.get(id);
   if (data) {
     building.catch((error) => console.error("Wanted list:", error.message));
     return data;
@@ -198,4 +221,4 @@ const wantedFor = async (store) => {
   return building;
 };
 
-module.exports = { wantedFor, bestSellers, soldOut, urlKeyOf, loads };
+module.exports = { wantedFor, bestSellers, bestHere, soldOut, urlKeyOf, loads };

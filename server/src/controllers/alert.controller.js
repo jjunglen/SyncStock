@@ -8,6 +8,9 @@ const {
 } = require("../utils/validate.js");
 const { getUserAlertStats, meetsPreferences } = require("../services/alert.service.js");
 const { inStock } = require("../services/inStock.service.js");
+const { photoFinder, isCatalogPhoto } = require("../services/catalogPhotos.service.js");
+const { skuKey } = require("../utils/catalogShoe.js");
+const { noStockx } = require("../middleware/inApp.middleware.js");
 const { sameSize } = require("../utils/otherSizes.js");
 const { otherSizeChart } = require("../services/otherSizeChart.service.js");
 const { cleanCardPrefs, alertCardPrefs } = require("../utils/cardDetails.js");
@@ -50,7 +53,7 @@ const getAlerts = async (req, res) => {
   try {
     const membership = await requireMembership(req, res);
     if (!membership) return;
-    const alerts = await fillMissingImages(
+    const alerts = await (noStockx(req) ? appImages : fillMissingImages)(
       req.store,
       await Alert.findAll({
         where: { store_id: req.store.id, user_id: membership.id },
@@ -91,20 +94,21 @@ const getAlert = async (req, res) => {
   }
 };
 
-// Alert photos may only come from StockX or Shopify's image CDN — never
+// Alert photos may only come from StockX, Shopify's image CDN or our own
+// saved copies (catalogPhotos.service.js) — never
 // an arbitrary address typed into the request
 const IMAGE_HOSTS = ["images.stockx.com", "cdn.shopify.com"];
 const safeImageUrl = (value) => {
   try {
     const url = new URL(String(value));
-    return url.protocol === "https:" && IMAGE_HOSTS.includes(url.hostname) ? url.toString() : null;
+    return url.protocol === "https:" && (IMAGE_HOSTS.includes(url.hostname) || isCatalogPhoto(url)) ? url.toString() : null;
   } catch {
     return null;
   }
 };
 
 // Older alerts saved without a photo borrow one: the store's own listing
-// of the same shoe, else the StockX photo remembered for it
+// of the same shoe, else our own copy, else the StockX photo remembered
 const fillMissingImages = async (store, alerts) => {
   const missing = alerts.filter((a) => !a.image_url);
   if (missing.length === 0) return alerts;
@@ -125,14 +129,35 @@ const fillMissingImages = async (store, alerts) => {
     ? await StockxImageCache.findAll({ where: { url_key: keys, image_url: { [Op.ne]: null } } })
     : [];
   const byKey = new Map(cached.map((c) => [c.url_key, c.image_url]));
+  const ours = await photoFinder();
 
   return alerts.map((a) => {
     if (a.image_url) return a.toJSON();
     return {
       ...a.toJSON(),
-      image_url: byName.get(a.product_name.toLowerCase()) || byKey.get(a.stockx_url_key) || null,
+      image_url: byName.get(a.product_name.toLowerCase()) || ours({ sku: a.sku, name: a.product_name }) || byKey.get(a.stockx_url_key) || null,
     };
   });
+};
+
+// In the app, which has no StockX photos (middleware/inApp.middleware.js):
+// the store's photo of the shoe while it's in stock, by name or SKU, else
+// our own copy. A sold pair's own photo is gone from Shopify.
+const appImages = async (store, alerts) => {
+  const plain = alerts.map((a) => (typeof a?.toJSON === "function" ? a.toJSON() : a));
+  const missing = plain.filter((a) => !a.image_url || /stockx\.com/.test(a.image_url));
+  if (!missing.length) return plain;
+  const rows = await Inventory.findAll({
+    where: { ...inStock(store), image_url: { [Op.ne]: null } },
+    attributes: ["product_name", "sku", "image_url"],
+    raw: true,
+  });
+  const byName = new Map(rows.map((r) => [r.product_name.toLowerCase(), r.image_url]));
+  const bySku = new Map(rows.filter((r) => skuKey(r.sku)).map((r) => [skuKey(r.sku), r.image_url]));
+  const ours = await photoFinder();
+  return plain.map((a) =>
+    missing.includes(a) ? { ...a, image_url: byName.get(a.product_name.toLowerCase()) || bySku.get(skuKey(a.sku)) || ours({ sku: a.sku, name: a.product_name }) } : a,
+  );
 };
 
 // Each alert's item when it's in stock right now (in_stock: the cheapest
@@ -342,7 +367,8 @@ const createAlert = async (req, res) => {
         condition_preference,
         notify_email: notify_email ?? true,
         notify_inapp: notify_inapp ?? true,
-        stockx_product_id: stockx_product_id || null,
+        // "own-…" is a shoe of ours (stockx.controller.js), not StockX's
+        stockx_product_id: /^own-/.test(stockx_product_id) ? null : stockx_product_id || null,
         stockx_url_key: stockx_url_key || null,
         image_url: safeImageUrl(image_url),
         attributes: byName ? { match: "keywords" } : cardPrefs?.attributes || {},

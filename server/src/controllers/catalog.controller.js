@@ -3,6 +3,7 @@ const { promisify } = require("util");
 const { Inventory } = require("../models/index.js");
 const { inStock } = require("../services/inStock.service.js");
 const { withDeals } = require("../services/dealBadge.service.js");
+const { noStockx } = require("../middleware/inApp.middleware.js");
 const { categoryWhere, asShown } = require("../services/categoryFold.service.js");
 const { departmentOf } = require("../utils/departments.js");
 
@@ -26,7 +27,8 @@ const aisleOf = (i) => {
 const TTL_MS = 30 * 1000;
 const MAX_ITEMS = 3000;
 
-const cache = new Map(); // store id → { at, body, etag } or { at, building }
+// The app's has no StockX prices in it, so it's kept apart
+const cache = new Map(); // store id (+ " app") → { at, body, etag } or { at, building }
 
 // The start most photo addresses share, sent once instead of on every photo
 const sharedStart = (urls) => {
@@ -65,31 +67,33 @@ const toSlim = (items) => {
   };
 };
 
-const build = async (store) => {
+const build = async (store, options) => {
   const rows = await Inventory.findAll({
     where: inStock(store, categoryWhere(store)),
     attributes: ["id", "shopify_product_id", "product_name", "brand", "category", "size", "price", "condition", "created_at", "image_url", "image_urls", "sku", "description", "attributes", "is_graded", "grading_company", "grade"],
     order: [["created_at", "DESC"]],
     limit: MAX_ITEMS,
   });
-  const body = await gzip(JSON.stringify({ success: true, data: toSlim(asShown(store, await withDeals(store, rows))) }));
+  const body = await gzip(JSON.stringify({ success: true, data: toSlim(asShown(store, await withDeals(store, rows, options))) }));
   return { at: Date.now(), body, etag: `"${require("crypto").createHash("sha1").update(body).digest("base64url")}"` };
 };
 
 const getCatalog = async (req, res) => {
   try {
-    let hit = cache.get(req.store.id);
+    const app = noStockx(req);
+    const key = app ? `${req.store.id} app` : req.store.id;
+    let hit = cache.get(key);
     if (!hit || Date.now() - hit.at > TTL_MS) {
       // Shoppers asking at the same moment share one build
       if (!hit?.building) {
-        const building = build(req.store);
-        cache.set(req.store.id, { ...hit, at: 0, building });
+        const building = build(req.store, { noStockx: app });
+        cache.set(key, { ...hit, at: 0, building });
         building.then(
-          (fresh) => cache.set(req.store.id, fresh),
-          () => cache.delete(req.store.id),
+          (fresh) => cache.set(key, fresh),
+          () => cache.delete(key),
         );
       }
-      hit = await cache.get(req.store.id).building;
+      hit = await cache.get(key).building;
     }
     res.set({ ETag: hit.etag, "Cache-Control": "no-cache", Vary: "Accept-Encoding, Origin, X-Store-Subdomain" });
     if (req.headers["if-none-match"] === hit.etag) return res.status(304).end();
@@ -108,7 +112,7 @@ const getCatalog = async (req, res) => {
 // shopper can get an alert for: popular, sold out
 const getWanted = async (req, res) => {
   try {
-    const data = await require("../services/wanted.service.js").wantedFor(req.store);
+    const data = await require("../services/wanted.service.js").wantedFor(req.store, { noStockx: noStockx(req) });
     res.set("Cache-Control", "public, max-age=300");
     return res.status(200).json({ success: true, data });
   } catch (error) {
@@ -121,7 +125,7 @@ const getWanted = async (req, res) => {
 // StockX (Alerts → Upcoming)
 const getReleases = async (req, res) => {
   try {
-    const data = await require("../services/releases.service.js").releasesFor(req.store);
+    const data = noStockx(req) ? { off: true, items: [] } : await require("../services/releases.service.js").releasesFor(req.store);
     res.set("Cache-Control", data.building ? "no-store" : "public, max-age=300");
     return res.status(200).json({ success: true, data });
   } catch (error) {
@@ -136,8 +140,10 @@ const getReleases = async (req, res) => {
 const lookForShoe = async (req, res) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
-    const data = q.length > 1 ? await require("../services/shoeFinder.service.js").lookFor(req.store, q) : { text: q, changed: false, close: false, items: [] };
-    return res.status(200).json({ success: true, data: { ...data, everyone: require("../services/stockx.service.js").publicStockxSearch() } });
+    const data = q.length > 1 ? await require("../services/shoeFinder.service.js").lookFor(req.store, q, { noStockx: noStockx(req) }) : { text: q, changed: false, close: false, items: [] };
+    // everyone: no "log in to search every shoe". In the app, signing in
+    // finds nothing more
+    return res.status(200).json({ success: true, data: { ...data, everyone: noStockx(req) || require("../services/stockx.service.js").publicStockxSearch() } });
   } catch (error) {
     console.error("Shoe search error:", error.message);
     return res.status(500).json({ success: false, message: "Search failed" });

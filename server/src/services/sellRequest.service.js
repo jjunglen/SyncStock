@@ -3,6 +3,7 @@ const { enabledCategories } = require("../utils/storeSettings.js");
 const { PICKABLE_COMPANIES, PICKABLE_RAW, GRADES, BLACK_LABEL } = require("../utils/cardDetails.js");
 const { SellRequest, SellItem, SellPhoto } = require("../models/index.js");
 const photos = require("./sellPhotos.service.js");
+const { isCatalogPhoto } = require("./catalogPhotos.service.js");
 
 // Rules for "Sell your items" (beta), shared by the shopper and merchant
 // sides (sell.controller.js, sellStore.controller.js).
@@ -87,14 +88,16 @@ const cleanItem = (body = {}, allowed = CATEGORIES) => {
     asking = Math.round(asking * 100) / 100;
   }
   const text = (v, max) => (v === undefined || v === null ? null : String(v).trim().slice(0, max) || null);
-  // Only a StockX image (or none) — never an arbitrary URL in emails
+  // Only a photo from StockX, Shopify or our own catalog (or none) — never
+  // an arbitrary URL in emails
   const image = text(body.image_url, 500);
   return {
     item: {
       product_name: name,
       style_code: text(body.style_code, 60)?.toUpperCase() || null,
-      stockx_product_id: text(body.stockx_product_id, 80),
-      image_url: image && /^https:\/\/images\.stockx\.com\//.test(image) ? image : null,
+      // "own-…" is a shoe of ours (stockx.controller.js), not StockX's
+      stockx_product_id: /^own-/.test(body.stockx_product_id) ? null : text(body.stockx_product_id, 80),
+      image_url: image && (/^https:\/\/(images\.stockx|cdn\.shopify)\.com\//.test(image) || isCatalogPhoto(image)) ? image : null,
       category,
       size,
       condition,

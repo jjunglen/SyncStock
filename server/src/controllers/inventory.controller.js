@@ -12,6 +12,7 @@ const { searchInventoryItems, suggestInventory, cleanQuery } = require("../utils
 const { recordSearch } = require("../services/searchLog.service.js");
 const { withStockxDetails } = require("../services/comingSoonStockx.service.js");
 const { withDeals } = require("../services/dealBadge.service.js");
+const { noStockx } = require("../middleware/inApp.middleware.js");
 const { shownCategories, categoryWhere, shownCategory, asShown } = require("../services/categoryFold.service.js");
 
 // Must match the Inventory.category ENUM — anything else makes Postgres throw
@@ -113,7 +114,7 @@ const getInventoryItem = async (req, res) => {
         .json({ success: false, message: "Inventory item not found" });
     }
 
-    return res.status(200).json({ success: true, data: asShown(req.store, await withDeals(req.store, [item]))[0] });
+    return res.status(200).json({ success: true, data: asShown(req.store, await withDeals(req.store, [item], { noStockx: noStockx(req) }))[0] });
   } catch (error) {
     console.error("Get inventory item error:", error.message);
     return res
@@ -189,7 +190,7 @@ const searchInventory = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: asShown(req.store, await withDeals(req.store, rows)),
+      data: asShown(req.store, await withDeals(req.store, rows, { noStockx: noStockx(req) })),
       meta: { ...buildMeta(count, page, limit), match },
     });
     // For the search monitor: first page only (later pages are the same search)
@@ -275,7 +276,7 @@ const getInventoryInMySizes = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: asShown(req.store, await withDeals(req.store, rows)),
+      data: asShown(req.store, await withDeals(req.store, rows, { noStockx: noStockx(req) })),
       meta: { ...buildMeta(count, page, limit), match },
     });
   } catch (error) {

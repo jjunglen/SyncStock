@@ -8,7 +8,7 @@ import { getPushSubscriptionStatus, subscribeToPush } from "../lib/push.js";
 import { showToast } from "../lib/toast.js";
 import { NO_FILTERS, alertsPath, listPath } from "./address.js";
 import { useReleases } from "./data.js";
-import { inStockCards, matchWanted, useAlertSave, useAlertSet, useLookup, useNotHere, withFound, wordsOf } from "./alerts.js";
+import { inStockCards, matchWanted, photosFirst, useAlertSave, useAlertSet, useLookup, useNotHere, usePopularHere, withFound, wordsOf } from "./alerts.js";
 import { hasWords } from "./engine.js";
 import { mensOf, sizeLabel } from "./items.js";
 import { Num } from "./Num.jsx";
@@ -97,6 +97,7 @@ const FEW = 6;
 function Find({ q, popularOnly }) {
   const { items, go, wear } = useLook();
   const list = useNotHere();
+  const here = usePopularHere();
   const [more, setMore] = useState({ q: "", n: 0 });
   // Searching: a few of the store's own, so the other shoes sit close by
   const n = more.q === q && more.n ? more.n : q ? FEW : FIRST;
@@ -109,7 +110,7 @@ function Find({ q, popularOnly }) {
     if (!q) return list || [];
     const here = inStockCards(items, said);
     const rest = withFound(matchWanted(list || [], said), found, items);
-    return here.length < 4 ? [...here, ...rest] : [...rest, ...here];
+    return photosFirst(here.length < 4 ? [...here, ...rest] : [...rest, ...here]);
   }, [list, items, q, said, found]);
   const inStock = useMemo(() => {
     const words = q ? wordsOf(said) : [];
@@ -120,7 +121,7 @@ function Find({ q, popularOnly }) {
   const nothing = q ? `We don't have "${said}" yet. Set an alert and we'll tell you if it lands.` : wear ? "Search for any shoe above and we'll tell you when it lands." : "Nothing is sold out right now. Search for something and we'll tell you when it lands.";
   // Searching: every match in one grid. Otherwise what's popular to swipe,
   // then what's sold out.
-  const popular = q ? [] : match.filter((x) => x.of === "popular");
+  const popular = q ? [] : [...match.filter((x) => x.of === "popular"), ...here];
   const grid = q ? match : match.filter((x) => x.of === "out");
   const seeAll = () => go(alertsPath("popular"));
   if (popularOnly && popular.length) {

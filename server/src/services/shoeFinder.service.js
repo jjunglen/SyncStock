@@ -4,6 +4,9 @@ const { shopperVisible } = require("./channel.service.js");
 const { categoryWhere, shownCategory } = require("./categoryFold.service.js");
 const { linesOf } = require("./shoeLines.service.js");
 const { loads, urlKeyOf } = require("./wanted.service.js");
+const { soldShoe } = require("../utils/soldShoe.js");
+const { catalogShoes, photoFinder } = require("./catalogPhotos.service.js");
+const { skuKey } = require("../utils/catalogShoe.js");
 const { CATALOG } = require("../utils/shoeLines.js");
 const { makeIndex, findShoes } = require("../utils/shoeFinder.js");
 
@@ -28,7 +31,7 @@ const build = async (store) => {
       order: [["created_at", "DESC"]],
       raw: true,
     }),
-    SaleHistory.findAll({ where: { store_id: store.id }, attributes: ["name", "style_code"], raw: true }),
+    SaleHistory.findAll({ where: { store_id: store.id }, attributes: ["name", "style_code", "size"], raw: true }),
   ]);
   const by = new Map();
   for (const r of rows) {
@@ -52,7 +55,17 @@ const build = async (store) => {
     const key = nameKey(s.name);
     if (!key) continue;
     if (by.has(key)) by.get(key).sold++;
-    else if (shoes && s.style_code) by.set(key, { product_id: null, name: s.name, brand: "", category: "sneakers", sku: s.style_code, image: null, price: 0, sizes: new Set(), sold: 1, sale: true });
+    else if (shoes && soldShoe(s, linesOf(s.name).size > 0)) by.set(key, { product_id: null, name: s.name, brand: "", category: "sneakers", sku: s.style_code || "", image: null, price: 0, sizes: new Set(), sold: 1, sale: true });
+  }
+  // Shoes other stores have photographed, so a new store's shoppers can find
+  // ones it has never had. Only the shoe itself: nothing about who sold it.
+  if (shoes) {
+    const here = new Set([...by.values()].map((e) => skuKey(e.sku)));
+    for (const s of await catalogShoes()) {
+      const key = nameKey(s.name);
+      if (by.has(key) || here.has(s.key)) continue;
+      by.set(key, { product_id: null, name: s.name, brand: s.brand, category: "sneakers", sku: s.sku, image: s.image, price: 0, sizes: new Set(), sold: 0 });
+    }
   }
   // The well-known lines are in it too, so a typo is fixed ("yezy") at a
   // store that has never had one
@@ -73,17 +86,19 @@ const indexFor = (store) => {
   return index;
 };
 
-// The first photo that loads: the store's own, else one kept from before
-const withPhotos = async (items) => {
+// The first photo that loads: the store's own, our copy of one, else one
+// kept from StockX
+const withPhotos = async (items, noStockx) => {
   const keys = items.flatMap((i) => [urlKeyOf(i.name), `air-${urlKeyOf(i.name)}`]);
   const kept = new Map();
-  if (process.env.STOCKX_STAND_INS !== "off" && keys.length) {
+  if (!noStockx && process.env.STOCKX_STAND_INS !== "off" && keys.length) {
     const rows = await StockxImageCache.findAll({ where: { url_key: keys, image_url: { [Op.ne]: null } }, attributes: ["url_key", "image_url"], raw: true });
     for (const r of rows) kept.set(r.url_key.replace(/^air-/, ""), r.image_url);
   }
+  const ours = await photoFinder();
   return Promise.all(
     items.map(async (item) => {
-      const tries = [item.image, kept.get(urlKeyOf(item.name).replace(/^air-/, ""))].filter(Boolean);
+      const tries = [item.image, ours(item), kept.get(urlKeyOf(item.name).replace(/^air-/, ""))].filter(Boolean);
       const slow = new Promise((r) => setTimeout(r, PHOTO_WAIT_MS, null));
       const image = await Promise.race([slow, (async () => {
         for (const url of tries) if (await loads(url)) return url;
@@ -94,13 +109,11 @@ const withPhotos = async (items) => {
   );
 };
 
-const lookFor = async (store, q) => {
+const lookFor = async (store, q, { noStockx = false } = {}) => {
   const { items, ...how } = findShoes(await indexFor(store), q, 60);
-  // Uploaded sales have clothing in them too, with nothing saying which:
-  // only names from a known shoe line are offered as shoes
-  const shown = items.filter((i) => !i.line && (!i.sale || linesOf(i.name).size)).slice(0, SHOWN);
+  const shown = items.filter((i) => !i.line).slice(0, SHOWN);
   // They all match: ones with a photo first
-  const ready = (await withPhotos(shown)).sort((a, b) => !!b.image - !!a.image);
+  const ready = (await withPhotos(shown, noStockx)).sort((a, b) => !!b.image - !!a.image);
   return {
     ...how,
     items: ready.map(({ sizes, card_kinds, product_id, name, brand, category, sku, image, price, of }) => ({

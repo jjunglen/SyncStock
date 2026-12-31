@@ -4,7 +4,7 @@ import api from "../lib/api.js";
 import { cardImage } from "../lib/cardImage.js";
 import { CARD_KINDS, POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickPicks, readSearch } from "./engine.js";
 import { AlertsHead } from "./account.jsx";
-import { matchWanted, useLookup, useNotHere, withFound } from "./alerts.js";
+import { matchWanted, photosFirst, useLookup, useNotHere, withFound } from "./alerts.js";
 import { Elsewhere, WantedGrid } from "./wanted.jsx";
 import { NO_FILTERS, alertsPath, listPath, readFilters } from "./address.js";
 import { COUNTING, readPlace, savePlace } from "./data.js";
@@ -791,7 +791,7 @@ function NotHereYet({ ask }) {
   const list = useNotHere();
   const words = ask.words.join(" ");
   const found = useLookup(words);
-  const match = useMemo(() => withFound(matchWanted(list || [], ask.words), found, items), [list, ask.words, found, items]);
+  const match = useMemo(() => photosFirst(withFound(matchWanted(list || [], ask.words), found, items)), [list, ask.words, found, items]);
   const names = useMemo(() => match.map((x) => x.name.toLowerCase()), [match]);
   return (
     <>

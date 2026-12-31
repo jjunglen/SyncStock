@@ -1,5 +1,7 @@
 const { searchStockX } = require("../services/stockx.service.js");
 const { withStorePhotos } = require("../services/stockxImages.service.js");
+const { lookFor } = require("../services/shoeFinder.service.js");
+const { noStockx } = require("../middleware/inApp.middleware.js");
 const fetch = require("node-fetch");
 
 const getAuthUrl = (req, res) => {
@@ -64,6 +66,21 @@ const handleOAuthCallback = async (req, res) => {
   }
 };
 
+// The app's answer: shoes this store has had and our photo catalog, in the
+// shape the sell form and the alerts page read StockX's in
+const TYPES = { sneakers: "sneakers", clothing: "apparel", trading_cards: "trading cards" };
+const ownShoes = async (store, q) =>
+  store
+    ? (await lookFor(store, q, { noStockx: true })).items.map((i) => ({
+        productId: `own-${i.sku || i.name}`,
+        title: i.name,
+        brand: i.brand,
+        styleId: i.sku || null,
+        productType: TYPES[i.category] || i.category,
+        image_url: i.image,
+      }))
+    : [];
+
 const STOCKX_VARS = ["STOCKX_CLIENT_ID", "STOCKX_CLIENT_SECRET", "STOCKX_API_KEY", "STOCKX_REFRESH_TOKEN"];
 
 const searchCatalog = async (req, res) => {
@@ -75,6 +92,7 @@ const searchCatalog = async (req, res) => {
         .status(400)
         .json({ success: false, message: "Search for 2 to 80 characters" });
     }
+    if (noStockx(req)) return res.status(200).json({ success: true, data: await ownShoes(req.store, q) });
     if (STOCKX_VARS.some((name) => !process.env[name])) {
       return res
         .status(503)

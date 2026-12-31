@@ -66,6 +66,7 @@ const spell = (w, { words, fixed }) => {
 };
 
 const NICKNAMES = [
+  [/\bairmax\b/g, "air max"], [/\bnew bal\w*/g, "new balance"], [/\btimbs?\b/g, "timberland"], [/\bxt(\d)\b/g, "xt-$1"],
   [/\b(?:air jordan|jordans?|aj|j)\s?(\d{1,2})s?\b/g, "jordan $1"], [/\bjordans\b/g, "jordan"], [/\baf1s?\b/g, "air force 1"],
   [/\bair ?forces?\b(?! 1)/g, "air force 1"], [/\bam\s?(\d{1,2})s?\b/g, "air max $1"], [/\btns?\b/g, "air max plus"], [/\bfoams?\b(?! r)/g, "foamposite"],
   [/\bnbs?\b/g, "new balance"], [/\bfog\b/g, "fear of god"], [/\byzys?\b/g, "yeezy"], [/\bow\b/g, "off-white"],
@@ -81,6 +82,8 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   if (!raw.trim()) return null;
   const wear = isWearStore(items);
   let rest = ` ${raw.toLowerCase().replace(/[’`]/g, "'")} `;
+  // The "max" in "air max 95" is a shoe, not a price (undone with the nicknames)
+  if (wear) rest = rest.replace(/\bair max\b/g, "airmax");
   // "under COP 200,000", "under 200.000": the way other currencies are typed
   if (getCurrency() !== "USD") {
     rest = rest.replace(/\d{1,3}(?:[.,]\d{3})+(?!\d)/g, (n) => n.replace(/[.,]/g, ""));
@@ -130,7 +133,7 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   });
   take(/\b(?:cheap(?:est)?|lowest price|affordable|budget)\b/, () => ((a.cheap = true), ["sort", "Cheapest first"]));
   take(/\b(?:hot )?(?:deals?|steals?|discount(?:ed)?)\b|\b(?:on )?sale\b/, () => ((a.hot = true), ["hot", "Hot deals"]));
-  if (!take(/\b(?:brand new|deadstock|unworn|ds|new(?! balance))\b/, () => ((a.cond = "brand_new"), ["cond", "New"]))) {
+  if (!take(/\b(?:brand new|deadstock|unworn|ds|new(?! bal))\b/, () => ((a.cond = "brand_new"), ["cond", "New"]))) {
     take(/\b(?:pre-? ?owned|used|worn|vnds|second ?hand)\b/, () => ((a.cond = "pre_owned"), ["cond", "Pre-owned"]));
   }
   take(/\b(?:in )?my size\b/, () => ((a.mine = true), ["size", "Your size"]), wear);
@@ -151,7 +154,11 @@ export function readSearch(raw, { items, vocabulary, women = false }) {
   if (a.kind) rest = rest.replace(/\b(?:shoes?|sneakers?|kicks)\b/g, " ");
   else take(/\b(?:shoes?|sneakers?|kicks)\b/, () => ((a.kind = "shoe"), ["kind", "Shoes"]), wear);
 
-  if (wear) for (const [re, to] of NICKNAMES) rest = rest.replace(re, to);
+  if (wear) {
+    for (const [re, to] of NICKNAMES) rest = rest.replace(re, to);
+    // "bred 4s", "black cat 4s": Jordans, unless they named another shoe
+    rest = rest.replace(/\b(\d{1,2})s\b/, /\b(?:jordan|kobes?|lebrons?|kds?|ja)\b/.test(rest) ? "$1" : "jordan $1");
+  }
   const typed = plain(rest).replace(/[^a-z0-9.'&/-]+/g, " ").split(" ").filter((x) => x && x !== "-" && !FILLER.has(x));
   let words = typed.map((w) => spell(w, vocabulary));
   a.fixed = words.join() !== typed.join();

@@ -82,8 +82,8 @@ export const readCatalog = ({ start, items }) =>
       off: market && price <= market * HOT ? Math.round(market - price) : 0,
       // A trading card: raw, sealed, or graded by whom and how high
       ...(graded && { card: true, is_graded: !!graded[0], grading_company: graded[1] || null, grade: graded[2] || null }),
-      // What a search looks through
-      text: plain(`${name} ${brand} ${sku} ${aisle || ""}`),
+      // What a search looks through. The SKU without its dash too: "FV5029141"
+      text: plain(`${name} ${brand} ${sku} ${aisle || ""}${/[^a-z0-9]/i.test(sku) ? ` ${sku.replace(/[^a-z0-9]/gi, "")}` : ""}`),
       // The same names the rest of the site uses (cart, share, alerts)
       product_name: name,
       shopify_product_id: productId,
