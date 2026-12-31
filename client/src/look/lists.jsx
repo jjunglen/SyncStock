@@ -5,7 +5,7 @@ import { cardImage } from "../lib/cardImage.js";
 import { CARD_KINDS, POPULAR, SORTS, facets, isLine, listFor, loosen, models, passes, quickPicks, readSearch } from "./engine.js";
 import { AlertsHead } from "./account.jsx";
 import { matchWanted, photosFirst, useLookup, useNotHere, withFound } from "./alerts.js";
-import { Elsewhere, WantedGrid } from "./wanted.jsx";
+import { Elsewhere, LineAlert, WantedGrid } from "./wanted.jsx";
 import { NO_FILTERS, alertsPath, listPath, readFilters } from "./address.js";
 import { COUNTING, readPlace, savePlace } from "./data.js";
 import { cardSize, isAisle, kindName, kindsOf, sizeLabel, sizeOrder } from "./items.js";
@@ -795,6 +795,7 @@ function NotHereYet({ ask }) {
   const names = useMemo(() => match.map((x) => x.name.toLowerCase()), [match]);
   return (
     <>
+      {found && ask.kind !== "cloth" && <LineAlert words={found.text || words} found={match} />}
       {match.length > 0 && (
         <section aria-label="Not here yet">
           <div className="k-when k-nothere"><h2>Not here yet</h2><span className="k-mute">Get told when it lands</span></div>

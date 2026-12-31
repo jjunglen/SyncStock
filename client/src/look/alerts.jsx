@@ -15,7 +15,7 @@ import { Num } from "./Num.jsx";
 import { MensWomens, Sheet, Switch, YourSize } from "./parts.jsx";
 import { money, useLook } from "./shared.js";
 import { Upcoming } from "./upcoming.jsx";
-import { Elsewhere, Photo, Rail, WantedCards, WantedGrid } from "./wanted.jsx";
+import { Elsewhere, LineAlert, Photo, Rail, WantedCards, WantedGrid } from "./wanted.jsx";
 import { price } from "../lib/currency.js";
 
 const AppQr = lazy(() => import("./AppQr.jsx"));
@@ -144,6 +144,7 @@ function Find({ q, popularOnly }) {
           <LuCheck aria-hidden="true" /><span className="k-grow"><Num n={inStock} /> in stock now for "{said}"</span><LuChevronRight aria-hidden="true" />
         </button>
       )}
+      {q && found && <LineAlert words={said} found={match} />}
       {(!list || (looking && !match.length)) && <div className="k-grid k-ghosts" role="status" aria-label="Loading">{Array.from({ length: 4 }, (_, i) => <span key={i} />)}</div>}
       {popular.length > 0 && <Rail title="Popular here" kind="k-bigrail" total={popular.length} onAll={popular.length > FIRST ? seeAll : null}>
           <WantedCards items={popular.slice(0, FIRST)} plain />

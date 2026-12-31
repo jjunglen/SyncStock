@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { LuBell, LuCheck, LuPlus } from "react-icons/lu";
+import { LuBell, LuCheck, LuChevronRight, LuPlus } from "react-icons/lu";
 import api from "../../lib/api.js";
 
 // Product pop-out: "Every Kobe in my size" for a shoe from a line we know
@@ -73,6 +73,34 @@ export default function LinePickButton({ item, shared }) {
       { notify_size_alerts: on, size_alert_picks: picks },
       true,
     );
+
+  // The new look: one filled row, the same on a shoe's page and in a search
+  if (shared) {
+    const sized = profile.sizes?.length > 0;
+    const row = (Icon, title, say) => (
+      <>
+        <span className="k-linebell"><Icon aria-hidden="true" /></span>
+        <span className="k-grow"><b>{title}</b><span className="k-mute">{say}</span></span>
+      </>
+    );
+    if (!sized) {
+      return <Link className="k-lineall" to="/store/profile">{row(LuBell, `Every ${line} in your size`, "Add your sizes first")}<LuChevronRight aria-hidden="true" /></Link>;
+    }
+    if (info.covered) {
+      return (
+        <div className="k-lineall k-line-on" role="status">
+          {row(LuCheck, `Every ${line} in your size`, "Alert on for new pairs")}
+          {before && <button type="button" className="k-link" disabled={busy} onClick={() => save(before, null, false)}>Undo</button>}
+        </div>
+      );
+    }
+    return (
+      <button type="button" className="k-lineall" data-tap="bell" disabled={busy} onClick={turnOn}>
+        {row(LuBell, `Every ${line} in my size`, "Get told when any new pair lands")}
+        <LuPlus aria-hidden="true" />
+      </button>
+    );
+  }
 
   if (!profile.sizes?.length) {
     return (

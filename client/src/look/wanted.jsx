@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuBell, LuCheck, LuChevronLeft, LuChevronRight, LuFootprints, LuPackage } from "react-icons/lu";
 import api from "../lib/api.js";
+import LinePickButton from "../components/dashboard/LinePickButton.jsx";
 import { cardImage } from "../lib/cardImage.js";
 import { searchAlertPath } from "../lib/searchAlert.js";
 import { categoryFromStockx } from "../lib/stockxCategory.js";
@@ -88,6 +89,14 @@ export function WantedCards({ items, plain }) {
   return items.map((i) => <WantedCard key={`${i.of}${i.name}`} item={i} on={on.has(i.name.toLowerCase())} plain={plain} />);
 }
 export const WantedGrid = (props) => <div className="k-grid"><WantedCards {...props} /></div>;
+
+// "Every Jordan 9 in my size", for a search that names a shoe line, in stock
+// or not. found: what the search turned up; clothing alone isn't a shoe line.
+export function LineAlert({ words, found }) {
+  const { signedIn, shoes, profile, saveProfile } = useLook();
+  if (!signedIn || !shoes || words.length < 3 || (found.length > 0 && !found.some((x) => x.category === "sneakers"))) return null;
+  return <div className="k-linealert"><LinePickButton key={words} item={{ category: "sneakers", product_name: words }} shared={{ profile, saveProfile }} /></div>;
+}
 
 // Shoes the store doesn't list, from StockX, on the same cards as the
 // store's own: a few first, the rest on "Show more"
