@@ -1,5 +1,6 @@
 const { Op } = require("sequelize");
-const { User, Account, AlertEmail, HeldEmail } = require("../models/index.js");
+const { AlertEmail, HeldEmail } = require("../models/index.js");
+const { storeAdmins } = require("./storeAdmins.service.js");
 const { FREE_PLAN, PLAN } = require("./billing.service.js");
 const { sendStoreEmail } = require("./email.service.js");
 const { renderEmail, button, escapeHtml } = require("./emailLayout.js");
@@ -23,15 +24,10 @@ const emailLimitReached = async (store) => {
   const resets = nextMonth().toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const intro = `${store.name} has sent all ${FREE_PLAN.emailLimit} alert emails in this month's Free plan. Shoppers still get in-app and browser alerts, but no more emails go out until ${resets}.`;
   const link = `${process.env.FRONTEND_URL}/dashboard`;
-  const admins = await User.findAll({
-    where: { store_id: store.id, role: "admin" },
-    include: [{ model: Account, attributes: ["email"] }],
-  });
-  for (const admin of admins) {
-    if (!admin.Account?.email) continue;
+  for (const admin of await storeAdmins(store)) {
     await sendStoreEmail({
       fromName: "SyncStock",
-      to: admin.Account.email,
+      to: admin.email,
       subject: `You've used all ${FREE_PLAN.emailLimit} alert emails this month`,
       html: renderEmail({
         preheader: `Alert emails are paused until ${resets}.`,

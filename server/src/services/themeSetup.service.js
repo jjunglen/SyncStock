@@ -1,4 +1,4 @@
-const { User, Account } = require("../models/index.js");
+const { storeAdmins } = require("./storeAdmins.service.js");
 const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
 const { APPS } = require("../utils/shopifyApps.js");
 const { appInstallation } = require("./channel.service.js");
@@ -144,20 +144,16 @@ const emailThemeChange = async (store, status, lost) => {
       : "";
   const intro = `You published a new theme${status.theme_name ? `, ${status.theme_name}` : ""}, and it doesn't have ${what} yet. Shopify keeps app settings per theme, so they don't carry over on their own.`;
 
-  const admins = await User.findAll({
-    where: { store_id: store.id, role: "admin" },
-    include: [{ model: Account, attributes: ["email", "full_name"] }],
-  });
+  const admins = await storeAdmins(store);
   for (const admin of admins) {
-    if (!admin.Account?.email) continue;
     await sendStoreEmail({
       fromName: "SyncStock",
-      to: admin.Account.email,
+      to: admin.email,
       subject: `Your new theme is missing SyncStock's restock alerts ${buttonLost ? "button" : "section"}`,
       html: renderEmail({
         preheader: "One click puts it back. Then click Save in Shopify.",
         heading: "Put restock alerts back on your store",
-        intro: `Hi${admin.Account.full_name ? ` ${escapeHtml(admin.Account.full_name)}` : ""}, ${escapeHtml(intro)}${escapeHtml(sectionNote)}`,
+        intro: `Hi${admin.full_name ? ` ${escapeHtml(admin.full_name)}` : ""}, ${escapeHtml(intro)}${escapeHtml(sectionNote)}`,
         bodyHtml: `${button(action.href, action.label)}
           <p class="ss-muted" style="margin: 16px 0 0; font-size: 13px; color: #a1a1a1;">The link opens your theme editor with it ready. Click Save in Shopify to publish it.</p>`,
         footer: `You're getting this because you run ${escapeHtml(store.name)} on SyncStock. One email per theme.`,

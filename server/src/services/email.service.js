@@ -23,8 +23,38 @@ if (process.env.RESEND_API_KEY) {
   );
 }
 
+// True (with a note in the log) when there's no email key, e.g. locally
+const cantSend = () => {
+  if (!resend) console.warn("Skipping email - Resend not configured");
+  return !resend;
+};
+
+// Sends one email. Resend returns API failures instead of throwing: throw
+// them, so whoever asked can log it or try again.
+const deliver = async (mail, failure) => {
+  const { error } = await resend.emails.send(mail);
+  if (error) throw new Error(error.message || failure);
+};
+
+// The sender: the store's name and own address if it has one. No store: us.
+const sender = (store) =>
+  `${store?.name || "SyncStock"} <${store?.notification_from_email || process.env.RESEND_FROM_EMAIL}>`;
+
+// One-click unsubscribe (RFC 8058), expected by Gmail and Yahoo
+const unsubscribeHeaders = (href) => ({
+  "List-Unsubscribe": `<${href}>`,
+  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+});
+
 const greeting = (account) =>
   `Hi${account.full_name ? ` ${escapeHtml(account.full_name)}` : ""}`;
+// The same in an email's plain-text version
+const plainGreeting = (account) => `Hi${account.full_name ? ` ${account.full_name}` : ""}`;
+// The postal address, under the plain-text version
+const businessLines = () => (businessLine() ? ["", businessLine()] : []);
+// "- Jordan 4 (Size 10 — $200)", its Buy now link and its page
+const plainItem = (store, i) =>
+  `- ${i.product_name} (${itemDetails(store, i)})\n  ${i.buy_url ? `Buy now: ${i.buy_url}\n  ` : ""}${i.shopify_url}`;
 
 // "Size 10M/11.5W — $215"; trading cards have no size
 const itemDetails = (store, item) =>
@@ -34,62 +64,6 @@ const itemDetails = (store, item) =>
 
 const unsubscribeNote = (storeName) =>
   `You're getting this because you set alerts at ${escapeHtml(storeName)}. Change or turn off email alerts anytime in your profile.`;
-
-const sendAlertEmail = async ({ store, account, inventory }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
-
-  const fromEmail =
-    store.notification_from_email || process.env.RESEND_FROM_EMAIL;
-  const fromName = store.name;
-  await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
-    to: account.email,
-    subject: `${inventory.product_name} is back in stock`,
-    html: renderEmail({
-      preheader: `${inventory.product_name} is back at ${fromName}`,
-      heading: "It's back in stock.",
-      intro: `${greeting(account)}, something you're tracking just came back at ${escapeHtml(fromName)}.`,
-      bodyHtml: productCard({
-        name: inventory.product_name,
-        details: itemDetails(store, inventory),
-        imageUrl: inventory.image_url,
-        href: inventory.shopify_url,
-      }),
-      footer: unsubscribeNote(fromName),
-    }),
-  });
-};
-
-const sendPriceDropEmail = async ({ store, account, inventory }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
-
-  const fromEmail =
-    store.notification_from_email || process.env.RESEND_FROM_EMAIL;
-  const fromName = store.name;
-  await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
-    to: account.email,
-    subject: `${inventory.product_name} price drop`,
-    html: renderEmail({
-      preheader: `${inventory.product_name} dropped to ${price(store, inventory.price)}`,
-      heading: "Price drop.",
-      intro: `${greeting(account)}, something you're tracking just got cheaper at ${escapeHtml(fromName)}.`,
-      bodyHtml: productCard({
-        name: inventory.product_name,
-        details: itemDetails(store, inventory),
-        imageUrl: inventory.image_url,
-        href: inventory.shopify_url,
-      }),
-      footer: unsubscribeNote(fromName),
-    }),
-  });
-};
 
 // Two kinds of match, each with its own wording:
 //   alerts — items the shopper set an alert for (has an alert_id)
@@ -159,22 +133,19 @@ const plainText = ({ store, greetingText, intro, parts, both, ctaHref, footer, u
     "",
     ...parts.flatMap(([kind, items], i) => [
       ...(both ? [...(i ? ["--------", ""] : []), DIGEST_KINDS[kind].section.toUpperCase()] : []),
-      ...items.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  ${i.buy_url ? `Buy now: ${i.buy_url}\n  ` : ""}${i.shopify_url}`),
+      ...items.map((i) => plainItem(store, i)),
       "",
     ]),
     `See your matches: ${ctaHref}`,
     "",
     footer,
     `Unsubscribe from alert emails: ${unsubscribeHref}`,
-    ...(businessLine() ? ["", businessLine()] : []),
+    ...businessLines(),
   ].join("\n");
 
 // emailId: the AlertEmail row the digest records once this is sent
 const sendDigestEmail = async ({ store, account, membershipId, emailId = null, alerts: alertItems = [], sizes: sizeItems = [] }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
+  if (cantSend()) return;
 
   // Every link signs the shopper in when tapped (utils/emailLink.js)
   const signed = signedLinker(store, account.id, emailId);
@@ -183,8 +154,6 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
   const alerts = alertItems.map((i) => ({ ...i, shopify_url: signed(i.shopify_url), buy_url: buy(i) }));
   const sizes = sizeItems.map((i) => ({ ...i, shopify_url: signed(i.shopify_url), buy_url: buy(i) }));
 
-  const fromEmail =
-    store.notification_from_email || process.env.RESEND_FROM_EMAIL;
   const fromName = store.name;
   const storeHtml = escapeHtml(fromName);
   const parts = [
@@ -224,10 +193,9 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
   const footer = `${parts.map(([kind]) => DIGEST_KINDS[kind].footer(storeHtml)).join(" ")} Manage alerts in your profile.`;
   const unsubscribeHref = unsubscribeUrl(membershipId);
 
-  // Resend returns API failures instead of throwing — throw so the
-  // digest service can requeue the items
-  const { error } = await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
+  // Throws when it fails, so the digest service can requeue the items
+  await deliver({
+    from: sender(store),
     to: account.email,
     // Lead with the first kind's wording; "+N more" counts every item
     subject: digestSubject(first.subjectLead, allItems),
@@ -242,7 +210,7 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
     }),
     text: plainText({
       store,
-      greetingText: `Hi${account.full_name ? ` ${account.full_name}` : ""}`,
+      greetingText: plainGreeting(account),
       intro: introText,
       parts,
       both,
@@ -250,33 +218,24 @@ const sendDigestEmail = async ({ store, account, membershipId, emailId = null, a
       footer: footerText,
       unsubscribeHref,
     }),
-    // One-click unsubscribe (RFC 8058) — expected by Gmail and Yahoo
-    headers: {
-      "List-Unsubscribe": `<${unsubscribeHref}>`,
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    },
-  });
-  if (error) throw new Error(error.message || "Digest email failed");
+    headers: unsubscribeHeaders(unsubscribeHref),
+  }, "Digest email failed");
 };
 
 // "Dropping soon": a Coming soon item the shopper has an alert for drops
 // in about an hour (dropReminder.service.js). when: "in about an hour".
 // Throws on failure so the caller can log it.
 const sendDropReminderEmail = async ({ store, account, membershipId, item, when, href }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
+  if (cantSend()) return;
   const signed = signedLinker(store, account.id, null);
   const link = signed(href);
-  const fromEmail = store.notification_from_email || process.env.RESEND_FROM_EMAIL;
   const fromName = store.name;
   const brand = brandFor(store);
   const unsubscribeHref = unsubscribeUrl(membershipId);
   const details = item.sizes?.length ? `Sizes: ${item.sizes.join(", ")}` : "";
   const introText = `${item.name} drops ${when} at ${fromName}. You'll get your restock alert the moment it's in stock.`;
-  const { error } = await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
+  await deliver({
+    from: sender(store),
     to: account.email,
     subject: `Dropping soon: ${item.name}`,
     html: renderEmail({
@@ -288,14 +247,10 @@ const sendDropReminderEmail = async ({ store, account, membershipId, item, when,
       unsubscribeHref,
       logoUrl: brand.logoUrl,
     }),
-    text: [`Hi${account.full_name ? ` ${account.full_name}` : ""},`, "", introText, details, "", link, "", `Unsubscribe: ${unsubscribeHref}`, ...(businessLine() ? ["", businessLine()] : [])]
+    text: [`${plainGreeting(account)},`, "", introText, details, "", link, "", `Unsubscribe: ${unsubscribeHref}`, ...businessLines()]
       .join("\n"),
-    headers: {
-      "List-Unsubscribe": `<${unsubscribeHref}>`,
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    },
-  });
-  if (error) throw new Error(error.message || "Drop reminder email failed");
+    headers: unsubscribeHeaders(unsubscribeHref),
+  }, "Drop reminder email failed");
 };
 
 // The weekly reminder (reminderEmail.service.js): what they missed that's
@@ -305,10 +260,7 @@ const REMINDER = {
   picks: { section: "You might like", intro: (n) => (n === 1 ? "we found something new in your size" : `we found ${n} new things in your size`) },
 };
 const sendReminderEmail = async ({ store, account, membershipId, emailId, missed = [], picks = [] }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
+  if (cantSend()) return;
   const signed = signedLinker(store, account.id, emailId);
   const buy = buyLinker(store, account.id, emailId);
   const parts = [["missed", missed], ["picks", picks]]
@@ -322,8 +274,8 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
   const ctaHref = signed(`${storeBaseUrl(store)}/store/dashboard`);
   const unsubscribeHref = unsubscribeUrl(membershipId, "reminders");
   const note = `One reminder a week at most from ${store.name}. Unsubscribing stops these and keeps your alerts on.`;
-  const { error } = await resend.emails.send({
-    from: `${store.name} <${store.notification_from_email || process.env.RESEND_FROM_EMAIL}>`,
+  await deliver({
+    from: sender(store),
     to: account.email,
     subject: digestSubject(firstKind === "missed" ? "Still in stock" : "New in your size", all),
     html: renderEmail({
@@ -338,7 +290,7 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
       logoUrl: brand.logoUrl,
     }),
     text: [
-      `Hi${account.full_name ? ` ${account.full_name}` : ""}, ${say}`,
+      `${plainGreeting(account)}, ${say}`,
       "",
       ...parts.flatMap(([kind, items]) => [
         REMINDER[kind].section.toUpperCase(),
@@ -349,14 +301,10 @@ const sendReminderEmail = async ({ store, account, membershipId, emailId, missed
       "",
       note,
       `Unsubscribe from reminders: ${unsubscribeHref}`,
-      ...(businessLine() ? ["", businessLine()] : []),
+      ...businessLines(),
     ].join("\n"),
-    headers: {
-      "List-Unsubscribe": `<${unsubscribeHref}>`,
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    },
-  });
-  if (error) throw new Error(error.message || "Reminder email failed");
+    headers: unsubscribeHeaders(unsubscribeHref),
+  }, "Reminder email failed");
 };
 
 // "Still in your cart" and "still interested?" (followup.service.js).
@@ -389,8 +337,8 @@ const sendFollowupEmail = async ({ store, account, membershipId, emailId, kind, 
   const unsubscribeHref = unsubscribeUrl(membershipId, "reminders");
   const note = `You're getting this because ${kind === "cart" ? "you left something in your cart" : "you looked at this"} while signed in at ${store.name}. One like it a week at most. Unsubscribing stops reminders and keeps your alerts on.`;
   const cta = `<div style="margin-top: 24px;">${button(ctaHref, words.cta, brand)}</div>`;
-  const { error } = await resend.emails.send({
-    from: `${store.name} <${store.notification_from_email || process.env.RESEND_FROM_EMAIL}>`,
+  await deliver({
+    from: sender(store),
     to: account.email,
     subject: words.subject(items),
     html: renderEmail({
@@ -403,7 +351,7 @@ const sendFollowupEmail = async ({ store, account, membershipId, emailId, kind, 
       logoUrl: brand.logoUrl,
     }),
     text: [
-      `Hi${account.full_name ? ` ${account.full_name}` : ""}, ${say}`,
+      `${plainGreeting(account)}, ${say}`,
       "",
       ...items.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  Buy now: ${i.buy_url}\n  ${i.shopify_url}`),
       "",
@@ -412,14 +360,10 @@ const sendFollowupEmail = async ({ store, account, membershipId, emailId, kind, 
       ...(picks.length ? ["MORE IN YOUR SIZE", ...picks.map((i) => `- ${i.product_name} (${itemDetails(store, i)})\n  ${i.shopify_url}`), ""] : []),
       note,
       `Unsubscribe from reminders: ${unsubscribeHref}`,
-      ...(businessLine() ? ["", businessLine()] : []),
+      ...businessLines(),
     ].join("\n"),
-    headers: {
-      "List-Unsubscribe": `<${unsubscribeHref}>`,
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    },
-  });
-  if (error) throw new Error(error.message || "Cart or interest email failed");
+    headers: unsubscribeHeaders(unsubscribeHref),
+  }, "Cart or interest email failed");
 };
 
 const sendPasswordResetEmail = async ({
@@ -428,19 +372,13 @@ const sendPasswordResetEmail = async ({
   resetUrl,
   googleOnly,
 }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
+  if (cantSend()) return;
 
-  const fromName = store?.name || "SyncStock";
-  const fromEmail =
-    store?.notification_from_email || process.env.RESEND_FROM_EMAIL;
   const ignoreNote = "If you didn't request this, you can safely ignore this email.";
 
   if (googleOnly) {
     await resend.emails.send({
-      from: `${fromName} <${fromEmail}>`,
+      from: sender(store),
       to: account.email,
       subject: `Password reset requested`,
       html: renderEmail({
@@ -454,7 +392,7 @@ const sendPasswordResetEmail = async ({
   }
 
   await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
+    from: sender(store),
     to: account.email,
     subject: `Reset your password`,
     html: renderEmail({
@@ -471,16 +409,12 @@ const sendPasswordResetEmail = async ({
 // Sent right after an email/password signup. Merchants get SyncStock
 // branding; shoppers get the store they signed up with.
 const sendVerificationEmail = async ({ store, account, verifyUrl, merchant = false }) => {
-  if (!resend) {
-    console.warn("Skipping email - Resend not configured");
-    return;
-  }
+  if (cantSend()) return;
   const fromName = merchant ? "SyncStock" : store?.name || "SyncStock";
-  const fromEmail = (!merchant && store?.notification_from_email) || process.env.RESEND_FROM_EMAIL;
   const where = merchant ? "SyncStock" : escapeHtml(fromName);
 
-  const { error } = await resend.emails.send({
-    from: `${fromName} <${fromEmail}>`,
+  await deliver({
+    from: sender(merchant ? null : store),
     to: account.email,
     subject: "Verify your email",
     html: renderEmail({
@@ -495,8 +429,7 @@ const sendVerificationEmail = async ({ store, account, verifyUrl, merchant = fal
 ${verifyUrl}
 
 This link expires in 24 hours. If you didn't sign up, you can ignore this email.`,
-  });
-  if (error) throw new Error(error.message || "Verification email failed");
+  }, "Verification email failed");
 };
 
 // A plain send for one-off emails built elsewhere (weekly report)
@@ -506,15 +439,14 @@ const sendStoreEmail = async ({ fromName, to, subject, html, text, attachments }
     console.warn(`Skipping email (Resend not configured): ${subject}`);
     return;
   }
-  const { error } = await resend.emails.send({
+  await deliver({
     from: `${fromName} <${process.env.RESEND_FROM_EMAIL}>`,
     to,
     subject,
     html,
     text,
     ...(attachments?.length && { attachments }),
-  });
-  if (error) throw new Error(error.message || "Email failed");
+  }, "Email failed");
 };
 
 // Internal notices for the SyncStock team (e.g. Shopify data requests).
@@ -525,15 +457,14 @@ const sendOpsEmail = async ({ subject, text, html, replyTo }) => {
     console.warn(`Skipping ops email (Resend not configured): ${subject}`);
     return;
   }
-  const { error } = await resend.emails.send({
+  await deliver({
     from: `SyncStock <${process.env.RESEND_FROM_EMAIL}>`,
     to: process.env.OPS_EMAIL || "support@syncstock.io",
     subject,
     text,
     ...(html && { html }),
     ...(replyTo && { replyTo }),
-  });
-  if (error) throw new Error(error.message || "Ops email failed");
+  }, "Ops email failed");
 };
 
 // A store installed, reinstalled or uninstalled SyncStock: a heads-up to
@@ -590,8 +521,6 @@ module.exports = {
   sendOpsEmail,
   sendStoreEventEmail,
   sendVerificationEmail,
-  sendAlertEmail,
-  sendPriceDropEmail,
   sendDigestEmail,
   sendDropReminderEmail,
   sendReminderEmail,

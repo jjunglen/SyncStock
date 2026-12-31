@@ -1,4 +1,4 @@
-const { shopperVisible } = require("../services/channel.service.js");
+const { inStock } = require("../services/inStock.service.js");
 const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
 const { sequelize, Account, User, Store, Inventory, DeviceToken } = require("../models/index.js");
@@ -193,11 +193,7 @@ const inYourSizes = async (store, sizes) => {
   if (!sizes || sizes.length === 0) return 0;
   return Inventory.count({
     where: {
-      store_id: store.id,
-      ...shopperVisible(store),
-      available: { [Op.gt]: 0 },
-      image_url: { [Op.ne]: null },
-      category: { [Op.in]: enabledCategories(store).filter((c) => c !== "trading_cards") },
+      ...inStock(store, { [Op.in]: enabledCategories(store).filter((c) => c !== "trading_cards") }),
       size: { [Op.in]: sizes },
     },
     distinct: true,

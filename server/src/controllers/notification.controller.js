@@ -1,32 +1,11 @@
-const { NotificationLog, User } = require("../models/index.js");
+const { NotificationLog } = require("../models/index.js");
+const { requireMembership } = require("../utils/membership.js");
 const { getPagination, buildMeta } = require("../utils/pagination.js");
-
-// Resolves the store-scoped User (membership) row for the logged-in
-// Account — NotificationLog.user_id points here, not at Account directly
-const resolveMembership = async (req, res) => {
-  if (!req.account || !req.store) {
-    res.status(401).json({ success: false, message: "Not logged in" });
-    return null;
-  }
-
-  const membership = await User.findOne({
-    where: { account_id: req.account.id, store_id: req.store.id },
-  });
-
-  if (!membership) {
-    res
-      .status(403)
-      .json({ success: false, message: "Not a member of this store" });
-    return null;
-  }
-
-  return membership;
-};
 
 // GET /api/notifications?page=1&limit=20 — in-app notifications for this user, this store
 const getNotifications = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     const { page, limit, offset } = getPagination(req.query);
@@ -58,7 +37,7 @@ const getNotifications = async (req, res) => {
 // PUT /api/notifications/:id/read
 const markAsRead = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     const notification = await NotificationLog.findOne({
@@ -95,7 +74,7 @@ const markAsRead = async (req, res) => {
 // PUT /api/notifications/read-all
 const markAllAsRead = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     await NotificationLog.update(
@@ -119,7 +98,7 @@ const markAllAsRead = async (req, res) => {
 // DELETE /api/notifications/:id
 const deleteNotification = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     const notification = await NotificationLog.findOne({
@@ -152,7 +131,7 @@ const deleteNotification = async (req, res) => {
 // DELETE /api/notifications
 const deleteAllNotifications = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     await NotificationLog.destroy({

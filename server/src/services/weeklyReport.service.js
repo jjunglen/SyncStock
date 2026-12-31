@@ -1,5 +1,6 @@
 const { QueryTypes } = require("sequelize");
-const { sequelize, Store, User, Account } = require("../models/index.js");
+const { sequelize, Store } = require("../models/index.js");
+const { storeAdmins } = require("./storeAdmins.service.js");
 const { renderEmail, button, escapeHtml } = require("./emailLayout.js");
 const { sendStoreEmail } = require("./email.service.js");
 const { enabledCategories } = require("../utils/storeSettings.js");
@@ -57,22 +58,18 @@ const sendWeeklyReport = async (store) => {
   const rows = await mostWanted(store);
   if (rows.length === 0) return false; // nothing waiting — no email
 
-  const admins = await User.findAll({
-    where: { store_id: store.id, role: "admin" },
-    include: [{ model: Account, attributes: ["email", "full_name"] }],
-  });
+  const admins = await storeAdmins(store);
   const total = rows.reduce((sum, r) => sum + r.waiting, 0);
 
   for (const admin of admins) {
-    if (!admin.Account?.email) continue;
     await sendStoreEmail({
       fromName: "SyncStock",
-      to: admin.Account.email,
+      to: admin.email,
       subject: `Most wanted at ${store.name} this week: ${rows[0].product_name}`,
       html: renderEmail({
         preheader: `${total} shopper alerts are waiting on sizes you don't have in stock`,
         heading: "Most wanted this week",
-        intro: `Hi${admin.Account.full_name ? ` ${escapeHtml(admin.Account.full_name)}` : ""}, these are the sizes the most ${escapeHtml(store.name)} shoppers are waiting on that aren't in stock. Stock any of them and those shoppers get an alert right away.`,
+        intro: `Hi${admin.full_name ? ` ${escapeHtml(admin.full_name)}` : ""}, these are the sizes the most ${escapeHtml(store.name)} shoppers are waiting on that aren't in stock. Stock any of them and those shoppers get an alert right away.`,
         bodyHtml: reportHtml(store, rows),
         footer: "Sent every Monday. Turn it off in Store settings.",
       }),

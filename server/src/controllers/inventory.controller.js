@@ -1,4 +1,5 @@
 const { shopperVisible } = require("../services/channel.service.js");
+const { inStock } = require("../services/inStock.service.js");
 const { isTeam } = require("../utils/team.js");
 const { Op, fn, col, literal } = require("sequelize");
 const { Inventory, ProductView, ProductDrop, sequelize } = require("../models/index.js");
@@ -21,13 +22,7 @@ const CATEGORIES = Inventory.getAttributes().category.values;
 // category finds nothing.
 // (A mostly-"other" store's stray sneakers and clothing are listed under
 // "other": services/categoryFold.service.js)
-const listable = (store, category) => ({
-  store_id: store.id,
-  ...shopperVisible(store), // sales-channel stores: published to SyncStock only
-  available: { [Op.gt]: 0 },
-  image_url: { [Op.ne]: null },
-  category: categoryWhere(store, category),
-});
+const listable = (store, category) => inStock(store, categoryWhere(store, category));
 
 // Brand, condition and price filters, shared by Browse and In stock.
 // Condition: brand new or pre-owned; items listed as "either" count as

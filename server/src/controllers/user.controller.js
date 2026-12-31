@@ -1,4 +1,5 @@
-const { Account, User, NotifyPace } = require("../models/index.js");
+const { Account, NotifyPace } = require("../models/index.js");
+const { requireMembership } = require("../utils/membership.js");
 const { PACES, isZone } = require("../utils/notifyPace.js");
 const {
   CATALOG,
@@ -24,23 +25,6 @@ const { endSession, clearSessionCookies } = require("../utils/session.js");
 
 const OWNER_NOTE = "This login owns a store, so it can't be deleted here. Uninstall SyncStock in Shopify first, or email hello@syncstock.io and we'll help.";
 
-const resolveMembership = async (req, res) => {
-  if (!req.account || !req.store) {
-    res.status(401).json({ success: false, message: "Not logged in" });
-    return null;
-  }
-  const membership = await User.findOne({
-    where: { account_id: req.account.id, store_id: req.store.id },
-  });
-  if (!membership) {
-    res
-      .status(403)
-      .json({ success: false, message: "Not a member of this store" });
-    return null;
-  }
-  return membership;
-};
-
 // "How often" for new arrivals, and the time zone their browser reported
 const paceOf = async (userId) => {
   const row = await NotifyPace.findByPk(userId, { attributes: ["pace", "timezone"] });
@@ -49,7 +33,7 @@ const paceOf = async (userId) => {
 
 const getProfile = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
     return res.status(200).json({
       success: true,
@@ -82,7 +66,7 @@ const getProfile = async (req, res) => {
 
 const updateProfile = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     const {
@@ -213,7 +197,7 @@ const VERSION_WORDS = new Set(["women", "womens", "wmns", "s", "w", "gs", "ps", 
 //          typed when no line answers it
 const suggestPicks = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
     const q = String(req.query.q || "").replace(/\s+/g, " ").trim().slice(0, 40);
     const { items, catalog, mined, soldNames, vocab } = await storeLines(req.store.id);
@@ -374,7 +358,7 @@ const suggestPicks = async (req, res) => {
 //   { line, covered, everything }
 const pickLineForProduct = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
     const product = String(req.query.product || "").slice(0, 300);
     const line = lineFor(product);
@@ -397,7 +381,7 @@ const pickLineForProduct = async (req, res) => {
 // DELETE /api/users/profile — leaves this store only
 const deleteAccount = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
     if (membership.role === "admin") return res.status(409).json({ success: false, code: "OWNS_STORE", message: OWNER_NOTE });
     await leaveStore(membership);

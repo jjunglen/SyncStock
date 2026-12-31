@@ -1,7 +1,7 @@
 const { Op, fn, col } = require("sequelize");
 const { Inventory } = require("../models/index.js");
 const { enabledCategories } = require("../utils/storeSettings.js");
-const { shopperVisible } = require("./channel.service.js");
+const { inStock } = require("./inStock.service.js");
 
 // Smart categories. The keyword rules (utils/categorize.js) are tuned for
 // sneaker and streetwear stores, so a home store gets a few strays: a shoe
@@ -27,13 +27,7 @@ const categoryFold = async (store) => {
   let fold = [];
   if (shown.includes("other")) {
     const rows = await Inventory.findAll({
-      where: {
-        store_id: store.id,
-        ...shopperVisible(store),
-        available: { [Op.gt]: 0 },
-        image_url: { [Op.ne]: null },
-        category: { [Op.in]: shown },
-      },
+      where: inStock(store),
       attributes: ["category", [fn("COUNT", col("id")), "count"]],
       group: ["category"],
       raw: true,

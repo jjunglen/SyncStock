@@ -1,5 +1,6 @@
 const { QueryTypes, Op } = require("sequelize");
-const { sequelize, Store, User, Account, Inventory } = require("../models/index.js");
+const { sequelize, Store, Inventory } = require("../models/index.js");
+const { storeAdmins } = require("./storeAdmins.service.js");
 const { storyStyle, sizeLine, priceLine } = require("../utils/storyDetails.js");
 
 // The image and zip packages load on first use, not at server start — if
@@ -12,9 +13,8 @@ const zipArchive = async (options) => {
 };
 const { renderEmail, button, escapeHtml } = require("./emailLayout.js");
 const { sendStoreEmail } = require("./email.service.js");
-const { enabledCategories } = require("../utils/storeSettings.js");
 const { signStoriesToken } = require("../utils/jwt.js");
-const { shopperVisible } = require("./channel.service.js");
+const { inStock } = require("./inStock.service.js");
 const { withStoryLinks } = require("./storyLink.service.js");
 const { prepare, filterRows } = require("./storyFilters.js");
 
@@ -98,21 +98,12 @@ const findNewArrivals = async (store, from, to, { links = true } = {}) => {
   return links ? withStoryLinks(store, items) : items;
 };
 
-// Sizes a story can show: in stock, with a photo, in a category the store shows
-const postable = (store) => ({
-  store_id: store.id,
-  ...shopperVisible(store), // sales-channel stores: published to SyncStock only
-  available: { [Op.gt]: 0 },
-  image_url: { [Op.ne]: null },
-  category: { [Op.in]: enabledCategories(store) },
-});
-
 // Story items for these products, in the order given; ones that can't be
 // posted are left out
 const itemsFor = async (store, ids) => {
   if (ids.length === 0) return [];
   const variants = await Inventory.findAll({
-    where: { ...postable(store), shopify_product_id: { [Op.in]: ids } },
+    where: { ...inStock(store), shopify_product_id: { [Op.in]: ids } },
     order: [["created_at", "ASC"]],
   });
   const byProduct = new Map();
@@ -151,7 +142,7 @@ const inventoryRows = (store) => {
   if (hit && Date.now() - hit.at < ROWS_MS) return hit.rows;
   for (const [id, kept] of rowsCache) if (Date.now() - kept.at >= ROWS_MS) rowsCache.delete(id);
   const rows = Inventory.findAll({
-    where: postable(store),
+    where: inStock(store),
     attributes: ["shopify_product_id", "product_name", "sku", "category", "condition", "brand", "size", "price", "created_at"],
     raw: true,
   }).then(prepare);
@@ -367,14 +358,6 @@ const sendStoriesEmail = async (store, { from, to, recipients, items: given, lim
   return count;
 };
 
-const storeAdmins = async (store) => {
-  const admins = await User.findAll({
-    where: { store_id: store.id, role: "admin" },
-    include: [{ model: Account, attributes: ["email", "full_name"] }],
-  });
-  return admins.map((a) => a.Account).filter((a) => a?.email);
-};
-
 // One store's pending stories, if it's time. The window always starts
 // where the last email stopped, so nothing is skipped or sent twice.
 //   daily (9am run):     send anything new
@@ -439,13 +422,7 @@ const sendBatchStories = async () => {
 // The latest in-stock product, for the settings page preview
 const latestItem = async (store) => {
   const newest = await Inventory.findOne({
-    where: {
-      store_id: store.id,
-      ...shopperVisible(store),
-      available: { [Op.gt]: 0 },
-      image_url: { [Op.ne]: null },
-      category: { [Op.in]: enabledCategories(store) },
-    },
+    where: inStock(store),
     order: [["created_at", "DESC"]],
   });
   if (!newest) return null;

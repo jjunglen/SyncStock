@@ -1,8 +1,7 @@
 const zlib = require("zlib");
 const { promisify } = require("util");
-const { Op } = require("sequelize");
 const { Inventory } = require("../models/index.js");
-const { shopperVisible } = require("../services/channel.service.js");
+const { inStock } = require("../services/inStock.service.js");
 const { withDeals } = require("../services/dealBadge.service.js");
 const { categoryWhere, asShown } = require("../services/categoryFold.service.js");
 const { departmentOf } = require("../utils/departments.js");
@@ -68,13 +67,7 @@ const toSlim = (items) => {
 
 const build = async (store) => {
   const rows = await Inventory.findAll({
-    where: {
-      store_id: store.id,
-      ...shopperVisible(store),
-      available: { [Op.gt]: 0 },
-      image_url: { [Op.ne]: null },
-      category: categoryWhere(store),
-    },
+    where: inStock(store, categoryWhere(store)),
     attributes: ["id", "shopify_product_id", "product_name", "brand", "category", "size", "price", "condition", "created_at", "image_url", "image_urls", "sku", "description", "attributes", "is_graded", "grading_company", "grade"],
     order: [["created_at", "DESC"]],
     limit: MAX_ITEMS,

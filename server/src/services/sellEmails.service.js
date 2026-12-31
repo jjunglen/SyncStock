@@ -1,4 +1,4 @@
-const { User, Account } = require("../models/index.js");
+const { storeAdmins } = require("./storeAdmins.service.js");
 const { sendStoreEmail } = require("./email.service.js");
 const { renderEmail, itemRow, button, escapeHtml } = require("./emailLayout.js");
 const { storeBaseUrl } = require("../utils/storeUrl.js");
@@ -25,13 +25,7 @@ const safely = async (label, fn) => {
   }
 };
 
-const adminEmails = async (store) => {
-  const admins = await User.findAll({
-    where: { store_id: store.id, role: "admin" },
-    include: [{ model: Account, attributes: ["email"] }],
-  });
-  return [...new Set(admins.map((a) => a.Account?.email).filter(Boolean))];
-};
+const adminEmails = async (store) => [...new Set((await storeAdmins(store)).map((a) => a.email))];
 
 const itemDetails = (item) =>
   [`Size ${item.size}`, CONDITION[item.condition], item.box === "original" ? null : item.box === "none" ? "no box" : "damaged box"]

@@ -1,4 +1,4 @@
-const { User, Account } = require("../models/index.js");
+const { storeAdmins } = require("./storeAdmins.service.js");
 const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
 const { PLANS, EXTRA_TEXT, monthlyPrice, isPaid } = require("../utils/plans.js");
 
@@ -44,15 +44,9 @@ const exemptShops = () =>
 
 const isBillingExempt = async (store) => {
   if (store.shopify_domain && exemptShops().includes(store.shopify_domain.toLowerCase())) return true;
-  const admins = await User.findAll({
-    where: { store_id: store.id, role: "admin" },
-    include: [{ model: Account, attributes: ["email"] }],
-  });
   const exempt = exemptEmails();
-  return admins.some((a) => exempt.includes((a.Account?.email || "").toLowerCase()));
+  return (await storeAdmins(store)).some((a) => exempt.includes(a.email.toLowerCase()));
 };
-
-
 
 // Shopify development stores (for testing) can't be charged for real, so
 // they get test charges — approved the same way, but never billed. Real

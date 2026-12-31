@@ -1,13 +1,13 @@
 const { Op } = require("sequelize");
-const { sequelize, Alert, User, Inventory, StockxImageCache } = require("../models/index.js");
+const { sequelize, Alert, Inventory, StockxImageCache } = require("../models/index.js");
+const { requireMembership } = require("../utils/membership.js");
 const {
   isValidSize,
   isValidPrice,
   requireFields,
 } = require("../utils/validate.js");
 const { getUserAlertStats, meetsPreferences } = require("../services/alert.service.js");
-const { shopperVisible } = require("../services/channel.service.js");
-const { enabledCategories } = require("../utils/storeSettings.js");
+const { inStock } = require("../services/inStock.service.js");
 const { sameSize } = require("../utils/otherSizes.js");
 const { otherSizeChart } = require("../services/otherSizeChart.service.js");
 const { cleanCardPrefs, alertCardPrefs } = require("../utils/cardDetails.js");
@@ -46,26 +46,9 @@ const cardPrefsFrom = (body, current = {}) => {
 
 const ALERT_CATEGORIES = Alert.getAttributes().category.values;
 
-const resolveMembership = async (req, res) => {
-  if (!req.account || !req.store) {
-    res.status(401).json({ success: false, message: "Not logged in" });
-    return null;
-  }
-  const membership = await User.findOne({
-    where: { account_id: req.account.id, store_id: req.store.id },
-  });
-  if (!membership) {
-    res
-      .status(403)
-      .json({ success: false, message: "Not a member of this store" });
-    return null;
-  }
-  return membership;
-};
-
 const getAlerts = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
     const alerts = await fillMissingImages(
       req.store,
@@ -86,7 +69,7 @@ const getAlerts = async (req, res) => {
 
 const getAlert = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
     const alert = await Alert.findOne({
       where: { id: req.params.id, store_id: req.store.id },
@@ -164,11 +147,7 @@ const withInStock = async (store, list) => {
   const names = [...new Set(exact.map((a) => a.product_name.toLowerCase()))];
   const rows = await Inventory.findAll({
     where: {
-      store_id: store.id,
-      ...shopperVisible(store),
-      available: { [Op.gt]: 0 },
-      image_url: { [Op.ne]: null },
-      category: { [Op.in]: enabledCategories(store) },
+      ...inStock(store),
       [Op.and]: sequelize.where(sequelize.fn("lower", sequelize.col("product_name")), { [Op.in]: names }),
     },
     order: [["price", "ASC"]],
@@ -207,7 +186,7 @@ const SNEAKER_SIZE_RE = /^\d{1,2}(\.5)?M(\/\d{1,2}(\.5)?W)?$/;
 
 const createAlert = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     let {
@@ -390,7 +369,7 @@ const createAlert = async (req, res) => {
 
 const updateAlert = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     const alert = await Alert.findOne({
@@ -469,7 +448,7 @@ const updateAlert = async (req, res) => {
 
 const deleteAlert = async (req, res) => {
   try {
-    const membership = await resolveMembership(req, res);
+    const membership = await requireMembership(req, res);
     if (!membership) return;
 
     const alert = await Alert.findOne({
