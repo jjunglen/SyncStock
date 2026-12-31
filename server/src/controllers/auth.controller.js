@@ -106,14 +106,18 @@ const signup = async (req, res) => {
             if (!account.password) {
                 return res.status(400).json({
                     success: false,
-                    message: "This email uses Google sign-in. Please continue with Google instead",
+                    message: "You already have an account with this email. Continue with the Google or Apple button you signed up with.",
 
                 })
             }
 
             const validPassword = await bcrypt.compare(password, account.password);
             if (!validPassword) {
-                return res.status(401).json({ success: false, message: "Incorrect password"})
+                return res.status(401).json({
+                    success: false,
+                    code: "ACCOUNT_EXISTS",
+                    message: "You already have an account with this email. Log in with your password, or reset it if you forgot it.",
+                })
             }
         } else {
             const hashPassword = await bcrypt.hash(password, 10);

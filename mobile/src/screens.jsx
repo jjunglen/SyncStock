@@ -4,6 +4,7 @@ import { FcGoogle } from "react-icons/fc";
 import { LuBell, LuChevronLeft, LuChevronRight, LuCloudOff, LuEye, LuEyeOff, LuLink, LuMail, LuPlus, LuScanLine, LuSearch, LuX } from "react-icons/lu";
 import { SIZES_BY_CATEGORY } from "../../client/src/lib/categories.js";
 import { sizeLabel } from "../../client/src/look/items.js";
+import { nextField } from "../../client/src/lib/easyKeyboard.js";
 import { useLeave } from "../../client/src/look/leave.js";
 import Preview from "../../client/src/look/preview.jsx";
 import { SAMPLE_KINDS } from "../../client/src/look/previewKinds.js";
@@ -286,6 +287,11 @@ export function Email({ at, show, signedIn }) {
       const res = await ask("POST", "/auth/signup", { body: { email, password: form.password, full_name: form.name.trim() }, store: store.subdomain });
       if (res.ok && res.data?.needs_verification) return show("verify", { store, to, email, password: form.password });
       if (res.ok) return logIn(email);
+      // They have one already: over to logging in, with the email kept
+      if (res.code === "ACCOUNT_EXISTS") {
+        turn("login");
+        setForm({ ...form, password: "" });
+      }
       setError(res.message);
     } else return logIn(email);
     setBusy(false);
@@ -302,12 +308,12 @@ export function Email({ at, show, signedIn }) {
     <main className="s-page">
       <Back onClick={() => (mode === "forgot" ? turn("login") : show("signin", at))} />
       <Head title={title}>{mode === "forgot" ? "We'll email you a link to set a new one." : store ? `For alerts from ${store.name} and any other store you follow.` : "The same login as on a store's site."}</Head>
-      <form className="s-form" onSubmit={send} noValidate>
+      <form className="s-form" onSubmit={send} onKeyDown={nextField} noValidate>
         {mode === "signup" && <label>Name<input value={form.name} onChange={put("name")} autoComplete="name" enterKeyHint="next" /></label>}
-        <label>Email<input type="email" value={form.email} onChange={put("email")} autoComplete="username" autoCapitalize="none" autoCorrect="off" enterKeyHint="next" /></label>
+        <label>Email<input type="email" value={form.email} onChange={put("email")} autoComplete="username" autoCapitalize="none" autoCorrect="off" enterKeyHint={mode === "forgot" ? "go" : "next"} /></label>
         {mode !== "forgot" && (
           <label>Password
-            <span className="s-pass"><input type={seen ? "text" : "password"} value={form.password} onChange={put("password")} autoComplete={mode === "signup" ? "new-password" : "current-password"} autoCapitalize="none" /><button type="button" aria-label={seen ? "Hide password" : "Show password"} onClick={() => setSeen(!seen)}>{seen ? <LuEyeOff /> : <LuEye />}</button></span>
+            <span className="s-pass"><input type={seen ? "text" : "password"} value={form.password} onChange={put("password")} autoComplete={mode === "signup" ? "new-password" : "current-password"} autoCapitalize="none" enterKeyHint="go" /><button type="button" aria-label={seen ? "Hide password" : "Show password"} onClick={() => setSeen(!seen)}>{seen ? <LuEyeOff /> : <LuEye />}</button></span>
             {mode === "signup" && <small>At least 8 characters, with a number</small>}
           </label>
         )}

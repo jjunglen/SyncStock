@@ -140,12 +140,21 @@ export default function CustomerAuthForm({ initialMode = "login" }) {
         navigate(redirectTo || "/store/dashboard", { replace: true });
         return;
       }
-      const res = await api.post("/auth/signup", {
-        email,
-        password,
-        full_name: fullName,
-        redirect: redirectTo, // where the verification link sends them
-      });
+      const res = await api
+        .post("/auth/signup", {
+          email,
+          password,
+          full_name: fullName,
+          redirect: redirectTo, // where the verification link sends them
+        })
+        .catch((err) => {
+          // They have one already: over to logging in, with the email kept
+          if (err.response?.data?.code === "ACCOUNT_EXISTS") {
+            localStorage.setItem(EMAIL_KEY, email);
+            switchMode("login");
+          }
+          throw err; // shown above the form
+        });
       setLastLoginMethod("password");
       // New accounts verify their email first; the link then continues
       // to picking sizes and on to where they were headed

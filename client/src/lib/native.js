@@ -1,3 +1,5 @@
+import { installEasyKeyboard } from "./easyKeyboard.js";
+
 // The site's side of the SyncStock phone app (mobile/). Inside the app,
 // window.Capacitor is there on every *.syncstock.io page, with the phone's
 // own features as plugins. In a browser all of this does nothing.
@@ -74,6 +76,7 @@ export const openLink = (url) => {
 
 export function setupNative() {
   if (!native()) return;
+  installEasyKeyboard(plugin("Keyboard"));
   // Edge to edge: look.css keeps clear of the clock and the home bar
   document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
   document.documentElement.classList.add("k-native");
