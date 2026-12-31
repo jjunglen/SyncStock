@@ -11,7 +11,7 @@ const { isCategoryEnabled } = require("../utils/storeSettings.js");
 // drop time (ProductDrop, set by the merchant), each shopper with a
 // matching alert hears once — by email and in-app/push, following the
 // same switches as their restock alerts. The restock alert itself still
-// goes out when the stock lands. Runs every minute (server.js).
+// goes out when the stock lands. Runs every minute (jobs/index.js).
 // A drop time set less than an hour ahead is reminded right away.
 const WINDOW_MS = 60 * 60 * 1000;
 

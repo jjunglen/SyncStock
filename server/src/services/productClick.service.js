@@ -7,7 +7,7 @@ const { isTeam } = require("../utils/team.js");
 // soon item's details) for the platform admin's "Most clicked". One row
 // per person per product per day, with how many times they opened it.
 // No names or emails: `visitor` is an account id or an anonymous hash.
-// Rows older than 90 days are deleted nightly (server.js).
+// Rows older than 90 days are deleted nightly (jobs/nightly.js).
 const SOURCES = ["page", "popup", "coming_soon"];
 
 // POST /api/inventory/clicks { product_id, source } — public. Answers at

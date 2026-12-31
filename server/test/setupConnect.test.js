@@ -17,7 +17,7 @@ billing.subscriptionStatus = async () => "ACTIVE";
 require("../src/services/catalogSync.service.js").syncCatalog = async () => (calls.push("sync"), { products: 0 });
 models.SetupEvent.findOne = async () => null;
 models.SetupEvent.create = async () => {};
-const { selectPlan, billingCallback } = require("../src/controllers/store.controller.js");
+const { selectPlan, billingCallback } = require("../src/controllers/onboarding.controller.js");
 
 const makeStore = (more = {}) => ({
   id: "11111111-1111-1111-1111-111111111111", shopify_app: "public", shopify_domain: "x.myshopify.com",

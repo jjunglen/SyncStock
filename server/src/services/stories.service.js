@@ -394,7 +394,7 @@ const processStore = async (store, { atNine }) => {
 const storesWithStories = (where = {}) =>
   Store.findAll({ where: { status: "active", uninstalled_at: null, instagram_stories: true, ...where } });
 
-// 9am Central (server.js): every store with stories on
+// 9am Central (jobs/index.js): every store with stories on
 const sendDailyStories = async () => {
   const stores = await storesWithStories();
   let sent = 0;
@@ -408,7 +408,7 @@ const sendDailyStories = async () => {
   console.log(`Instagram stories emails sent for ${sent} of ${stores.length} stores`);
 };
 
-// Every 5 minutes (server.js): stores that want stories after each batch
+// Every 5 minutes (jobs/index.js): stores that want stories after each batch
 const sendBatchStories = async () => {
   for (const store of await storesWithStories({ story_frequency: "batch" })) {
     try {

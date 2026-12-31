@@ -12,24 +12,23 @@ const {
   initiateShopifyConnect,
   handleShopifyCallback,
   checkDomain,
-  updateSubdomain,
-  selectPlan,
-  getPlanUsage,
-  upgradePlan,
-  getOnboarding,
-  getStore,
-  getCustomers,
-  removeCustomer,
-  getMyStore,
-  billingCallback,
-  goToStore,
-  scanInStore,
   shopifyAppEntry,
   shopifyAppsStatus,
   reauthorizeShopify,
   allowThemeAccess,
   shopifyTokenExchange,
-} = require("../controllers/store.controller.js");
+} = require("../controllers/shopifyInstall.controller.js");
+const {
+  updateSubdomain,
+  selectPlan,
+  getPlanUsage,
+  upgradePlan,
+  getOnboarding,
+  billingCallback,
+} = require("../controllers/onboarding.controller.js");
+const { goToStore, scanInStore } = require("../controllers/storeLinks.controller.js");
+const { getStore, getMyStore } = require("../controllers/store.controller.js");
+const { getCustomers, removeCustomer } = require("../controllers/customers.controller.js");
 const {
   requireShopifyStore,
   getChannel,

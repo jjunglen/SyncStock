@@ -16,7 +16,7 @@ const { renderEmail, button, escapeHtml } = require("./emailLayout.js");
 // opens Store settings or the dashboard. The dashboard then offers the
 // one-click link, and a theme change that dropped it sends one email.
 
-// Read-only theme access. Asked for on install (store.controller.js
+// Read-only theme access. Asked for on install (shopifyInstall.controller.js
 // appScopes); stores connected before it approve it once.
 const THEME_SCOPES = ["read_themes"];
 const hasThemeScope = (scopes) => THEME_SCOPES.every((s) => scopes.includes(s));

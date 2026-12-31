@@ -5,7 +5,7 @@ const { sequelize } = require("../config/database.js");
 // platform admin's "What shoppers search" monitor. No names or emails:
 // `visitor` is an account id or an anonymous hash, only used to merge
 // one person's typing ("jor", "jordan 4") into a single row. Rows older
-// than 90 days are deleted nightly (server.js).
+// than 90 days are deleted nightly (jobs/nightly.js).
 const SearchLog = sequelize.define(
   "SearchLog",
   {

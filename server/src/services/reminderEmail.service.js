@@ -12,7 +12,7 @@ const { matchesAnyPick, lineFor, brandOf } = require("../utils/shoeLines.js");
 //   missed — what we told them about in the last two weeks that's still in
 //            stock and they haven't bought
 //   picks  — new in their size and like what they track or have bought
-// Thursdays at 11am Central (server.js), for stores that turned it on.
+// Thursdays at 11am Central (jobs/index.js), for stores that turned it on.
 //
 // It's a marketing email, so: one a week at most per shopper whatever
 // number of stores they follow, its own unsubscribe (their alerts stay on),
@@ -150,7 +150,7 @@ const remindShopper = async (memberships, stores, now) => {
   return false;
 };
 
-// Runs from the Thursday cron (server.js). pauseMs: between emails, so
+// Runs from the Thursday cron (jobs/index.js). pauseMs: between emails, so
 // Resend's rate limit isn't hit.
 const sendReminders = async ({ now = Date.now(), pauseMs = 600 } = {}) => {
   const found = (await Store.findAll({ where: { status: "active", uninstalled_at: null, reminder_emails: true } })).filter(canSendReminders);

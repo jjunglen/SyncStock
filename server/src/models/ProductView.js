@@ -4,7 +4,7 @@ const { sequelize } = require("../config/database.js");
 // "This shopper looked at this product" — one row per shopper per product
 // (all its sizes), refreshed on every look. Powers the product pop-out's
 // "3 people viewed this in the last 24 hours". Only ever counted, never
-// listed; rows older than 7 days are deleted nightly (server.js).
+// listed; rows older than 7 days are deleted nightly (jobs/nightly.js).
 const ProductView = sequelize.define(
   "ProductView",
   {

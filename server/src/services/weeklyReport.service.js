@@ -86,7 +86,7 @@ const sendWeeklyReport = async (store) => {
   return true;
 };
 
-// Runs from the Monday cron (server.js)
+// Runs from the Monday cron (jobs/index.js)
 const sendWeeklyReports = async () => {
   const stores = await Store.findAll({ where: { status: "active", weekly_report: true } });
   let sent = 0;

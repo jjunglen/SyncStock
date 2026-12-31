@@ -34,7 +34,7 @@ fake("../src/models/index.js", new Proxy({
 }, { get: (all, name) => all[name] || model }));
 
 const { getCustomerCount } = require("../src/controllers/analytics.controller.js");
-const { getCustomers } = require("../src/controllers/store.controller.js");
+const { getCustomers } = require("../src/controllers/customers.controller.js");
 const ask = async (handler, query = {}) => {
   let out;
   const res = { status: () => res, json: (b) => { out = b; return res; } };

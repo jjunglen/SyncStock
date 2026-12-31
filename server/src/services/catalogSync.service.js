@@ -228,7 +228,7 @@ const syncCatalog = async (store, { removeMissing = false } = {}) => {
   return { products, variants: seen.size, removed, complete };
 };
 
-// Nightly (server.js): every live store, one at a time
+// Nightly (jobs/index.js): every live store, one at a time
 const syncAllCatalogs = async (stores) => {
   for (const store of stores) {
     try {

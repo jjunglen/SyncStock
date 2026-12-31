@@ -4,7 +4,7 @@ const { sequelize } = require("../config/database.js");
 // One person on one store's site on one day, and their device
 // (visit.service.js) — for the platform admin's mobile vs desktop split.
 // No names or emails: `visitor` is an account id or an anonymous hash.
-// Rows older than 90 days are deleted nightly (server.js).
+// Rows older than 90 days are deleted nightly (jobs/nightly.js).
 const SiteVisit = sequelize.define(
   "SiteVisit",
   {

@@ -194,7 +194,7 @@ const payoutFor = (offer, request) =>
 const withItems = { include: [{ model: SellItem, as: "items", include: [{ model: SellPhoto, as: "photos", attributes: ["id", "created_at"] }] }] };
 
 // Requests with no answer for EXPIRE_DAYS: marked expired, photos deleted.
-// Drafts left that long are removed the same way. Run daily (server.js).
+// Drafts left that long are removed the same way. Run daily (jobs/index.js).
 const expireStale = async (now = new Date()) => {
   const cutoff = new Date(now.getTime() - EXPIRE_DAYS * 24 * 60 * 60 * 1000);
   const stale = await SellRequest.findAll({

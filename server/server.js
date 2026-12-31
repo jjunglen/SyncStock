@@ -3,15 +3,11 @@ const Sentry = require("./instrument.js");
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const cron = require("node-cron");
 const cookieParser = require("cookie-parser");
 const passport = require("./src/config/passport.js");
 const { sequelize, connectDB } = require("./src/config/database.js");
-const {
-  flushPendingNotifications,
-} = require("./src/services/digest.service.js");
-const { sendWeeklyReports } = require("./src/services/weeklyReport.service.js");
 require("./src/models/index.js");
+const { startJobs } = require("./src/jobs/index.js");
 const authRoutes = require("./src/routes/auth.routes.js");
 const googleAuthRoutes = require("./src/routes/google.auth.routes.js");
 const storeRoutes = require("./src/routes/store.routes.js");
@@ -99,170 +95,8 @@ app.use("/api", apiLimiter);
 app.use(cookieParser());
 app.use(passport.initialize());
 
-// Every 15 seconds: sends each shopper's digest once their batch has
-// settled (see QUIET_MS in digest.service.js), so alerts go out
-// 90–105 seconds after a drop's last change. Production only by default:
-// local dev shares the live database and would send real emails too
-// (set RUN_DIGEST=true locally to test sending on purpose).
-if (process.env.NODE_ENV === "production" || process.env.RUN_DIGEST === "true") {
-  cron.schedule("*/15 * * * * *", () => {
-    flushPendingNotifications().catch((err) =>
-      console.error("Digest flush error:", err.message),
-    );
-  });
-  // Alerts → Upcoming: the first list, ready before anyone opens it
-  setTimeout(() => require("./src/services/releases.service.js").refreshReleases(), 20 * 1000);
-  // Every minute: "Dropping soon" reminders, about an hour before a
-  // Coming soon item's drop time (dropReminder.service.js)
-  cron.schedule("0 * * * * *", () => {
-    const { sendDropReminders } = require("./src/services/dropReminder.service.js");
-    sendDropReminders().catch((err) => console.error("Drop reminder error:", err.message));
-  });
-  // Nightly 4am Central: reload each live store's Shopify catalog, as a
-  // safety net for product webhooks Shopify failed to deliver
-  cron.schedule(
-    "0 4 * * *",
-    async () => {
-      try {
-        const { Store } = require("./src/models/index.js");
-        const { syncAllCatalogs } = require("./src/services/catalogSync.service.js");
-        const stores = await Store.findAll({ where: { status: "active", uninstalled_at: null } });
-        await syncAllCatalogs(stores);
-
-        // Sales safety net (attribution.service.js): make sure each store
-        // has every webhook (stores connected before a new topic get it
-        // here), then re-check the click window's orders for missed
-        // sales, return visits and refunds
-        const { registerShopifyWebhooks } = require("./src/controllers/store.controller.js");
-        const { reconcileRecentOrders } = require("./src/services/attribution.service.js");
-        const { checkThemeSetup } = require("./src/services/themeSetup.service.js");
-        for (const store of stores) {
-          // Is SyncStock's button still on the live theme (a theme change
-          // whose webhook went missing, or switched off by hand)
-          await checkThemeSetup(store).catch((err) =>
-            console.error(`Nightly theme check failed for ${store.subdomain}:`, err.message),
-          );
-          try {
-            await registerShopifyWebhooks(store);
-            const r = await reconcileRecentOrders(store);
-            console.log(
-              `Nightly sales check ${store.subdomain}: ${r.orders} orders, ${r.sales} sales added, ${r.refundsUpdated} refunds/cancellations updated`,
-            );
-          } catch (err) {
-            console.error(`Nightly sales check failed for ${store.subdomain}:`, err.message);
-          }
-        }
-      } catch (err) {
-        console.error("Nightly catalog sync error:", err.message);
-      }
-      // "N people viewed this" only looks back 24 hours; keep a week
-      try {
-        const { Op } = require("sequelize");
-        const { ProductView } = require("./src/models/index.js");
-        const removed = await ProductView.destroy({
-          where: { viewed_at: { [Op.lt]: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
-        });
-        if (removed) console.log(`Removed ${removed} product views older than 7 days`);
-      } catch (err) {
-        console.error("Product view cleanup error:", err.message);
-      }
-      // The search monitor and device split look back at most 90 days
-      try {
-        const { Op } = require("sequelize");
-        const { SearchLog } = require("./src/models/index.js");
-        const removed = await SearchLog.destroy({
-          where: { created_at: { [Op.lt]: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) } },
-        });
-        if (removed) console.log(`Removed ${removed} searches older than 90 days`);
-        const { SiteVisit } = require("./src/models/index.js");
-        const visits = await SiteVisit.destroy({
-          where: { day: { [Op.lt]: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) } },
-        });
-        if (visits) console.log(`Removed ${visits} site visits older than 90 days`);
-        const { sequelize } = require("./src/config/database.js");
-        const [, clicks] = await sequelize.query(`DELETE FROM product_clicks WHERE day < CURRENT_DATE - 90`);
-        if (clicks?.rowCount) console.log(`Removed ${clicks.rowCount} product clicks older than 90 days`);
-      } catch (err) {
-        console.error("Search log cleanup error:", err.message);
-      }
-      // Drop times a week past (the Coming soon page only shows upcoming)
-      try {
-        const { removePastDrops } = require("./src/controllers/comingSoon.controller.js");
-        const removed = await removePastDrops();
-        if (removed) console.log(`Removed ${removed} past drop times`);
-      } catch (err) {
-        console.error("Drop time cleanup error:", err.message);
-      }
-    },
-    { timezone: "America/Chicago" },
-  );
-
-  // Every 6 hours: StockX price check for stores that have it (flagship)
-  cron.schedule("0 */6 * * *", async () => {
-    try {
-      const { Store } = require("./src/models/index.js");
-      const { runPriceCheck, isPriceCheckEnabled } = require("./src/services/priceCheck.service.js");
-      for (const store of await Store.findAll({ where: { status: "active" } })) {
-        if (isPriceCheckEnabled(store)) await runPriceCheck(store);
-      }
-    } catch (err) {
-      console.error("Price check cron error:", err.message);
-    }
-  });
-  // Mondays 9am Central: "most wanted sizes" email to each store's admins
-  cron.schedule(
-    "0 9 * * 1",
-    () => {
-      sendWeeklyReports().catch((err) => console.error("Weekly report error:", err.message));
-    },
-    { timezone: "America/Chicago" },
-  );
-  // Thursdays 11am Central: the weekly reminder to shoppers, for stores
-  // that turned it on (reminderEmail.service.js)
-  cron.schedule(
-    "0 11 * * 4",
-    () => {
-      const { sendReminders } = require("./src/services/reminderEmail.service.js");
-      sendReminders().catch((err) => console.error("Weekly reminder error:", err.message));
-    },
-    { timezone: "America/Chicago" },
-  );
-  // Every 15 minutes: "still in your cart" and "still interested?" emails,
-  // for stores that turned them on (followup.service.js)
-  cron.schedule("*/15 * * * *", () => {
-    const { sendFollowups } = require("./src/services/followup.service.js");
-    sendFollowups().catch((err) => console.error("Cart and interest email error:", err.message));
-  });
-  // New-arrival Instagram stories (stories.service.js): 9am Central for
-  // every store that turned them on, and every 5 minutes for stores that
-  // want them 15 minutes after each batch of new items
-  cron.schedule(
-    "0 9 * * *",
-    () => {
-      const { sendDailyStories } = require("./src/services/stories.service.js");
-      sendDailyStories().catch((err) => console.error("Instagram stories error:", err.message));
-    },
-    { timezone: "America/Chicago" },
-  );
-  // Sell your items: requests with no answer for 30 days expire and their
-  // photos are deleted (sellRequest.service.js) — 4am Central
-  cron.schedule(
-    "0 4 * * *",
-    () => {
-      const { expireStale } = require("./src/services/sellRequest.service.js");
-      expireStale()
-        .then((n) => n && console.log(`Sell requests expired: ${n}`))
-        .catch((err) => console.error("Sell expiry error:", err.message));
-    },
-    { timezone: "America/Chicago" },
-  );
-  cron.schedule("*/5 * * * *", () => {
-    const { sendBatchStories } = require("./src/services/stories.service.js");
-    sendBatchStories().catch((err) => console.error("Instagram stories (batch) error:", err.message));
-  });
-} else {
-  console.log("Digest sender off (not production). Set RUN_DIGEST=true to enable.");
-}
+// Everything that runs on a clock: alerts, emails, stories, the nightly check
+startJobs();
 
 // Webhook routes need the RAW body for HMAC signature verification —
 // everything else gets normal JSON parsing

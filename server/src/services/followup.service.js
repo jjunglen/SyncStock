@@ -13,7 +13,7 @@ const { isTeam } = require("../utils/team.js");
 //   cart     — a pair has sat in their SyncStock cart for 3 hours
 //   interest — they came back to the same product, and it's now the next day
 // For stores that turned them on (Store settings), checked every 15 minutes
-// (server.js).
+// (jobs/index.js).
 //
 // They're marketing emails, so: one a week at most per shopper whatever
 // number of stores they follow, never within a day of the weekly reminder,
@@ -178,7 +178,7 @@ const followUp = async (memberships, { stores, carts, zones, now }) => {
   }
 };
 
-// Runs from the cron (server.js), one run at a time. pauseMs: between
+// Runs from the cron (jobs/index.js), one run at a time. pauseMs: between
 // emails, so Resend's rate limit isn't hit.
 let running = false;
 const sendFollowups = async ({ now = Date.now(), pauseMs = 600 } = {}) => {

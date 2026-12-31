@@ -12,7 +12,7 @@ const SPECIFICATION = "syncstock-us";
 // connection and read what's published to it; the unauthenticated one
 // so checkout links can carry SyncStock's storefront token (sales
 // credit); write_resource_feedbacks to tell merchants in Shopify why a
-// product can't show (productFeedback). Also in store.controller.js
+// product can't show (productFeedback). Also in shopifyInstall.controller.js
 // (appScopes) and shopify-app/shopify.app.public.toml.
 const CHANNEL_SCOPES = ["read_product_listings", "unauthenticated_read_product_listings", "write_resource_feedbacks"];
 
