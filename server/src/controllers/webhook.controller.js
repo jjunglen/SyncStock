@@ -1,11 +1,7 @@
 const { Op } = require("sequelize");
 const { Inventory } = require("../models/index.js");
-const { readVariant } = require("../utils/variantDetails.js");
-const { categorizeProduct, normalizeSize } = require("../utils/categorize.js");
-const { otherSizeSettings } = require("../utils/otherSizes.js");
-const { departmentFields, withSaved } = require("../utils/departments.js");
-const { detectBrand } = require("../utils/brand.js");
-const { descriptionFromHtml } = require("../utils/productDescription.js");
+const { productRows } = require("../utils/productRows.js");
+const { withSaved } = require("../utils/departments.js");
 const {
   checkAlertsForInventory,
   checkPriceDropAlerts,
@@ -84,41 +80,18 @@ const handleProductCreate = async (req, res) => {
     const store = req.store;
     const data = JSON.parse(req.body);
     const variants = data.variants || [];
-    const category = categorizeProduct(data);
-    if (!category) return; // gift cards aren't listed
-    const attributes = departmentFields(data, category);
+    const found = productRows(store, data);
+    if (!found) return; // gift cards aren't listed
 
     const channel = isChannelStore(store);
-    const rows = [];
-    for (const variant of variants) {
-      const { size, condition, boxCondition, card } = readVariant(data, variant, category, otherSizeSettings(store).option_names);
-
-      rows.push({
-        store_id: store.id,
-        shopify_product_id: String(data.id),
-        shopify_variant_id: String(variant.id),
-        category,
-        product_name: data.title,
-        brand: detectBrand(data.title, data.vendor, store.name),
-        sku: variant.sku || null,
-        size: normalizeSize(size, category),
-        condition: condition,
-        box_status: boxCondition,
-        attributes,
-        ...card,
-        price: parseFloat(variant.price) || null,
-        available: variant.inventory_quantity || 0,
-        shopify_url: `${store.storefront_url}/products/${data.handle}`,
-        image_url: data.images?.[0]?.src || null,
-        image_urls: (data.images || []).map((img) => img.src),
-        // Sales-channel stores: left as is (a listing webhook may already
-        // have marked it published)
-        ...(!channel && { published: !!data.published_at }),
-        online_store: !!data.published_at,
-        description: descriptionFromHtml(data.body_html),
-        last_synced_at: new Date(),
-      });
-    }
+    const rows = found.map(({ variant, row }) => ({
+      ...row,
+      available: variant.inventory_quantity || 0,
+      // Sales-channel stores: left as is (a listing webhook may already
+      // have marked it published)
+      ...(!channel && { published: !!data.published_at }),
+      online_store: !!data.published_at,
+    }));
     await saveVariants(rows);
 
     const isPublished = channel
@@ -210,17 +183,14 @@ const processProductUpdate = async (store, payload, { listed = false } = {}) => 
     const beforeByVariant = new Map(before.map((row) => [row.shopify_variant_id, row]));
 
     const data = withSaved(payload, before[0]?.attributes);
-    const variants = data.variants || [];
-    const imageUrl = data.images?.[0]?.src || null;
-    const category = categorizeProduct(data);
-    if (!category) return; // gift cards aren't listed
-    const attributes = departmentFields(data, category);
+    const hasImage = !!data.images?.[0]?.src;
+    const found = productRows(store, data);
+    if (!found) return; // gift cards aren't listed
     const channel = isChannelStore(store);
 
     // Live for shoppers? The Lab: on its Online Store. Sales-channel
     // stores: published to SyncStock (this listing webhook, or already)
     const isPublished = channel ? listed || before.some((row) => row.published === true) : !!data.published_at;
-    const hasImage = !!imageUrl;
 
     // Automatic publishing (if on): bring SyncStock in line with this
     // change — e.g. Copyt just put it live on the Online Store
@@ -232,10 +202,8 @@ const processProductUpdate = async (store, payload, { listed = false } = {}) => 
     const priceDropVariants = [];
     const rows = [];
 
-    for (const variant of variants) {
-      const { size, condition, boxCondition, card } = readVariant(data, variant, category, otherSizeSettings(store).option_names);
-
-      const newPrice = parseFloat(variant.price) || null;
+    for (const { variant, row } of found) {
+      const newPrice = row.price;
       const compareAtPrice = parseFloat(variant.compare_at_price) || null;
       const isPriceDrop =
         compareAtPrice && newPrice && newPrice < compareAtPrice;
@@ -265,30 +233,15 @@ const processProductUpdate = async (store, payload, { listed = false } = {}) => 
       }
 
       rows.push({
-        store_id: store.id,
-        shopify_product_id: String(data.id),
-        shopify_variant_id: String(variant.id),
-        category,
-        product_name: data.title,
-        brand: detectBrand(data.title, data.vendor, store.name),
-        sku: variant.sku || null,
-        size: normalizeSize(size, category),
-        condition: condition,
-        box_status: boxCondition,
-        attributes,
-        ...card,
-        price: newPrice,
+        ...row,
         compare_at_price: compareAtPrice || null,
         // A listing payload without stock counts leaves them as they are
         ...(variant.inventory_quantity !== undefined || !listed ? { available: variant.inventory_quantity || 0 } : {}),
-        shopify_url: `${store.storefront_url}/products/${data.handle}`,
-        image_url: imageUrl,
-        image_urls: (data.images || []).map((img) => img.src),
         // Sales-channel stores: only a listing webhook marks it published
         ...(channel ? (listed ? { published: true } : {}) : { published: isPublished }),
         // A listing payload's published_at is the channel's, not the website's
         ...(!listed && { online_store: !!data.published_at }),
-        description: descriptionFromHtml(data.body_html),
+        // The time it's saved, after automatic publishing's call to Shopify
         last_synced_at: new Date(),
       });
     }

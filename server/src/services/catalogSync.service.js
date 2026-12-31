@@ -1,12 +1,8 @@
 const { Op } = require("sequelize");
 const { Inventory } = require("../models/index.js");
-const { categorizeProduct, normalizeSize } = require("../utils/categorize.js");
-const { departmentFields, withSaved } = require("../utils/departments.js");
-const { detectBrand } = require("../utils/brand.js");
-const { readVariant } = require("../utils/variantDetails.js");
-const { otherSizeSettings } = require("../utils/otherSizes.js");
+const { withSaved } = require("../utils/departments.js");
+const { productRows } = require("../utils/productRows.js");
 const { shopifyGraphql } = require("../utils/shopifyGraphql.js");
-const { descriptionFromHtml } = require("../utils/productDescription.js");
 const { isChannelStore, publishedProductIds } = require("./channel.service.js");
 
 // Loads a store's whole Shopify catalog into SyncStock's inventory.
@@ -108,7 +104,7 @@ const allVariants = async (store, product) => {
 };
 
 // GraphQL product → the same shape Shopify's product webhooks send, which
-// the rest of SyncStock (categorize, parseVariantTitle) works with
+// the rest of SyncStock (productRows.js) works with
 const toProductPayload = (product, variants) => {
   const images = product.media.nodes.map((m) => m.image?.url).filter(Boolean);
   return {
@@ -197,34 +193,14 @@ const syncCatalog = async (store, { removeMissing = false } = {}) => {
 
     for (const product of pageProducts) {
       Object.assign(product, categories.get(String(product.id)));
-      const category = categorizeProduct(product);
-      if (!category) continue; // gift cards aren't listed
-      const attributes = departmentFields(product, category);
-      for (const variant of product.variants || []) {
-        const { size, condition, boxCondition, card } = readVariant(product, variant, category, otherSizeSettings(store).option_names);
+      // Null for gift cards, which aren't listed
+      for (const { variant, row } of productRows(store, product) || []) {
         seen.add(String(variant.id));
         await Inventory.upsert({
-          store_id: store.id,
-          shopify_product_id: String(product.id),
-          shopify_variant_id: String(variant.id),
-          category,
-          product_name: product.title,
-          brand: detectBrand(product.title, product.vendor, store.name),
-          sku: variant.sku || null,
-          size: normalizeSize(size, category),
-          condition,
-          box_status: boxCondition,
-          attributes,
-          ...card,
-          price: parseFloat(variant.price) || null,
+          ...row,
           available: variant.inventory_quantity || 0,
-          shopify_url: `${store.storefront_url}/products/${product.handle}`,
-          image_url: product.images?.[0]?.src || null,
-          image_urls: (product.images || []).map((img) => img.src),
           ...publishedFields(product),
           online_store: !!product.published_at,
-          description: descriptionFromHtml(product.body_html),
-          last_synced_at: new Date(),
         });
       }
     }
