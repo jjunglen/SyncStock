@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 const { authLimiter, guessLimiter, signupLimiter, emailLimiter } = require("../middleware/rateLimit.middleware.js");
 const {
-  resolveStoreFromSubdomain,
   resolveStoreForOnboarding,
   attachStoreIfPresent,
 } = require("../middleware/tenant.middleware.js");

@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   LuMail,
   LuLock,
-  LuUser,
   LuEye,
   LuEyeOff,
   LuTriangleAlert,
@@ -15,62 +14,6 @@ import UnverifiedNotice from "./UnverifiedNotice.jsx";
 import RememberMe from "./RememberMe.jsx";
 import { savedRememberMe, saveRememberMe } from "../../lib/rememberMe.js";
 import { safeRedirect } from "../../lib/safeRedirect.js";
-
-const calculatePasswordStrength = (password) => {
-  const requirements = {
-    length: password.length >= 8,
-    number: /\d/.test(password),
-    symbol: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
-  };
-  const score = Object.values(requirements).filter(Boolean).length;
-  const feedback = [];
-  if (!requirements.length) feedback.push("At least 8 characters");
-  if (!requirements.number) feedback.push("One number");
-  if (!requirements.symbol) feedback.push("One special character");
-  return { score, feedback };
-};
-
-function PasswordStrengthIndicator({ password }) {
-  const strength = calculatePasswordStrength(password);
-  if (!password) return null;
-
-  const strengthColor =
-    strength.score <= 1
-      ? "bg-danger"
-      : strength.score === 2
-        ? "bg-warn"
-        : "bg-live";
-  const strengthText =
-    strength.score <= 1 ? "Weak" : strength.score === 2 ? "Fair" : "Good";
-
-  return (
-    <div className="mt-2 space-y-1.5">
-      <div className="flex items-center gap-2">
-        <div className="flex-1 bg-surface-muted rounded-full h-1.5 overflow-hidden">
-          <div
-            className={`h-full ${strengthColor} rounded-full transition-all`}
-            style={{ width: `${(strength.score / 3) * 100}%` }}
-          />
-        </div>
-        <span className="text-xs text-text-muted min-w-[40px]">
-          {strengthText}
-        </span>
-      </div>
-      {strength.feedback.length > 0 && (
-        <div className="flex flex-col gap-0.5">
-          {strength.feedback.map((item) => (
-            <span
-              key={item}
-              className="text-xs text-warn flex items-center gap-1"
-            >
-              <LuTriangleAlert size={11} /> {item}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function AuthForm({ initialMode = "login" }) {
   const navigate = useNavigate();

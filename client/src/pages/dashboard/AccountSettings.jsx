@@ -9,7 +9,6 @@ import LogoutEverywhere from "../../components/auth/LogoutEverywhere.jsx";
 import { getMyStore } from "../../lib/myStore.js";
 
 export default function AccountSettings() {
-  const [profile, setProfile] = useState(null);
   const [store, setStore] = useState(null);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,7 +20,6 @@ export default function AccountSettings() {
   useEffect(() => {
     Promise.all([api.get("/users/profile"), getMyStore()])
       .then(([profileRes, storeRes]) => {
-        setProfile(profileRes.data.data);
         setFullName(profileRes.data.data.full_name || "");
         setEmail(profileRes.data.data.email || "");
         setStore(storeRes);
@@ -36,8 +34,7 @@ export default function AccountSettings() {
     setError("");
     setSavedMessage("");
     try {
-      const res = await api.put("/users/profile", { full_name: fullName, email });
-      setProfile((prev) => ({ ...prev, ...res.data.data }));
+      await api.put("/users/profile", { full_name: fullName, email });
       setSavedMessage("Saved");
       setTimeout(() => setSavedMessage(""), 2000);
     } catch (err) {
