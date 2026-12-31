@@ -496,7 +496,7 @@ const getActivity = async (req, res) => {
     const q = String(req.query.q || "").replace(/\s+/g, " ").trim().slice(0, 60);
     const limit = Math.min(100, Math.max(10, Number(req.query.limit) || 40));
     const before = req.query.before && !Number.isNaN(Date.parse(req.query.before)) ? new Date(req.query.before) : null;
-    const like = `%${q.replace(/[\%_]/g, (c) => `\${c}`)}%`;
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     const replacements = { storeId: req.store.id, like, before, limit: limit + 1, channels: channels || ["_"] };
 
     const parts = [];

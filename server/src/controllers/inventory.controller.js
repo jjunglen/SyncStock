@@ -524,7 +524,7 @@ const comingSoonList = async (store, category = null) => {
       box_status: r.box_status,
       sku: r.sku,
       // Plain text, short — the store's own words about it
-      description: r.description ? String(r.description).replace(/<[^>]*>/g, " ").replace(/s+/g, " ").trim().slice(0, 600) : null,
+      description: r.description ? String(r.description).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600) : null,
       on_website: r.online_store,
       sizes: [],
       in_stock: false,
