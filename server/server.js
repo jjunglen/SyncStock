@@ -72,8 +72,12 @@ app.use(
     },
     credentials: true,
     exposedHeaders: ["X-Store-Currency"],
+    // How long a browser may remember that it's allowed to ask (each keeps
+    // it as long as it likes, up to this), instead of asking every time
+    maxAge: 24 * 60 * 60,
   }),
 );
+app.use(require("./src/middleware/storeFromOrigin.middleware.js").storeFromOrigin);
 
 // Every answer about a store says what currency its prices are in, so the
 // page knows before it draws the first one (client lib/currency.js)

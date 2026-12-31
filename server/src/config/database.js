@@ -15,13 +15,13 @@ const sequelize = new Sequelize(process.env.DATABASE_URL, {
     keepAlive: true,
   },
   // Opening a connection takes up to a second or more, so the live server
-  // always keeps two open (a shopper after a quiet spell used to wait for
-  // a new one). Extra ones close when idle. Elsewhere none are kept, so
+  // always keeps some open (a shopper after a quiet spell used to wait for
+  // a new one). Five: opening the app asks for about that much at once. Extra ones close when idle. Elsewhere none are kept, so
   // scripts can finish. A query that hits a dropped connection is retried
   // on a fresh one instead of failing (which used to look like "logged out")
   pool: {
     max: 10,
-    min: process.env.NODE_ENV === "production" ? 2 : 0,
+    min: process.env.NODE_ENV === "production" ? 5 : 0,
     idle: 10000,
     acquire: 30000,
     evict: 10000,

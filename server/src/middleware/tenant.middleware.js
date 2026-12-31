@@ -3,6 +3,7 @@ const { Store, Account, User } = require("../models/index.js");
 const { verifyOnboardingToken } = require("../utils/jwt.js");
 const { findSessionAccount, renewSession, shopifyStore } = require("../utils/session.js");
 const { shopifySession } = require("../utils/shopifySession.js");
+const { storeBySubdomain } = require("../services/storeLookup.service.js");
 
 const NOT_STORES = ["www", "api"];
 
@@ -30,7 +31,7 @@ const resolveStoreFromSubdomain = async (req, res, next) => {
         .status(400)
         .json({ success: false, message: "Could not determine store" });
     }
-    const store = await Store.findOne({ where: { subdomain } });
+    const store = await storeBySubdomain(subdomain, { fresh: req.method !== "GET" });
     if (!store || store.status !== "active") {
       // The store's old subdomain (changed by the platform admin): the
       // site sends shoppers on to the new one (client lib/storeInfo.js)
@@ -84,9 +85,7 @@ const attachStoreIfPresent = async (req, res, next) => {
         : null);
 
     if (resolvedSubdomain) {
-      const store = await Store.findOne({
-        where: { subdomain: resolvedSubdomain },
-      });
+      const store = await storeBySubdomain(resolvedSubdomain, { fresh: req.method !== "GET" });
       if (store && store.status === "active") {
         req.store = store;
       }
