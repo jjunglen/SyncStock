@@ -10,7 +10,7 @@ import { native } from "../lib/native.js";
 import { useTheme } from "../lib/theme.js";
 import { isMerchantSession, useSignedIn } from "../lib/useSignedIn.js";
 import { ALERTS, HOME, screenFor, shoePath } from "./address.js";
-import { checkOut, COUNTING, loadStock, readPlace, savePlace, setTapped, usePlace, useShopper, useStock } from "./data.js";
+import { checkOut, COUNTING, loadStock, readPlace, savePlace, setTapped, usePlace, useShopper, useStock, useWantedSoon } from "./data.js";
 import { RemoveSheet, Sheet, ShareSheet } from "./parts.jsx";
 import { isWearStore } from "./engine.js";
 import { LookContext } from "./shared.js";
@@ -110,6 +110,7 @@ export default function Look() {
   const mySizes = (wear && shopper.profile?.sizes) || NO_SIZES;
   const isMine = useCallback((i) => mySizes.includes(i.size), [mySizes]);
   const ready = stock.status === "ok";
+  useWantedSoon(ready);
 
   // ---- Scrolling: top for a new page, the same spot coming back
   const count = useRef(0);

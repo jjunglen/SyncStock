@@ -12,10 +12,14 @@ export const API_URL = import.meta.env.VITE_API_URL || `http://${typeof window !
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
-  headers: {
-    "ngrok-skip-browser-warning": "true",
-  },
+  // Only for a tunnel to a local server. On the live site a header like this
+  // makes the browser ask permission first, one more trip for each request
+  headers: /ngrok/.test(API_URL) ? { "ngrok-skip-browser-warning": "true" } : {},
 });
+
+// On a store's live site the server knows the store from the page's address
+// (server storeFromOrigin.middleware.js), so reading needs no header either
+const LIVE_STORE = typeof window !== "undefined" && /^https:$/.test(window.location.protocol) && /^[a-z0-9-]+\.syncstock\.io$/.test(window.location.hostname);
 
 api.interceptors.request.use(async (config) => {
   // Inside the Shopify admin, Shopify's session token is the login
@@ -37,7 +41,7 @@ api.interceptors.request.use(async (config) => {
   }
 
   const subdomain = getSubdomain();
-  if (subdomain) {
+  if (subdomain && !(LIVE_STORE && (config.method || "get").toLowerCase() === "get")) {
     config.headers["X-Store-Subdomain"] = subdomain;
   }
 

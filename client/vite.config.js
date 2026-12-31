@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from "@tailwindcss/vite";
@@ -37,14 +37,35 @@ const startupGuard = {
   },
 };
 
+// page/store-head-start.js goes into the site's page, with the files the
+// shopper's screens are made of
+const storeHeadStart = (api) => ({
+  name: 'store-head-start',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { filename, bundle }) {
+      if (!/index\.html$/.test(filename)) return html;
+      const look = Object.values(bundle || {}).find((c) => c.type === 'chunk' && /\/look\/Look\.jsx$/.test(c.facadeModuleId || ''));
+      const app = html.indexOf('<script type="module"');
+      if (!look || app < 0) throw new Error('store-head-start: no place for it');
+      // What the page itself already asks for is left out
+      const files = [look.fileName, ...look.imports, ...(look.viteMetadata?.importedCss || [])].map((f) => `/${f}`).filter((f) => !html.includes(f));
+      const code = fs.readFileSync(new URL('./page/store-head-start.js', import.meta.url), 'utf8').replace(/^\/\* global.*\n/, '');
+      return `${html.slice(0, app)}<script>\n${code.replace('__LOOK__.', () => `${JSON.stringify(files)}.`).replaceAll('__API__', () => JSON.stringify(api))}</script>\n    ${html.slice(app)}`;
+    },
+  },
+});
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     versionFile,
     startupGuard,
+    storeHeadStart(loadEnv(mode, import.meta.dirname).VITE_API_URL || ''),
   ],
   define: {
     'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
@@ -58,4 +79,4 @@ export default defineConfig({
       input: { main: 'index.html', shopify: 'shopify.html' },
     },
   },
-})
+}))

@@ -3,6 +3,7 @@ import api from "../lib/api.js";
 import { setTrackedAlerts, onTracked } from "../lib/quickTrack.js";
 import { addToCart, clearCart, removeFromCart, checkoutPath } from "../lib/cart.js";
 import { native, openOver } from "../lib/native.js";
+import { setCurrency } from "../lib/currency.js";
 import { showToast } from "../lib/toast.js";
 import { makeVocabulary } from "./engine.js";
 import { readCatalog } from "./items.js";
@@ -18,11 +19,22 @@ const set = (next) => {
   listeners.forEach((fn) => fn());
 };
 
+// The page may have asked before this file arrived (page/store-head-start.js):
+// used once, and asked again the usual way if that went wrong
+const askEarly = async () => {
+  const early = window.__earlyStock;
+  window.__earlyStock = null;
+  const res = await early;
+  if (!res.ok) throw new Error("early stock");
+  setCurrency(res.headers.get("x-store-currency"));
+  return { data: await res.text() };
+};
+// Compared as text first: usually nothing changed, and nothing redraws
+const askStock = () => api.get("/inventory/catalog", { transformResponse: (text) => text });
+
 export const loadStock = () => {
   if (!request) {
-    request = api
-      // Compared as text first: usually nothing changed, and nothing redraws
-      .get("/inventory/catalog", { transformResponse: (text) => text })
+    request = (window.__earlyStock ? askEarly().catch(askStock) : askStock())
       .then(({ data }) => {
         if (data === raw) return 0;
         const items = readCatalog(JSON.parse(data).data);
@@ -67,19 +79,28 @@ export function useStock() {
 // ---- What the store doesn't have right now (popular, sold out). Asked for once, when a screen first needs it.
 let wanted = null;
 let wantedRequest = null;
+const askWanted = () =>
+  (wantedRequest ||= api
+    .get("/inventory/wanted")
+    .then((res) => (wanted = res.data.data))
+    .catch(() => {
+      wantedRequest = null; // asked again next time
+      return { popular: [], out: [] };
+    }));
+// Once the page has settled, so Alerts and a search open with it there
+export function useWantedSoon(ready) {
+  useEffect(() => {
+    if (!ready || wanted) return undefined;
+    const timer = setTimeout(askWanted, 1500);
+    return () => clearTimeout(timer);
+  }, [ready]);
+}
 export function useWanted() {
   const [list, setList] = useState(wanted);
   useEffect(() => {
     if (wanted) return undefined;
     let active = true;
-    wantedRequest ||= api
-      .get("/inventory/wanted")
-      .then((res) => (wanted = res.data.data))
-      .catch(() => {
-        wantedRequest = null; // asked again next time
-        return { popular: [], out: [] };
-      });
-    wantedRequest.then((l) => active && setList(l));
+    askWanted().then((l) => active && setList(l));
     return () => {
       active = false;
     };

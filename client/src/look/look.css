@@ -160,6 +160,9 @@ k-dot { position: absolute; display: block; border-radius: 50%; background: var(
 .k-track .k-photo:not(:first-child) img { object-fit: contain; object-position: 50% 50%; }
 .k-gal img { opacity: 0; transition: opacity .35s; }
 .k-gal img.k-in { opacity: 1; }
+/* The small photo standing in: no fade in, and gone once the big one has faded over it */
+.k-gal img.k-early { transition: none; }
+.k-gal img.k-early:has(+ img.k-in) { opacity: 0; transition: opacity 0s .35s; }
 .k-photo img.k-fit { object-fit: contain; }
 /* A pair's page: as big as the frame allows. The main shot fills the width
    (only the empty space above a shoe is trimmed; a wide shot fits whole),

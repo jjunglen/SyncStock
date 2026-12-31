@@ -102,6 +102,8 @@ export function Gallery({ item, large = false, onOpen, index, onIndex }) {
       >
         {photos.map((src, i) => (
           <span key={src} className="k-photo">
+            {/* Its card's photo is already on the phone: shown at once, until the bigger one is here */}
+            {large && i === 0 && cardImage(src, 500) !== src && <img className="k-early" src={cardImage(src, 500)} alt="" aria-hidden="true" draggable="false" ref={(img) => { if (img?.complete && img.naturalWidth > 0) showPhoto(img); }} onLoad={(e) => showPhoto(e.currentTarget)} />}
             {(i === 0 || touched) && (
               <img
                 src={cardImage(src, large ? 900 : 500)}
