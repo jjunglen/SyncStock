@@ -7,7 +7,7 @@ import SetupShell, { Notice, actionClass } from "./SetupShell.jsx";
 // Step 1 of merchant setup. SyncStock is installed from the Shopify App
 // Store — Shopify's rules don't allow asking merchants to type their
 // store's address. After they approve it in Shopify, the install comes
-// back to /onboarding/setup (store.controller.js handleShopifyCallback).
+// back to /onboarding/setup (shopifyInstall.controller.js handleShopifyCallback).
 // Merchants are also sent here when an install didn't finish (?error=…).
 const APP_STORE_URL =
   import.meta.env.VITE_SHOPIFY_APP_STORE_URL || "https://apps.shopify.com/search?q=syncstock";

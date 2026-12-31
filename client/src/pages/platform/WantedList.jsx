@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { LuFootprints, LuX } from "react-icons/lu";
 import api from "../../lib/api.js";
+import { count } from "../../lib/format.js";
 
 // "Most wanted" on the platform admin page: one product row, and the
 // "See all" pop-out with every product shoppers are waiting on.
 
-const count = (n) => Number(n || 0).toLocaleString();
 const CATEGORY_LABELS = { all: "All", sneakers: "Sneakers", clothing: "Clothing & accessories" };
 
 // Photo, the sizes wanted most, and how many shoppers at how many stores

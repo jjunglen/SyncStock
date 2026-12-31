@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuUpload, LuFileSpreadsheet } from "react-icons/lu";
 import api from "../../lib/api.js";
+import { count } from "../../lib/format.js";
 import PriceGuide from "../../components/dashboard/PriceGuide.jsx";
 
 // The Lab's sales history on the admin page: upload the "All Items Sold"
@@ -8,7 +9,6 @@ import PriceGuide from "../../components/dashboard/PriceGuide.jsx";
 // skipped), and look up a price guide by style code or name.
 
 const money = (n) => (n === null || n === undefined ? "—" : `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
-const count = (n) => Number(n || 0).toLocaleString();
 const date = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—");
 const CHANNELS = { in_store: "In store", ebay: "eBay", website: "Website", goat: "GOAT", stockx: "StockX", other: "Other" };
 

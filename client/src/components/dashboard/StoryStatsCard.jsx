@@ -1,12 +1,9 @@
 import { LuInstagram } from "react-icons/lu";
-import { sign } from "../../lib/currency.js";
+import { count, moneyExact as money } from "../../lib/format.js";
 
 // Instagram stories (analytics.controller.js getStoryStats): taps on each
 // story's short link and the purchases they led to, last 30 days. Shown
 // once stories are on, or there's anything to show.
-const money = (n) =>
-  `${sign()}${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const count = (n) => Number(n || 0).toLocaleString();
 
 export default function StoryStatsCard({ stories }) {
   if (!stories || !(stories.stories_on || stories.clicks > 0)) return null;

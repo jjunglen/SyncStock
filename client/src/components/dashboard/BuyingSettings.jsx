@@ -1,13 +1,13 @@
 import { useState } from "react";
-import Switch from "../ui/Switch.jsx";
+import SettingSwitch from "./SettingSwitch.jsx";
 import Button from "../ui/Button.jsx";
-import api from "../../lib/api.js";
 
 // Store settings → "Buying from shoppers (Beta)": the Sell your items
 // switch, the margins suggested offers keep, and the store credit bonus.
 // Numbers save together with their button; the switch saves straight away.
-//   settings / busy / run — from the settings page (run saves and flashes)
-export default function BuyingSettings({ settings, busy, run }) {
+//   store — the settings page's useStoreSettings()
+export default function BuyingSettings({ store }) {
+  const { settings } = store;
   const [draft, setDraft] = useState(() => ({
     buy_margin_new: settings.buy_margin_new,
     buy_margin_used: settings.buy_margin_used,
@@ -40,19 +40,13 @@ export default function BuyingSettings({ settings, busy, run }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-sm">
-          Show <span className="font-medium">Sell your items</span> on my store site
-        </span>
-        <Switch
-          label="Sell your items"
-          checked={settings.sell_enabled}
-          disabled={busy === "sell"}
-          onChange={(value) =>
-            run("sell", () => api.put("/store/settings", { sell_enabled: value }), value ? "Sell your items is on" : "Sell your items is off")
-          }
-        />
-      </div>
+      <SettingSwitch
+        store={store}
+        field="sell_enabled"
+        text={<>Show <span className="font-medium">Sell your items</span> on my store site</>}
+        label="Sell your items"
+        done={["Sell your items is on", "Sell your items is off"]}
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         {field("buy_margin_new", "Brand new margin", "Offer = typical payout × (1 − margin)", 90)}
@@ -64,8 +58,8 @@ export default function BuyingSettings({ settings, busy, run }) {
         <Button
           variant="secondary"
           size="sm"
-          disabled={!changed || busy === "buying"}
-          onClick={() => run("buying", () => api.put("/store/settings", draft), "Buying settings saved")}
+          disabled={!changed || store.busy === "buying"}
+          onClick={() => store.save("buying", draft, "Buying settings saved")}
         >
           Save buying settings
         </Button>

@@ -12,6 +12,7 @@ import {
   LuMail,
 } from "react-icons/lu";
 import api from "../../lib/api.js";
+import { count } from "../../lib/format.js";
 import SyncStockMark from "../../components/ui/SyncStockMark.jsx";
 import SalesHistory from "./SalesHistory.jsx";
 import SearchMonitor from "./SearchMonitor.jsx";
@@ -27,7 +28,6 @@ import { WantedItem, AllWanted } from "./WantedList.jsx";
 
 const money = (n) =>
   `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-const count = (n) => Number(n || 0).toLocaleString();
 const date = (d) =>
   d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—";
 

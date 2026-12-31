@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LuSearch, LuSearchX, LuRefreshCw, LuSmartphone, LuMonitor, LuTablet, LuImageOff } from "react-icons/lu";
 import api from "../../lib/api.js";
+import { count } from "../../lib/format.js";
 import { productPath } from "../../lib/productPath.js";
 
 // Shopper activity on the platform admin page: mobile vs desktop
@@ -18,7 +19,6 @@ const RANGES = [
 ];
 const REFRESH_MS = 30 * 1000;
 
-const count = (n) => Number(n || 0).toLocaleString();
 const ago = (d) => {
   const minutes = Math.round((Date.now() - new Date(d).getTime()) / 60000);
   if (minutes < 1) return "just now";

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { LuRuler, LuCircleCheck, LuCheck, LuX, LuRefreshCw, LuUpload, LuArrowUp, LuArrowDown, LuArrowDownUp } from "react-icons/lu";
-import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
+import { LuRuler, LuCheck, LuX, LuRefreshCw, LuUpload, LuArrowUp, LuArrowDown, LuArrowDownUp } from "react-icons/lu";
+import MerchantPage from "../../components/dashboard/MerchantPage.jsx";
+import PageHeading from "../../components/dashboard/PageHeading.jsx";
 import Button from "../../components/ui/Button.jsx";
-import Spinner from "../../components/ui/Spinner.jsx";
 import api from "../../lib/api.js";
 
 // /size-settings — the "other" category (everything that isn't shoes,
@@ -116,12 +116,7 @@ export default function SizeSettings() {
   };
 
   if (!data && !error) {
-    return (
-      <div className="flex flex-col md:flex-row min-h-screen w-full bg-bg text-text">
-        <MerchantSidebar />
-        <div className="flex-1 p-4 sm:p-6"><Spinner size={20} /></div>
-      </div>
-    );
+    return <MerchantPage loading />;
   }
 
   const limits = data?.limits || { name: 30, label: 30, sizes: 100, size: 20 };
@@ -194,221 +189,208 @@ export default function SizeSettings() {
     });
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen w-full bg-bg text-text">
-      <MerchantSidebar />
-      <div className="flex-1 p-4 sm:p-6 overflow-auto max-w-2xl">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <LuRuler size={18} className="text-text" />
+    <MerchantPage className="max-w-2xl">
+      <PageHeading icon={LuRuler} saved={saved}>Size settings</PageHeading>
+      <p className="text-sm text-text-muted mb-6">
+        Sneakers and clothing use standard sizes. Everything else you sell goes under one category you name here,
+        with your own sizes — board lengths, ring sizes, waist sizes. Shoppers save these sizes and get alerts in them.
+      </p>
+      {error && <p className="text-danger text-sm mb-4">{error}</p>}
+
+      <Section title="Category name" description="What shoppers see on your store site. Leave blank for “Other”.">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveAll();
+          }}
+        >
+          <input
+            type="text"
+            value={name}
+            maxLength={limits.name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Snowboards, Jewelry, Home goods"
+            aria-label="Category name"
+            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
+          />
+        </form>
+        <p className="text-xs text-text-muted mt-2">
+          {data?.products || 0} of your products are in {categoryName} right now.
+        </p>
+      </Section>
+
+      <Section
+        step="1"
+        title="Which option is the size?"
+        description="The options your products use in Shopify. SyncStock picks out the sizes on its own — Length, Ring size, 152 / 158, S / M / L — and never reads colors as sizes. Change the ticks only if it got one wrong."
+      >
+        {options.length === 0 ? (
+          <p className="text-sm text-text-muted">
+            None of your {categoryName} products have options yet. Products with one variant don't need a size.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {options.map((o) => {
+              const on = isChosen(o);
+              return (
+                <button
+                  key={o.name}
+                  type="button"
+                  onClick={() => toggleOption(o)}
+                  aria-pressed={on}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                    on ? "border-primary bg-primary/10 text-text" : "border-border text-text-muted hover:text-text"
+                  }`}
+                >
+                  {on && <LuCheck size={14} aria-hidden="true" />}
+                  {o.name}
+                  <span className="text-xs text-text-muted">
+                    {o.products} product{o.products === 1 ? "" : "s"}
+                    {o.detected === "color" && " · color"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <h1 className="font-display text-2xl font-semibold">Size settings</h1>
-          {saved && (
-            <span className="ml-auto text-xs text-live flex items-center gap-1">
-              <LuCircleCheck size={13} /> {saved}
+        )}
+        {!colorWarning && options.some((o) => isChosen(o) && o.detected === "color") && (
+          <p className="mt-3 text-xs text-warn">
+            {options
+              .filter((o) => isChosen(o) && o.detected === "color")
+              .map((o) => `“${o.name}”`)
+              .join(", ")}{" "}
+            looks like colors but is ticked as a size — untick it unless that's what you want.
+          </p>
+        )}
+        {colorWarning && (
+          <div role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
+            <p className="font-medium text-warn">“{colorWarning.name}” looks like colors, not sizes</p>
+            <p className="mt-1 text-text-muted">
+              Its values are {colorWarning.values.slice(0, 4).join(", ")}
+              {colorWarning.values.length > 4 ? "…" : ""}. Shoppers would pick these as sizes, and size alerts would
+              match on them.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setColorWarning(null)}>
+                Keep it off
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => toggleOption(colorWarning, { confirmed: true })}>
+                Use it anyway
+              </Button>
+            </div>
+          </div>
+        )}
+        {options.length > 0 && (
+          <p className="mt-4 text-xs text-text-muted">
+            {optionNames.length ? "Your picks are used instead of the automatic ones." : "Automatic until you change a tick."}{" "}
+            Saving a change here re-reads your products' sizes (about a minute).
+          </p>
+        )}
+      </Section>
+
+      <Section
+        step="2"
+        title="Your sizes"
+        description="The sizes shoppers can pick, in this order. Add sizes you don't stock yet too — “158”, “158cm” and “158 cm” count as the same size."
+      >
+        <label className="block mb-4">
+          <span className="mb-1 block text-xs text-text-muted">Size label (optional)</span>
+          <input
+            type="text"
+            value={label}
+            maxLength={limits.label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Length (cm), Ring size, Waist"
+            className="w-full max-w-xs rounded-lg border border-border bg-bg px-3 py-2 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
+          />
+        </label>
+
+        {data?.automatic && sizes.length > 0 && (
+          <p className="mb-3 rounded-lg bg-primary/5 px-3 py-2 text-xs text-text-muted">
+            Built automatically from your products, so shoppers can pick sizes already. Edit and save to make it your
+            own — new sizes you stock will then only show once you add them here.
+          </p>
+        )}
+        {sizes.length === 0 ? (
+          <p className="text-sm text-text-muted mb-4">
+            No sizes yet. Once your products have a size option, they show here automatically — or add them below.
+          </p>
+        ) : (
+          <ul className="mb-4 flex flex-wrap gap-2">
+            {sizes.map((size, i) => (
+              <li
+                key={sizeKey(size)}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-bg pl-3 pr-2 py-1 text-sm"
+              >
+                {size}
+                <button type="button" onClick={() => move(i, -1)} aria-label={`Move ${size} earlier`} className="p-1 text-text-muted hover:text-text">
+                  <LuArrowUp size={12} className="-rotate-90" />
+                </button>
+                <button type="button" onClick={() => move(i, 1)} aria-label={`Move ${size} later`} className="p-1 text-text-muted hover:text-text">
+                  <LuArrowDown size={12} className="-rotate-90" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSizes((list) => list.filter((_, j) => j !== i))}
+                  aria-label={`Remove ${size}`}
+                  className="p-1 text-text-muted hover:text-danger"
+                >
+                  <LuX size={12} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex flex-wrap gap-2 mb-3">
+          <Button type="button" size="sm" variant="secondary" onClick={fillFromProducts} disabled={!options.some(isChosen)}>
+            <span className="flex items-center gap-2"><LuRefreshCw size={14} /> Fill from my products</span>
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
+            <span className="flex items-center gap-2"><LuUpload size={14} /> Upload CSV</span>
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setSizes((list) => [...list].sort(byValue))} disabled={sizes.length < 2}>
+            <span className="flex items-center gap-2"><LuArrowDownUp size={14} /> Sort</span>
+          </Button>
+          <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={uploadCsv} />
+        </div>
+        <form onSubmit={addTyped} className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={adding}
+            onChange={(e) => setAdding(e.target.value)}
+            placeholder="Add sizes: 145, 150, 168"
+            aria-label="Add sizes"
+            className="flex-1 min-w-48 rounded-lg border border-border bg-bg px-3 py-2 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
+          />
+          <Button type="submit" size="sm" variant="secondary" disabled={!adding.trim()}>Add</Button>
+        </form>
+        <p className="text-xs text-text-muted mt-2">CSV: one size per row (the first column is used).</p>
+
+      </Section>
+
+      {/* One Save for everything on the page */}
+      <div className="sticky bottom-0 -mx-6 mt-2 flex items-center justify-between gap-3 border-t border-border bg-bg/95 px-6 py-3 backdrop-blur">
+        <span className={`text-sm ${dirty ? "text-warn" : "text-text-muted"}`}>
+          {dirty ? (
+            "You have unsaved changes"
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-live">
+              <LuCheck size={14} aria-hidden="true" /> All changes saved
             </span>
           )}
-        </div>
-        <p className="text-sm text-text-muted mb-6">
-          Sneakers and clothing use standard sizes. Everything else you sell goes under one category you name here,
-          with your own sizes — board lengths, ring sizes, waist sizes. Shoppers save these sizes and get alerts in them.
-        </p>
-        {error && <p className="text-danger text-sm mb-4">{error}</p>}
-
-        <Section title="Category name" description="What shoppers see on your store site. Leave blank for “Other”.">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveAll();
-            }}
-          >
-            <input
-              type="text"
-              value={name}
-              maxLength={limits.name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Snowboards, Jewelry, Home goods"
-              aria-label="Category name"
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
-            />
-          </form>
-          <p className="text-xs text-text-muted mt-2">
-            {data?.products || 0} of your products are in {categoryName} right now.
-          </p>
-        </Section>
-
-        <Section
-          step="1"
-          title="Which option is the size?"
-          description="The options your products use in Shopify. SyncStock picks out the sizes on its own — Length, Ring size, 152 / 158, S / M / L — and never reads colors as sizes. Change the ticks only if it got one wrong."
-        >
-          {options.length === 0 ? (
-            <p className="text-sm text-text-muted">
-              None of your {categoryName} products have options yet. Products with one variant don't need a size.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {options.map((o) => {
-                const on = isChosen(o);
-                return (
-                  <button
-                    key={o.name}
-                    type="button"
-                    onClick={() => toggleOption(o)}
-                    aria-pressed={on}
-                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                      on ? "border-primary bg-primary/10 text-text" : "border-border text-text-muted hover:text-text"
-                    }`}
-                  >
-                    {on && <LuCheck size={14} aria-hidden="true" />}
-                    {o.name}
-                    <span className="text-xs text-text-muted">
-                      {o.products} product{o.products === 1 ? "" : "s"}
-                      {o.detected === "color" && " · color"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {!colorWarning && options.some((o) => isChosen(o) && o.detected === "color") && (
-            <p className="mt-3 text-xs text-warn">
-              {options
-                .filter((o) => isChosen(o) && o.detected === "color")
-                .map((o) => `“${o.name}”`)
-                .join(", ")}{" "}
-              looks like colors but is ticked as a size — untick it unless that's what you want.
-            </p>
-          )}
-          {colorWarning && (
-            <div role="alert" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
-              <p className="font-medium text-warn">“{colorWarning.name}” looks like colors, not sizes</p>
-              <p className="mt-1 text-text-muted">
-                Its values are {colorWarning.values.slice(0, 4).join(", ")}
-                {colorWarning.values.length > 4 ? "…" : ""}. Shoppers would pick these as sizes, and size alerts would
-                match on them.
-              </p>
-              <div className="mt-3 flex gap-2">
-                <Button size="sm" variant="secondary" onClick={() => setColorWarning(null)}>
-                  Keep it off
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => toggleOption(colorWarning, { confirmed: true })}>
-                  Use it anyway
-                </Button>
-              </div>
-            </div>
-          )}
-          {options.length > 0 && (
-            <p className="mt-4 text-xs text-text-muted">
-              {optionNames.length ? "Your picks are used instead of the automatic ones." : "Automatic until you change a tick."}{" "}
-              Saving a change here re-reads your products' sizes (about a minute).
-            </p>
-          )}
-        </Section>
-
-        <Section
-          step="2"
-          title="Your sizes"
-          description="The sizes shoppers can pick, in this order. Add sizes you don't stock yet too — “158”, “158cm” and “158 cm” count as the same size."
-        >
-          <label className="block mb-4">
-            <span className="mb-1 block text-xs text-text-muted">Size label (optional)</span>
-            <input
-              type="text"
-              value={label}
-              maxLength={limits.label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="Length (cm), Ring size, Waist"
-              className="w-full max-w-xs rounded-lg border border-border bg-bg px-3 py-2 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
-            />
-          </label>
-
-          {data?.automatic && sizes.length > 0 && (
-            <p className="mb-3 rounded-lg bg-primary/5 px-3 py-2 text-xs text-text-muted">
-              Built automatically from your products, so shoppers can pick sizes already. Edit and save to make it your
-              own — new sizes you stock will then only show once you add them here.
-            </p>
-          )}
-          {sizes.length === 0 ? (
-            <p className="text-sm text-text-muted mb-4">
-              No sizes yet. Once your products have a size option, they show here automatically — or add them below.
-            </p>
-          ) : (
-            <ul className="mb-4 flex flex-wrap gap-2">
-              {sizes.map((size, i) => (
-                <li
-                  key={sizeKey(size)}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-bg pl-3 pr-2 py-1 text-sm"
-                >
-                  {size}
-                  <button type="button" onClick={() => move(i, -1)} aria-label={`Move ${size} earlier`} className="p-1 text-text-muted hover:text-text">
-                    <LuArrowUp size={12} className="-rotate-90" />
-                  </button>
-                  <button type="button" onClick={() => move(i, 1)} aria-label={`Move ${size} later`} className="p-1 text-text-muted hover:text-text">
-                    <LuArrowDown size={12} className="-rotate-90" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSizes((list) => list.filter((_, j) => j !== i))}
-                    aria-label={`Remove ${size}`}
-                    className="p-1 text-text-muted hover:text-danger"
-                  >
-                    <LuX size={12} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="flex flex-wrap gap-2 mb-3">
-            <Button type="button" size="sm" variant="secondary" onClick={fillFromProducts} disabled={!options.some(isChosen)}>
-              <span className="flex items-center gap-2"><LuRefreshCw size={14} /> Fill from my products</span>
+        </span>
+        <div className="flex gap-2">
+          {dirty && (
+            <Button variant="secondary" size="sm" onClick={() => apply(data)} disabled={!!busy}>
+              Discard
             </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-              <span className="flex items-center gap-2"><LuUpload size={14} /> Upload CSV</span>
-            </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setSizes((list) => [...list].sort(byValue))} disabled={sizes.length < 2}>
-              <span className="flex items-center gap-2"><LuArrowDownUp size={14} /> Sort</span>
-            </Button>
-            <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={uploadCsv} />
-          </div>
-          <form onSubmit={addTyped} className="flex flex-wrap gap-2">
-            <input
-              type="text"
-              value={adding}
-              onChange={(e) => setAdding(e.target.value)}
-              placeholder="Add sizes: 145, 150, 168"
-              aria-label="Add sizes"
-              className="flex-1 min-w-48 rounded-lg border border-border bg-bg px-3 py-2 text-sm placeholder:text-text-muted focus:border-text/30 focus:outline-none"
-            />
-            <Button type="submit" size="sm" variant="secondary" disabled={!adding.trim()}>Add</Button>
-          </form>
-          <p className="text-xs text-text-muted mt-2">CSV: one size per row (the first column is used).</p>
-
-        </Section>
-
-        {/* One Save for everything on the page */}
-        <div className="sticky bottom-0 -mx-6 mt-2 flex items-center justify-between gap-3 border-t border-border bg-bg/95 px-6 py-3 backdrop-blur">
-          <span className={`text-sm ${dirty ? "text-warn" : "text-text-muted"}`}>
-            {dirty ? (
-              "You have unsaved changes"
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-live">
-                <LuCheck size={14} aria-hidden="true" /> All changes saved
-              </span>
-            )}
-          </span>
-          <div className="flex gap-2">
-            {dirty && (
-              <Button variant="secondary" size="sm" onClick={() => apply(data)} disabled={!!busy}>
-                Discard
-              </Button>
-            )}
-            <Button size="sm" onClick={saveAll} disabled={!dirty || !!busy}>
-              {busy ? "Saving…" : "Save changes"}
-            </Button>
-          </div>
+          )}
+          <Button size="sm" onClick={saveAll} disabled={!dirty || !!busy}>
+            {busy ? "Saving…" : "Save changes"}
+          </Button>
         </div>
       </div>
-    </div>
+    </MerchantPage>
   );
 }

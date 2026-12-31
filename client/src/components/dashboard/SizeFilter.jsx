@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
 import SizeSelector from "../../pages/onboarding/SizeSelector.jsx";
+import useCloseOutside from "../../lib/useCloseOutside.js";
 
 // The Browse tab's size filter (sneakers and clothing): a dropdown-style
 // button that opens the size pills, where any number of sizes can be
@@ -26,19 +27,7 @@ export default function SizeFilter({ value, onChange, sizes, mySizes = [] }) {
     setOpen((o) => !o);
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e) => {
-      if (!rootRef.current?.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useCloseOutside(open, setOpen, rootRef);
 
   // Keep the picks in the size chart's order (small to large)
   const change = (next) => onChange(sizes.filter((s) => next.includes(s)));

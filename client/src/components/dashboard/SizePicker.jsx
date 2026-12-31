@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { LuChevronDown, LuRuler } from "react-icons/lu";
 import SizeSelector from "../../pages/onboarding/SizeSelector.jsx";
+import useCloseOutside from "../../lib/useCloseOutside.js";
 import { SIZES_BY_CATEGORY } from "../../lib/categories.js";
 
 // One or more sizes (`value` is a list), picked from a pop-out with the
@@ -13,19 +14,7 @@ export default function SizePicker({ value = [], onChange, mySizes = [], categor
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e) => {
-      if (!rootRef.current?.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useCloseOutside(open, setOpen, rootRef);
 
   const allSizes = options || SIZES_BY_CATEGORY[category] || [];
   const savedHere = options ? mySizes.filter((s) => options.includes(s)) : mySizes;

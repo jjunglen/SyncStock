@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LuSearch, LuPackageX } from "react-icons/lu";
 import Spinner from "../ui/Spinner.jsx";
 import api from "../../lib/api.js";
-import { sign } from "../../lib/currency.js";
+import { moneyRounded as money } from "../../lib/format.js";
 
 // The trade-in price guide: search a SKU or name → each item (grouped by
 // SKU) → brand new / pre-owned → size, with the typical payout, days to
@@ -10,7 +10,6 @@ import { sign } from "../../lib/currency.js";
 //   endpoint — "/sell/store/guide" (merchant) or "/platform/sales/lookup"
 //   params   — extra query params (the admin page passes the store)
 
-const money = (n) => (n === null || n === undefined ? "—" : `${sign()}${Math.round(n).toLocaleString()}`);
 const CONDITION = { new: "Brand new", used: "Pre-owned" };
 const MATCHED = { sku: null, fixed_sku: "SKU typos fixed", borrowed_sku: "Some matched by title", title: "Matched by name — no SKU" };
 

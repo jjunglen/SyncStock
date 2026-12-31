@@ -17,7 +17,7 @@ extension_directories = [ "extensions/syncstock-pixel", "extensions/syncstock-th
 # (api.syncstock.io/api/store/shopify/app), which starts the install.
 application_url = "https://www.syncstock.io/shopify"
 # A sales channel lives inside the Shopify admin. Turn on together with
-# Railway's SHOPIFY_PUBLIC_EMBEDDED=true (store.controller.js).
+# Railway's SHOPIFY_PUBLIC_EMBEDDED=true (utils/shopifyApps.js).
 embedded = true
 
 [access_scopes]
@@ -64,7 +64,7 @@ api_version = "2026-07"
 # app/uninstalled can't be subscribed here while the app uses its own
 # install flow (use_legacy_install_flow) — it's registered on each store
 # at connect instead, with the product and order webhooks
-# (registerShopifyWebhooks in server/src/controllers/store.controller.js).
+# (registerShopifyWebhooks in server/src/services/shopifyWebhooks.service.js).
 
 # Shopify's required privacy webhooks (compliance.controller.js)
 [[webhooks.subscriptions]]

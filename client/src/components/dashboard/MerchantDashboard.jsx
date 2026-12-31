@@ -1,17 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link as RouterLink } from "react-router-dom";
-import { usePreviewMode } from "../../lib/previewMode.js";
-
-// A link, except inside the landing page preview (plain text there)
-function Link({ to, children, ...props }) {
-  const preview = usePreviewMode();
-  if (preview) return <span className={props.className}>{children}</span>;
-  return (
-    <RouterLink to={to} {...props}>
-      {children}
-    </RouterLink>
-  );
-}
+import Link from "./PreviewLink.jsx";
 import {
   LuTrendingUp,
   LuUsers,
@@ -22,7 +10,7 @@ import {
   LuEye,
   LuFootprints,
 } from "react-icons/lu";
-import MerchantSidebar from "../../components/dashboard/MerchantSidebar.jsx";
+import MerchantPage from "./MerchantPage.jsx";
 import ThemeSetupBanner from "./ThemeSetupBanner.jsx";
 import PlanUsageCard from "./PlanUsageCard.jsx";
 import WelcomeSupportCard from "./WelcomeSupportCard.jsx";
@@ -31,7 +19,8 @@ import MerchantOverview from "./MerchantOverview.jsx";
 import CustomersCard from "./CustomersCard.jsx";
 import api from "../../lib/api.js";
 import { purchaseBadges, BADGE_CLASSES, netAmount, isRefunded } from "../../lib/purchaseLabels.js";
-import { sign } from "../../lib/currency.js";
+import { usePreviewMode } from "../../lib/previewMode.js";
+import { count, moneyExact as money } from "../../lib/format.js";
 
 // `to`: the page with the details behind that number
 // Shoppers at each step; each step only counts shoppers from the one
@@ -42,11 +31,6 @@ const FUNNEL_STAGES = [
   { key: "clicked", label: "Tapped Buy now" },
   { key: "purchased", label: "Bought it", to: "/purchases" },
 ];
-
-// 12480 → "$12,480.00"; 1284 → "1,284"
-const money = (n) =>
-  `${sign()}${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const count = (n) => Number(n || 0).toLocaleString();
 
 // Shared look for rows that open another page
 const ROW_LINK =
@@ -68,21 +52,17 @@ export default function MerchantDashboard() {
   }, []);
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen w-full bg-bg text-text">
-      <MerchantSidebar />
-
-      <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-auto">
-        <WelcomeSupportCard />
-        <ThemeSetupBanner />
-        <PlanUsageCard />
-        <MerchantOverview>
-          <CustomersCard />
-        </MerchantOverview>
-        <div className="mt-4">
-          <StoryStatsCard stories={stories} />
-        </div>
+    <MerchantPage className="min-w-0">
+      <WelcomeSupportCard />
+      <ThemeSetupBanner />
+      <PlanUsageCard />
+      <MerchantOverview>
+        <CustomersCard />
+      </MerchantOverview>
+      <div className="mt-4">
+        <StoryStatsCard stories={stories} />
       </div>
-    </div>
+    </MerchantPage>
   );
 }
 

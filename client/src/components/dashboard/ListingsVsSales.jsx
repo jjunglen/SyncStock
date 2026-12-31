@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { LuExternalLink, LuArrowUp, LuArrowDown, LuArrowUpDown, LuSearch } from "react-icons/lu";
+import { LuExternalLink, LuSearch } from "react-icons/lu";
 import SalesImport from "./SalesImport.jsx";
-import { price, sign } from "../../lib/currency.js";
+import { FilterPills, SortHeadings, Stat } from "./PriceTable.jsx";
+import { price } from "../../lib/currency.js";
+import { moneyRounded as money } from "../../lib/format.js";
+import useSortedRows from "../../lib/useSortedRows.js";
 
 // Pricing → "Your listings": each in-stock listing against what this
 // store's own past sales of the same item went for (server:
@@ -35,47 +38,25 @@ const COLUMNS = [
 ];
 const GRID = "md:grid-cols-[minmax(0,2.4fr)_0.8fr_1fr_0.9fr_0.7fr_1.4fr_auto]";
 
-const money = (n) => (n == null ? "—" : `${sign()}${Math.round(n).toLocaleString()}`);
-
-function Stat({ label, value, tone = "" }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-xs text-text-muted">{label}</p>
-      <p className={`text-xl font-bold mt-1 ${tone}`}>{value}</p>
-    </div>
-  );
-}
-
 // data: GET /analytics/listing-prices; onImported: reload after a sales import
 export default function ListingsVsSales({ data, onImported }) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState({ key: "status", dir: "desc" });
-  const sortBy = (col) =>
-    setSort((cur) =>
-      cur.key === col.key ? { key: col.key, dir: cur.dir === "asc" ? "desc" : "asc" } : { key: col.key, dir: col.firstDir },
-    );
+  const { sort, sortBy, sorted } = useSortedRows(COLUMNS, rank);
 
   const s = data.summary;
   // No sales yet: the import is the whole tab
   if (!data.has_sales) return <SalesImport onImported={onImported} />;
 
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const col = COLUMNS.find((c) => c.key === sort.key) || COLUMNS[5];
-  const rows = data.rows
-    .filter((r) => filter === "all" || r.status === filter)
-    .filter((r) => {
-      const text = `${r.product_name} ${r.sku || ""} ${r.size || ""}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    })
-    .sort((a, b) => {
-      const x = col.value(a);
-      const y = col.value(b);
-      // Rows with nothing to compare always go last
-      if (x == null || y == null) return x == null ? (y == null ? rank(b) - rank(a) : 1) : -1;
-      const diff = typeof x === "string" ? x.localeCompare(y) : Number(x) - Number(y);
-      return (sort.dir === "asc" ? diff : -diff) || rank(b) - rank(a);
-    });
+  const rows = sorted(
+    data.rows
+      .filter((r) => filter === "all" || r.status === filter)
+      .filter((r) => {
+        const text = `${r.product_name} ${r.sku || ""} ${r.size || ""}`.toLowerCase();
+        return words.every((w) => text.includes(w));
+      }),
+  );
   // A long list renders in pages of 200 so the page stays quick
   const shown = rows.slice(0, 200);
 
@@ -97,21 +78,7 @@ export default function ListingsVsSales({ data, onImported }) {
       </div>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-4">
-        <div className="flex gap-2 flex-wrap" role="tablist" aria-label="Filter">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              role="tab"
-              aria-selected={filter === f.key}
-              onClick={() => setFilter(f.key)}
-              className={`text-sm px-3 py-1.5 rounded-full border transition-colors ${
-                filter === f.key ? "bg-primary text-primary-text border-primary" : "border-border text-text hover:bg-text/5"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <FilterPills filters={FILTERS} value={filter} onChange={setFilter} />
         <label className="relative md:w-64">
           <LuSearch
             size={16}
@@ -130,25 +97,7 @@ export default function ListingsVsSales({ data, onImported }) {
       </div>
 
       <div className="rounded-xl border border-border bg-surface overflow-hidden">
-        <div className={`hidden md:grid ${GRID} gap-3 px-4 py-2.5 text-xs text-text-muted border-b border-border`}>
-          {COLUMNS.map((c) => {
-            const active = sort.key === c.key;
-            const Icon = !active ? LuArrowUpDown : sort.dir === "asc" ? LuArrowUp : LuArrowDown;
-            return (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => sortBy(c)}
-                aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                className={`flex items-center gap-1 text-left hover:text-text transition-colors ${active ? "text-text font-medium" : ""}`}
-              >
-                {c.label}
-                <Icon size={12} className={active ? "" : "opacity-40"} aria-hidden="true" />
-              </button>
-            );
-          })}
-          <span className="sr-only">Open</span>
-        </div>
+        <SortHeadings columns={COLUMNS} sort={sort} sortBy={sortBy} grid={GRID} />
         {shown.length === 0 && <p className="px-4 py-10 text-center text-sm text-text-muted">Nothing here.</p>}
         {shown.map((r) => {
           const st = STATUS[r.status] || STATUS.no_history;

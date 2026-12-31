@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import api from "./api.js";
 
 // The QR code's link: the API counts the scan as "In store" and opens the
-// store's sign-up page, then Browse inventory (store.controller.js
+// store's sign-up page, then Browse inventory (storeLinks.controller.js
 // scanInStore)
 export const inStoreLink = (subdomain) => `${api.defaults.baseURL}/store/qr/${subdomain}`;
 

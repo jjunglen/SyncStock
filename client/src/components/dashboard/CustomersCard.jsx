@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuChevronRight, LuUsers } from "react-icons/lu";
 import api from "../../lib/api.js";
+import { count } from "../../lib/format.js";
 import { joined } from "../../lib/customers.js";
 
-const count = (n) => Number(n || 0).toLocaleString();
 
 // The dashboard's customers: how many have joined, how many lately, and
 // the latest few (GET /analytics/customer-count). Everyone is on the

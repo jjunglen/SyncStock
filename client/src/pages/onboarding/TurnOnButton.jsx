@@ -10,7 +10,7 @@ import { PLAN } from "../../lib/plan.js";
 
 // Merchant setup, step 5 (the last): the floating "Restock alerts" button
 // on the store's theme. Shopify sends merchants here after its plan approval
-// page, approved or not (billingCallback, store.controller.js). Shopify only lets the
+// page, approved or not (billingCallback, onboarding.controller.js). Shopify only lets the
 // merchant switch an app's button on, so this opens the theme editor with
 // it ready and they click Save. The store is already live by now, so it
 // can be skipped; the dashboard keeps a notice until the button is on.

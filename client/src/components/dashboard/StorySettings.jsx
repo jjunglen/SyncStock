@@ -2,20 +2,19 @@ import { useEffect, useState } from "react";
 import { LuCircleCheck } from "react-icons/lu";
 import Button from "../ui/Button.jsx";
 import Spinner from "../ui/Spinner.jsx";
-import Switch from "../ui/Switch.jsx";
+import SettingSwitch from "./SettingSwitch.jsx";
 import api from "../../lib/api.js";
+import useStoreSettings from "../../lib/useStoreSettings.js";
 
 // Saving one of these changes how stories look
-const LOOK = ["story-layout", "story-colors", "story-font", "story-name"];
+const LOOK = ["story-layout", "story-colors", "story-font", "story_show_name"];
 
 // Stories page → Settings: the new-arrivals email and how stories look.
 // Switches save straight away. onLook: called after the look changes, so
 // the page can draw its pictures again.
 export default function StorySettings({ onLook }) {
-  const [settings, setSettings] = useState(null);
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState("");
+  const store = useStoreSettings({ onSaved: (key) => LOOK.includes(key) && onLook?.() });
+  const { settings, setSettings, busy, setBusy, error, setError, saved, save } = store;
   // Instagram stories: the newest in-stock product in each layout
   // (layout key → picture)
   const [storyPreviews, setStoryPreviews] = useState({});
@@ -49,19 +48,18 @@ export default function StorySettings({ onLook }) {
   }, []);
 
   const saveStoryFont = async (font) => {
-    await run("story-font", () => api.put("/store/settings", { story_font: font }), "Font saved");
+    await save("story-font", { story_font: font }, "Font saved");
     loadStoryPreviews();
   };
 
   const saveStoryColors = async () => {
-    await run(
+    await save(
       "story-colors",
-      () =>
-        api.put("/store/settings", {
-          story_background: storyColors.background,
-          story_box_color: storyColors.box,
-          story_text_color: storyColors.text,
-        }),
+      {
+        story_background: storyColors.background,
+        story_box_color: storyColors.box,
+        story_text_color: storyColors.text,
+      },
       "Story colors saved",
     );
     loadStoryPreviews();
@@ -93,22 +91,6 @@ export default function StorySettings({ onLook }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it opens
   }, []);
 
-  const run = async (key, request, message) => {
-    setBusy(key);
-    setError("");
-    try {
-      const res = await request();
-      setSettings(res.data.data);
-      setSaved(message);
-      setTimeout(() => setSaved(""), 2000);
-      if (LOOK.includes(key)) onLook?.();
-    } catch (err) {
-      setError(err.response?.data?.message || "Couldn't save. Try again.");
-    } finally {
-      setBusy("");
-    }
-  };
-
   if (!settings) return error ? <p role="alert" className="text-sm text-danger">{error}</p> : <Spinner size={20} />;
   const magazine = settings.story_layout === "magazine";
 
@@ -119,17 +101,7 @@ export default function StorySettings({ onLook }) {
         {saved && <><LuCircleCheck size={13} aria-hidden="true" /> {saved}</>}
       </p>
       {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-sm">Email me new-arrival stories</span>
-        <Switch
-          label="Email me new-arrival stories"
-          checked={settings.instagram_stories}
-          disabled={busy === "stories"}
-          onChange={(value) =>
-            run("stories", () => api.put("/store/settings", { instagram_stories: value }), value ? "Stories email on" : "Stories email off")
-          }
-        />
-      </div>
+      <SettingSwitch store={store} field="instagram_stories" text="Email me new-arrival stories" done={["Stories email on", "Stories email off"]} />
 
       <p className="text-xs text-text-muted mt-5 mb-2">When to send</p>
       <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="When to send stories">
@@ -147,7 +119,7 @@ export default function StorySettings({ onLook }) {
               disabled={busy === "story-frequency"}
               onClick={() =>
                 !selected &&
-                run("story-frequency", () => api.put("/store/settings", { story_frequency: option.value }), "Saved")
+                save("story-frequency", { story_frequency: option.value }, "Saved")
               }
               className={`text-left rounded-lg border px-3 py-2.5 transition-colors ${selected ? "border-text bg-text/5" : "border-border hover:border-text/20"}`}
             >
@@ -173,7 +145,7 @@ export default function StorySettings({ onLook }) {
                   disabled={busy === "story-layout"}
                   onClick={() =>
                     !selected &&
-                    run("story-layout", () => api.put("/store/settings", { story_layout: layout.key }), `${layout.label} layout saved`)
+                    save("story-layout", { story_layout: layout.key }, `${layout.label} layout saved`)
                   }
                   className={`rounded-lg border p-2 text-left transition-colors ${selected ? "border-text bg-text/5" : "border-border hover:border-text/20"}`}
                 >
@@ -255,25 +227,17 @@ export default function StorySettings({ onLook }) {
       )}
 
       {/* Magazine always shows the name, in its own fonts */}
-      {!magazine && <div className="mt-5 flex items-center justify-between gap-4">
-        <span className="text-sm">
-          Show item name
-          <span className="block text-xs text-text-muted">Above the size and price</span>
-        </span>
-        <Switch
-          label="Show item name"
-          checked={!!settings.story_show_name}
-          disabled={busy === "story-name"}
-          onChange={async (value) => {
-            await run(
-              "story-name",
-              () => api.put("/store/settings", { story_show_name: value }),
-              value ? "Item name on" : "Item name off",
-            );
-            loadStoryPreviews();
-          }}
+      {!magazine && (
+        <SettingSwitch
+          store={store}
+          field="story_show_name"
+          text="Show item name"
+          note="Above the size and price"
+          className="mt-5"
+          done={["Item name on", "Item name off"]}
+          onSaved={() => loadStoryPreviews()}
         />
-      </div>}
+      )}
 
       {!magazine && settings.story_fonts && (
         <>

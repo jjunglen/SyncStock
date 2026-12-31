@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { LuRefreshCw, LuExternalLink, LuTag, LuArrowUp, LuArrowDown, LuArrowUpDown } from "react-icons/lu";
+import { LuRefreshCw, LuExternalLink, LuTag } from "react-icons/lu";
 import Button from "../../components/ui/Button.jsx";
 import Spinner from "../../components/ui/Spinner.jsx";
+import { FilterPills, SortHeadings, Stat } from "../../components/dashboard/PriceTable.jsx";
 import api from "../../lib/api.js";
+import useSortedRows from "../../lib/useSortedRows.js";
 
 // Pricing → "vs StockX": the store's brand-new, original-box pairs against
 // StockX (server: priceCheck.service.js). Flagship store only for now
@@ -43,26 +45,16 @@ const COLUMNS = [
   { key: "status", label: "Status", value: (r) => rank(r), firstDir: "desc" },
 ];
 
-const money = (n) => (n == null ? "—" : `$${Math.round(n).toLocaleString()}`);
+const GRID = "md:grid-cols-[minmax(0,2.4fr)_0.8fr_0.9fr_0.9fr_0.9fr_1.4fr_auto]";
 
-function Stat({ label, value, tone = "" }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-xs text-text-muted">{label}</p>
-      <p className={`text-xl font-bold mt-1 ${tone}`}>{value}</p>
-    </div>
-  );
-}
+// StockX is in US dollars
+const money = (n) => (n == null ? "—" : `$${Math.round(n).toLocaleString()}`);
 
 export function PriceCheckPanel() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
-  const [sort, setSort] = useState({ key: "status", dir: "desc" });
-  const sortBy = (col) =>
-    setSort((cur) =>
-      cur.key === col.key ? { key: col.key, dir: cur.dir === "asc" ? "desc" : "asc" } : { key: col.key, dir: col.firstDir },
-    );
+  const { sort, sortBy, sorted } = useSortedRows(COLUMNS, rank);
 
   const load = useCallback(
     () =>
@@ -90,25 +82,18 @@ export function PriceCheckPanel() {
 
   const refresh = () => api.post("/analytics/price-check/refresh").then(load).catch(load);
 
-  const rows = (data?.rows || [])
-    .filter((r) =>
-      filter === "all"
-        ? true
-        : filter === "own"
-          ? r.own_lowest_ask
-          : filter === "not_compared"
-            ? !COMPARED.includes(r.status)
-            : r.status === filter,
-    )
-    .sort((a, b) => {
-      const col = COLUMNS.find((c) => c.key === sort.key) || COLUMNS[5];
-      const x = col.value(a);
-      const y = col.value(b);
-      // Rows with nothing to compare always go last
-      if (x == null || y == null) return x == null ? (y == null ? rank(b) - rank(a) : 1) : -1;
-      const diff = typeof x === "string" ? x.localeCompare(y) : Number(x) - Number(y);
-      return (sort.dir === "asc" ? diff : -diff) || rank(b) - rank(a);
-    });
+  const rows = sorted(
+    (data?.rows || [])
+      .filter((r) =>
+        filter === "all"
+          ? true
+          : filter === "own"
+            ? r.own_lowest_ask
+            : filter === "not_compared"
+              ? !COMPARED.includes(r.status)
+              : r.status === filter,
+      ),
+  );
   const s = data?.summary;
 
   return (
@@ -144,23 +129,7 @@ export function PriceCheckPanel() {
               <Stat label="Lowest ask is yours" value={s.own_lowest_ask} />
             </div>
 
-            <div className="flex gap-2 flex-wrap mb-4" role="tablist" aria-label="Filter">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  role="tab"
-                  aria-selected={filter === f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={`text-sm px-3 py-1.5 rounded-full border transition-colors ${
-                    filter === f.key
-                      ? "bg-primary text-primary-text border-primary"
-                      : "border-border text-text hover:bg-text/5"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <FilterPills filters={FILTERS} value={filter} onChange={setFilter} className="mb-4" />
 
             {s.pairs > 0 && s.compared === 0 && !running && (
               <p className="text-sm text-text-muted mb-4">
@@ -169,25 +138,7 @@ export function PriceCheckPanel() {
             )}
 
             <div className="rounded-xl border border-border bg-surface overflow-hidden">
-              <div className="hidden md:grid grid-cols-[minmax(0,2.4fr)_0.8fr_0.9fr_0.9fr_0.9fr_1.4fr_auto] gap-3 px-4 py-2.5 text-xs text-text-muted border-b border-border">
-                {COLUMNS.map((col) => {
-                  const active = sort.key === col.key;
-                  const Icon = !active ? LuArrowUpDown : sort.dir === "asc" ? LuArrowUp : LuArrowDown;
-                  return (
-                    <button
-                      key={col.key}
-                      type="button"
-                      onClick={() => sortBy(col)}
-                      aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                      className={`flex items-center gap-1 text-left hover:text-text transition-colors ${active ? "text-text font-medium" : ""}`}
-                    >
-                      {col.label}
-                      <Icon size={12} className={active ? "" : "opacity-40"} aria-hidden="true" />
-                    </button>
-                  );
-                })}
-                <span className="sr-only">Open</span>
-              </div>
+              <SortHeadings columns={COLUMNS} sort={sort} sortBy={sortBy} grid={GRID} />
               {rows.length === 0 && <p className="px-4 py-10 text-center text-sm text-text-muted">Nothing here.</p>}
               {rows.map((r) => {
                 const st = STATUS[r.status] || STATUS.not_checked;
@@ -198,7 +149,7 @@ export function PriceCheckPanel() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open in Shopify to change the price"
-                    className="grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[minmax(0,2.4fr)_0.8fr_0.9fr_0.9fr_0.9fr_1.4fr_auto] gap-x-3 gap-y-1 items-center px-4 py-3 border-b border-border last:border-0 hover:bg-text/5 transition-colors text-sm"
+                    className={`grid grid-cols-[auto_minmax(0,1fr)] ${GRID} gap-x-3 gap-y-1 items-center px-4 py-3 border-b border-border last:border-0 hover:bg-text/5 transition-colors text-sm`}
                   >
                     <span className="flex items-center gap-3 min-w-0 col-span-2 md:col-span-1">
                       <span className="h-10 w-10 shrink-0 rounded-md bg-white overflow-hidden">

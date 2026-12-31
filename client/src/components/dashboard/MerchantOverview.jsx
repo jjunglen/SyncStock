@@ -5,6 +5,7 @@ import RecentActivity from "./RecentActivity.jsx";
 import api from "../../lib/api.js";
 import { usePreviewMode } from "../../lib/previewMode.js";
 import { sign } from "../../lib/currency.js";
+import { count, moneyBrief as money } from "../../lib/format.js";
 
 // The merchant dashboard's overview (GET /api/analytics/overview): pick a
 // range (7, 30 or 90 days) and a number to chart. Each card shows its
@@ -33,8 +34,6 @@ const SOURCES = {
   other: { label: "SyncStock", color: "var(--color-text-muted)" },
 };
 
-const count = (n) => Number(n || 0).toLocaleString();
-const money = (n) => `${sign()}${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 0 : 2 })}`;
 const short = (n, isMoney) => {
   const v = Number(n || 0);
   const s = v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString();
